@@ -44,13 +44,15 @@ function profileDetailChanges(input: ProfileInput, current?: Profile): Record<st
   if (customThemeColor !== (current?.customThemeColor ?? null)) changes.custom_theme_color = customThemeColor;
   // Phase 8 card-picture visibility: sent only when it differs (the column defaults to true).
   if (input.showPhotoOnCard !== (current?.showPhotoOnCard ?? true)) changes.show_photo_on_card = input.showPhotoOnCard;
+  // Phase 9 animation intensity: sent only when it differs (the column defaults to 'system').
+  if (input.motionPreference !== (current?.motionPreference ?? 'system')) changes.motion_preference = input.motionPreference;
   return changes;
 }
 
 function duplicateNameGuard(error: unknown): never {
   if (isMissingColumnError(error)) {
     throw new CloudError(
-      'Age, height, colour themes, custom colours and hiding the card picture need the latest database updates. Run the Phase 5, 6, 7 and 8 SQL migrations in Supabase, then try again.',
+      'Age, height, colour themes, custom colours and hiding the card picture need the latest database updates. Run the Phase 5, 6, 7, 8 and 9 SQL migrations in Supabase, then try again.',
       'validation',
     );
   }

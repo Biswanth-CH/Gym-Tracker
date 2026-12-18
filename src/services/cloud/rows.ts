@@ -21,6 +21,7 @@ import type {
   BackgroundImage,
 } from '../../types/gym';
 import { isPlanType, parseCustomSchedule } from '../../utils/workoutPlan';
+import { isMotionPreference } from '../../utils/motion';
 
 /** Database row shapes (snake_case, as stored in Supabase). */
 
@@ -40,6 +41,9 @@ export interface ProfileRow {
   custom_theme_color?: string | null;
   /** Phase 8 column: absent until the Phase 8 migration runs (then defaults to true). */
   show_photo_on_card?: boolean | null;
+  /** Phase 9 column: absent until the Phase 9 migration runs (then defaults to system). */
+  motion_preference?: string | null;
+  /** Phase 10 column: absent until the Phase 10 migration runs. */
   created_at: string;
   updated_at: string;
 }
@@ -161,6 +165,14 @@ export interface BackgroundImageRow {
   created_at: string;
 }
 
+/** Phase 9 favourite exercise of a profile (`profile_favorite_exercises`). */
+export interface FavoriteExerciseRow {
+  id: string;
+  profile_id: string;
+  exercise_id: string;
+  created_at: string;
+}
+
 /** Phase 8 per-profile hidden shared video (`profile_hidden_form_videos`). */
 export interface HiddenFormVideoRow {
   id: string;
@@ -191,7 +203,8 @@ export type CloudTable =
   | 'profile_hidden_form_videos'
   | 'profile_card_backgrounds'
   | 'account_split_day_backgrounds'
-  | 'account_background_images';
+  | 'account_background_images'
+  | 'profile_favorite_exercises';
 
 export const CLOUD_TABLES: readonly CloudTable[] = [
   'gym_profiles',
@@ -208,6 +221,7 @@ export const CLOUD_TABLES: readonly CloudTable[] = [
   'profile_card_backgrounds',
   'account_split_day_backgrounds',
   'account_background_images',
+  'profile_favorite_exercises',
 ];
 
 /* ---------- JSON column parsing (defensive: rows are external data) ---------- */
@@ -269,6 +283,7 @@ export function toProfile(row: ProfileRow, photoUrl: string | null): Profile {
     themeKey: isProfileThemeKey(row.theme_key) ? row.theme_key : DEFAULT_PROFILE_THEME,
     customThemeColor: normalizeHexColor(row.custom_theme_color),
     showPhotoOnCard: row.show_photo_on_card !== false,
+    motionPreference: isMotionPreference(row.motion_preference) ? row.motion_preference : 'system',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

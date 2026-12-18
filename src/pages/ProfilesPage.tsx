@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Plus, Users } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { ProfileCard } from '../components/ProfileCard';
@@ -15,20 +15,19 @@ interface ProfilesPageProps {
   profiles: Profile[];
   onOpenProfile: (profile: Profile) => void;
   onCreateProfile: (input: ProfileInput) => Promise<void>;
-  onUpdateProfile: (profile: Profile, input: ProfileInput) => Promise<void>;
-  onDeleteProfile: (profileId: string) => Promise<void>;
+  /** Connection status, import and logout (the app has no top header since Phase 10). */
+  accountControls: ReactNode;
 }
 
-type EditorState = { isOpen: false } | { isOpen: true; profile: Profile | null };
 
 export function ProfilesPage({
   profiles,
   onOpenProfile,
   onCreateProfile,
-  onUpdateProfile,
-  onDeleteProfile,
+  accountControls,
 }: ProfilesPageProps) {
-  const [editor, setEditor] = useState<EditorState>({ isOpen: false });
+  // Phase 10: profiles are only CREATED here; editing lives in each profile's Profile Settings tab.
+  const [creating, setCreating] = useState(false);
   const { toast, showToast } = useToast();
   const streaks = useProfileStreaks(profiles);
   const { isProfileLocked } = useProfileLocks();
@@ -38,33 +37,24 @@ export function ProfilesPage({
     return background ? { imageUrl: background.imageUrl, settings: background } : null;
   };
 
-  const editingProfile = editor.isOpen ? editor.profile : null;
-  const openCreate = () => setEditor({ isOpen: true, profile: null });
-  const closeEditor = () => setEditor({ isOpen: false });
+  const openCreate = () => setCreating(true);
+  const closeEditor = () => setCreating(false);
 
   // Errors propagate to the modal, which shows them inline (nothing is closed on failure).
   const handleSave = async (input: ProfileInput) => {
-    if (editor.isOpen && editor.profile) {
-      await onUpdateProfile(editor.profile, input);
-      showToast('Profile updated');
-    } else {
-      await onCreateProfile(input);
-      showToast('Profile created');
-    }
+    await onCreateProfile(input);
+    showToast('Profile created');
     closeEditor();
-  };
-
-  // Called from the Delete Profile danger section inside Edit Profile, after its confirmation.
-  const handleDelete = async (profile: Profile) => {
-    await onDeleteProfile(profile.id);
-    closeEditor();
-    showToast(`Deleted “${profile.name}”`, 'info');
   };
 
   return (
     <div className="page">
 
-      {profiles.length > 0 && <ProfileLeaderboard profiles={profiles} streaks={streaks} />}
+      {profiles.length > 0 ? (
+        <ProfileLeaderboard profiles={profiles} streaks={streaks} aside={accountControls} />
+      ) : (
+        <div className="profiles-account-row">{accountControls}</div>
+      )}
       <section className="section profiles-section" aria-labelledby="profiles-heading">
         <div className="section__header">
           <div>
@@ -102,7 +92,6 @@ export function ProfilesPage({
                   isLocked={isProfileLocked(profile.id)}
                   background={profileBackground(profile.id)}
                   onOpen={onOpenProfile}
-                  onEdit={(target) => setEditor({ isOpen: true, profile: target })}
                 />
               </li>
             ))}
@@ -110,14 +99,7 @@ export function ProfilesPage({
         )}
       </section>
 
-      <ProfileModal
-        isOpen={editor.isOpen}
-        profile={editingProfile}
-        streakDays={editingProfile ? streaks.get(editingProfile.id)?.currentStreak ?? 0 : 0}
-        onClose={closeEditor}
-        onSave={handleSave}
-        onDelete={editingProfile ? () => handleDelete(editingProfile) : undefined}
-      />
+      <ProfileModal isOpen={creating} profile={null} onClose={closeEditor} onSave={handleSave} />
       <Toast toast={toast} />
     </div>
   );

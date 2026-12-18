@@ -29,26 +29,28 @@ export function MuscleGroupPage({ backLabel, group, regions, allowedExerciseIdsB
         <h1 className="page-title">{group.name}</h1>
       </header>
 
-      <div className="detail-card anatomy-card">
-        <MuscleAnatomyDiagram muscleGroupId={group.id} />
+      {/* Target regions first, the muscle image below them. */}
+      <div className="muscle-overview">
+        <section className="muscle-overview__regions" aria-labelledby="regions-heading">
+          <h2 id="regions-heading" className="section__title">
+            Choose a target {regionWord}
+          </h2>
+          {regions.length === 0 ? (
+            <EmptyState icon={<Target size={28} aria-hidden="true" />} title="No target regions selected" message="This workout day has no regions selected for this muscle group. Edit the split to add some." />
+          ) : (
+            <ul className="card-list" data-testid="region-list">
+              {regions.map((region) => (
+                <li key={region.id}>
+                  <MuscleRegionCard region={region} allowedExerciseIds={allowedExerciseIdsByRegion?.get(region.id)} onSelect={onSelectRegion} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <div className="detail-card anatomy-card muscle-overview__image">
+          <MuscleAnatomyDiagram muscleGroupId={group.id} />
+        </div>
       </div>
-
-      <section className="section" aria-labelledby="regions-heading">
-        <h2 id="regions-heading" className="section__title">
-          Choose a target {regionWord}
-        </h2>
-        {regions.length === 0 ? (
-          <EmptyState icon={<Target size={28} aria-hidden="true" />} title="No target regions selected" message="This workout day has no regions selected for this muscle group. Edit the split to add some." />
-        ) : (
-          <ul className="card-list" data-testid="region-list">
-            {regions.map((region) => (
-              <li key={region.id}>
-                <MuscleRegionCard region={region} allowedExerciseIds={allowedExerciseIdsByRegion?.get(region.id)} onSelect={onSelectRegion} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { errorMessage } from '../../services/cloud/cloudErrors';
 import type { ActiveWorkoutSplit, CustomDayPlan, WorkoutSplitTemplate } from '../../types/gym';
 import { BUILT_IN_PPL_NAME, activeSplitName, countTrainingDays, defaultCustomSchedule } from '../../utils/workoutPlan';
 import { Modal } from '../Modal';
+import { SwipeRow } from '../ui/SwipeRow';
 
 interface WorkoutSplitSelectorProps {
   activeWorkoutSplit: ActiveWorkoutSplit;
@@ -24,15 +25,33 @@ interface WorkoutSplitSelectorProps {
 
 const PPL_DAYS = defaultCustomSchedule();
 
+const SWIPE_HINT_KEY = 'gymtrack.splitSwipeHintSeen';
+
+function readSwipeHintSeen(): boolean {
+  try {
+    return window.localStorage.getItem(SWIPE_HINT_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+function markSwipeHintSeen(): void {
+  try {
+    window.localStorage.setItem(SWIPE_HINT_KEY, '1');
+  } catch {
+    // Private mode: the hint simply plays again next time.
+  }
+}
+
 function trainingDaysLabel(days: readonly CustomDayPlan[]): string {
   const count = countTrainingDays(days);
   return `${count} training ${count === 1 ? 'day' : 'days'}`;
 }
 
 /**
- * "[Select Workout Split ▼] [+ Create Split]". The dialog lists the built-in PPL plan
- * and every saved split with its type, an active indicator and Edit / Duplicate / Delete.
- * Tapping a split activates it. Delete asks for confirmation inside the same dialog.
+ * The split dropdown. The dialog lists the built-in PPL plan and every saved split with an
+ * active indicator; Edit / Duplicate / Delete are hidden behind each row and revealed by
+ * swiping it left (Phase 10b). Tapping a split activates it. Delete asks for confirmation inside the same dialog.
  */
 export function WorkoutSplitSelector({
   activeWorkoutSplit,
@@ -50,11 +69,22 @@ export function WorkoutSplitSelector({
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [splitPendingDelete, setSplitPendingDelete] = useState<WorkoutSplitTemplate | null>(null);
+  /** The split row swiped open to show its actions (one at a time). */
+  const [openRowId, setOpenRowId] = useState<string | null>(null);
+  /** Row that plays the one-off swipe hint the first time the list is opened on this device. */
+  const [peekRowId, setPeekRowId] = useState<string | null>(null);
   const activeTemplateId = activeWorkoutSplit.kind === 'CUSTOM' ? activeWorkoutSplit.template.id : null;
-  const activeTypeLabel = activeWorkoutSplit.kind === 'PPL' ? 'Built-in' : 'Custom';
 
   useEffect(() => {
-    if (isOpen) return;
+    if (isOpen) {
+      if (!readSwipeHintSeen()) {
+        setPeekRowId(splitTemplates[0]?.id ?? 'ppl');
+        markSwipeHintSeen();
+      }
+      return;
+    }
+    setOpenRowId(null);
+    setPeekRowId(null);
     setError(null);
     setSplitPendingDelete(null);
     setBusyKey(null);
@@ -98,12 +128,8 @@ export function WorkoutSplitSelector({
         >
           <span className="split-selector__text" data-testid="split-selector-label">
             <span className="split-selector__name">{activeSplitName(activeWorkoutSplit)}</span>
-            <span className="split-selector__type">{' – '}{activeTypeLabel}</span>
           </span>
           <ChevronDown size={16} aria-hidden="true" />
-        </button>
-        <button type="button" className="button button--ghost button--compact split-selector__create" onClick={onCreateWorkoutSplit} data-testid="split-create">
-          <Plus size={16} aria-hidden="true" /> Create Split
         </button>
       </div>
 
@@ -116,7 +142,7 @@ export function WorkoutSplitSelector({
             ? splitPendingDelete.id === activeTemplateId
               ? deleteWarning(splitPendingDelete, true)
               : deleteWarning(splitPendingDelete, false)
-            : 'Shared by all profiles of your account. Tap a split to make it THIS profile’s weekly plan; other profiles keep their own choice.'
+            : undefined
         }
         placement="top"
       >
@@ -137,8 +163,27 @@ export function WorkoutSplitSelector({
           </div>
         ) : (
           <>
+            <p className="split-list__hint">Swipe a split left for more actions.</p>
             <ul className="split-list" data-testid="split-list">
-              <li className={`split-option${activeWorkoutSplit.kind === 'PPL' ? ' is-active' : ''}`} data-testid="split-option-ppl">
+              <SwipeRow
+                rowId="ppl"
+                openId={openRowId}
+                onOpenChange={setOpenRowId}
+                peek={peekRowId === 'ppl'}
+                className={`split-option${activeWorkoutSplit.kind === 'PPL' ? ' is-active' : ''}`}
+                testId="split-option-ppl"
+                actions={[
+                  {
+                    id: 'duplicate',
+                    label: `Duplicate ${BUILT_IN_PPL_NAME} as a custom split`,
+                    text: 'Duplicate',
+                    icon: <Copy size={18} aria-hidden="true" />,
+                    tone: 'accent',
+                    disabled: busyKey !== null,
+                    onSelect: () => void run('duplicate:ppl', () => onDuplicateWorkoutSplit(BUILT_IN_PPL_NAME, PPL_DAYS), false),
+                  },
+                ]}
+              >
                 <button
                   type="button"
                   className="split-option__main"
@@ -148,56 +193,92 @@ export function WorkoutSplitSelector({
                 >
                   <span className="split-option__name">{BUILT_IN_PPL_NAME}</span>
                   <span className="split-option__meta">
-                    <Lock size={12} aria-hidden="true" /> Built-in · {trainingDaysLabel(PPL_DAYS)}
+                    <Lock size={12} aria-hidden="true" /> {trainingDaysLabel(PPL_DAYS)}
                   </span>
                 </button>
                 <span className="split-option__status">
-                  {busyKey === 'activate:ppl' ? <Loader2 size={16} className="spin" aria-hidden="true" /> : activeWorkoutSplit.kind === 'PPL' ? <ActiveBadge /> : null}
+                  {busyKey === 'activate:ppl' || busyKey === 'duplicate:ppl' ? <Loader2 size={16} className="spin" aria-hidden="true" /> : activeWorkoutSplit.kind === 'PPL' ? <ActiveBadge /> : null}
                 </span>
-                <span className="split-option__actions">
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={`Duplicate ${BUILT_IN_PPL_NAME} as a custom split`}
-                    title="Duplicate"
-                    disabled={busyKey !== null}
-                    onClick={() => void run('duplicate:ppl', () => onDuplicateWorkoutSplit(BUILT_IN_PPL_NAME, PPL_DAYS), false)}
-                  >
-                    <Copy size={16} aria-hidden="true" />
-                  </button>
-                </span>
-              </li>
+              </SwipeRow>
 
               {activeWorkoutSplit.kind === 'LEGACY_CUSTOM' && (
-                <li className="split-option is-active" data-testid="split-option-legacy">
+                <SwipeRow
+                  rowId="legacy"
+                  openId={openRowId}
+                  onOpenChange={setOpenRowId}
+                  className="split-option is-active"
+                  testId="split-option-legacy"
+                  actions={[
+                    {
+                      id: 'save',
+                      label: `Save ${activeWorkoutSplit.splitName} as a split`,
+                      text: 'Save',
+                      icon: <Pencil size={18} aria-hidden="true" />,
+                      tone: 'accent',
+                      onSelect: () => {
+                        setIsOpen(false);
+                        onSaveLegacySplit(activeWorkoutSplit.splitName, activeWorkoutSplit.days);
+                      },
+                    },
+                  ]}
+                >
                   <span className="split-option__main">
                     <span className="split-option__name">{activeWorkoutSplit.splitName}</span>
-                    <span className="split-option__meta">Custom · not saved as a split yet</span>
+                    <span className="split-option__meta">Not saved as a split yet</span>
                   </span>
                   <span className="split-option__status">
                     <ActiveBadge />
                   </span>
-                  <span className="split-option__actions">
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={`Save ${activeWorkoutSplit.splitName} as a split`}
-                      title="Save as split"
-                      onClick={() => {
-                        setIsOpen(false);
-                        onSaveLegacySplit(activeWorkoutSplit.splitName, activeWorkoutSplit.days);
-                      }}
-                    >
-                      <Pencil size={16} aria-hidden="true" />
-                    </button>
-                  </span>
-                </li>
+                </SwipeRow>
               )}
 
               {splitTemplates.map((template) => {
                 const isActive = template.id === activeTemplateId;
+                const busyHere = busyKey === `activate:${template.id}` || busyKey === `duplicate:${template.id}`;
                 return (
-                  <li key={template.id} className={`split-option${isActive ? ' is-active' : ''}`} data-testid="split-option">
+                  <SwipeRow
+                    key={template.id}
+                    rowId={template.id}
+                    openId={openRowId}
+                    onOpenChange={setOpenRowId}
+                    peek={peekRowId === template.id}
+                    className={`split-option${isActive ? ' is-active' : ''}`}
+                    testId="split-option"
+                    actions={[
+                      {
+                        id: 'edit',
+                        label: `Edit ${template.splitName}`,
+                        text: 'Edit',
+                        icon: <Pencil size={18} aria-hidden="true" />,
+                        disabled: busyKey !== null,
+                        testId: 'split-edit',
+                        onSelect: () => {
+                          setIsOpen(false);
+                          onEditWorkoutSplit(template);
+                        },
+                      },
+                      {
+                        id: 'duplicate',
+                        label: `Duplicate ${template.splitName}`,
+                        text: 'Duplicate',
+                        icon: <Copy size={18} aria-hidden="true" />,
+                        tone: 'accent',
+                        disabled: busyKey !== null,
+                        testId: 'split-duplicate',
+                        onSelect: () => void run(`duplicate:${template.id}`, () => onDuplicateWorkoutSplit(template.splitName, template.days, template.id), false),
+                      },
+                      {
+                        id: 'delete',
+                        label: `Delete ${template.splitName}`,
+                        text: 'Delete',
+                        icon: <Trash2 size={18} aria-hidden="true" />,
+                        tone: 'danger',
+                        disabled: busyKey !== null,
+                        testId: 'split-delete',
+                        onSelect: () => setSplitPendingDelete(template),
+                      },
+                    ]}
+                  >
                     <button
                       type="button"
                       className="split-option__main"
@@ -207,52 +288,14 @@ export function WorkoutSplitSelector({
                     >
                       <span className="split-option__name">{template.splitName}</span>
                       <span className="split-option__meta">
-                        Custom · {trainingDaysLabel(template.days)}
+                        {trainingDaysLabel(template.days)}
                         {(profileCountBySplitId.get(template.id) ?? 0) > 0 && ` · used by ${profileCountBySplitId.get(template.id)}`}
                       </span>
                     </button>
                     <span className="split-option__status">
-                      {busyKey === `activate:${template.id}` ? <Loader2 size={16} className="spin" aria-hidden="true" /> : isActive ? <ActiveBadge /> : null}
+                      {busyHere ? <Loader2 size={16} className="spin" aria-hidden="true" /> : isActive ? <ActiveBadge /> : null}
                     </span>
-                    <span className="split-option__actions">
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label={`Edit ${template.splitName}`}
-                        title="Edit"
-                        disabled={busyKey !== null}
-                        onClick={() => {
-                          setIsOpen(false);
-                          onEditWorkoutSplit(template);
-                        }}
-                        data-testid="split-edit"
-                      >
-                        <Pencil size={16} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label={`Duplicate ${template.splitName}`}
-                        title="Duplicate"
-                        disabled={busyKey !== null}
-                        onClick={() => void run(`duplicate:${template.id}`, () => onDuplicateWorkoutSplit(template.splitName, template.days, template.id), false)}
-                        data-testid="split-duplicate"
-                      >
-                        <Copy size={16} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-button icon-button--danger"
-                        aria-label={`Delete ${template.splitName}`}
-                        title="Delete"
-                        disabled={busyKey !== null}
-                        onClick={() => setSplitPendingDelete(template)}
-                        data-testid="split-delete"
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
-                      </button>
-                    </span>
-                  </li>
+                  </SwipeRow>
                 );
               })}
             </ul>
@@ -264,14 +307,15 @@ export function WorkoutSplitSelector({
                 {error}
               </p>
             )}
-            <div className="modal__actions">
+            <div className="split-list__create">
               <button
                 type="button"
-                className="button button--primary"
+                className="button button--primary split-list__create-button"
                 onClick={() => {
                   setIsOpen(false);
                   onCreateWorkoutSplit();
                 }}
+                data-testid="split-create"
               >
                 <Plus size={18} aria-hidden="true" /> Create Split
               </button>

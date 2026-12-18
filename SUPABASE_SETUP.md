@@ -253,6 +253,18 @@ official embed (loaded only when tapped); other links show as a plain link card.
 
 The same limitation as §8g applies: profiles share one sign-in, so "acting profile = uploader" is checked within the account; other accounts can never delete.
 
+## 8i. Phase 9 database update — favourites and animation setting (you)
+1. Make sure Phase 8b / 8c (§8g, §8h) are applied (the file stops with a clear message otherwise).
+2. In **SQL Editor**, run the whole file `supabase/migrations/20261219_phase9_favorites_motion.sql`. Additive and safe to re-run. It:
+   - adds `gym_profiles.motion_preference` (`system` | `full` | `reduced` | `off`, default `system`);
+   - creates `profile_favorite_exercises` (profile + exercise id, unique per profile; select / insert / delete only, RLS `owns_gym_profile`, cascade on profile delete) and adds it to Realtime.
+   No storage or policy change elsewhere. Recently viewed exercises, library filters, haptics and the rest timer are device-only and need no SQL.
+3. Check (read-only):
+   ```sql
+   select column_name, column_default from information_schema.columns where table_name = 'gym_profiles' and column_name = 'motion_preference';
+   select count(*) from public.profile_favorite_exercises;
+   ```
+
 ## 9. Realtime (check)
 `schema.sql` already adds the tables to Realtime. To confirm:
 
@@ -265,6 +277,7 @@ The same limitation as §8g applies: profiles share one sign-in, so "acting prof
    - `profile_card_backgrounds` (Phase 7)
    - `account_split_day_backgrounds`, `exercise_form_videos`, `profile_hidden_form_videos` (Phase 8)
    - `account_background_images` (Phase 8b)
+   - `profile_favorite_exercises` (Phase 9)
    - `gym_profiles`
    - `attendance_records`
    - `daily_exercise_selections`

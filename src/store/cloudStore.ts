@@ -18,6 +18,7 @@ import {
   type HiddenFormVideoRow,
   type SplitBackgroundRow,
   type BackgroundImageRow,
+  type FavoriteExerciseRow,
   type TemplateRow,
   type TrackerRow,
   type WorkoutPlanRow,
@@ -69,6 +70,8 @@ export interface CloudSnapshot {
   splitBackgrounds: SplitBackgroundRow[];
   /** Phase 8b: the account's shared background gallery. */
   backgroundImages: BackgroundImageRow[];
+  /** Phase 9: favourite exercises per profile. */
+  favoriteExercises: FavoriteExerciseRow[];
   /** PIN-locked profile ids (from list_locked_profiles(); never hashes). */
   lockedProfileIds: string[];
   /** storage path → signed URL */
@@ -90,6 +93,7 @@ type RowsByTable = {
   profile_card_backgrounds: CardBackgroundRow;
   account_split_day_backgrounds: SplitBackgroundRow;
   account_background_images: BackgroundImageRow;
+  profile_favorite_exercises: FavoriteExerciseRow;
 };
 
 const SLICE: { [T in CloudTable]: keyof CloudSnapshot } = {
@@ -107,6 +111,7 @@ const SLICE: { [T in CloudTable]: keyof CloudSnapshot } = {
   profile_card_backgrounds: 'cardBackgrounds',
   account_split_day_backgrounds: 'splitBackgrounds',
   account_background_images: 'backgroundImages',
+  profile_favorite_exercises: 'favoriteExercises',
 };
 
 const INITIAL: CloudSnapshot = {
@@ -130,6 +135,7 @@ const INITIAL: CloudSnapshot = {
   cardBackgrounds: [],
   splitBackgrounds: [],
   backgroundImages: [],
+  favoriteExercises: [],
   lockedProfileIds: [],
   photoUrls: {},
 };
@@ -265,6 +271,7 @@ export const cloudStore = {
       workoutPlans: state.workoutPlans.filter((row) => row.profile_id !== profileId),
       bodyWeights: state.bodyWeights.filter((row) => row.profile_id !== profileId),
       hiddenFormVideos: state.hiddenFormVideos.filter((row) => row.profile_id !== profileId),
+      favoriteExercises: state.favoriteExercises.filter((row) => row.profile_id !== profileId),
       cardBackgrounds: state.cardBackgrounds.filter((row) => row.profile_id !== profileId),
       // The database keeps the deleted profile's gallery images (uploader set to NULL).
       backgroundImages: state.backgroundImages.map((row) => (row.uploader_profile_id === profileId ? { ...row, uploader_profile_id: null } : row)),
@@ -322,6 +329,7 @@ const OPTIONAL_TABLES = new Set<CloudTable>([
   'profile_card_backgrounds',
   'account_split_day_backgrounds',
   'account_background_images',
+  'profile_favorite_exercises',
 ]);
 
 /** Newer tables may not exist until the Phase 4 / 6 / 7 / 8 SQL migrations are applied. */
@@ -417,7 +425,8 @@ function scheduleResubscribe(myGeneration: number): void {
 
 function onFocus(): void {
   if (document.visibilityState === 'hidden') return;
-  if (Date.now() - lastFullRefresh < 3000) return;
+  // Realtime keeps every table in sync; this re-read is only a safety net (at most every 30 s).
+  if (Date.now() - lastFullRefresh < 30_000) return;
   void cloudStore.refreshAll();
 }
 

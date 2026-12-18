@@ -2,6 +2,8 @@ import { Check, Circle, X as XIcon } from 'lucide-react';
 import type { AttendanceMap, AttendanceStatus, DateKey } from '../../types/gym';
 import { getDayState, isMarkableState, type TrackerContext } from '../../utils/consistencyUtils';
 import { attendanceHeading } from '../../utils/todayStatus';
+import { AnimatedCheck } from '../ui/AnimatedCheck';
+import { haptic } from '../../utils/haptics';
 
 interface CompactAttendanceProps {
   attendance: AttendanceMap;
@@ -29,7 +31,10 @@ export function CompactAttendance({ attendance, context, onChoose, allowClear = 
     );
   }
 
-  const choose = (next: AttendanceStatus | null) => onChoose(todayKey, next);
+  const choose = (next: AttendanceStatus | null) => {
+    haptic(next === 'ATTENDED' ? 'success' : next === 'MISSED' ? 'warning' : 'tap');
+    onChoose(todayKey, next);
+  };
   const heading = attendanceHeading(status);
 
   return (
@@ -46,7 +51,7 @@ export function CompactAttendance({ attendance, context, onChoose, allowClear = 
           title="Went to Gym"
           onClick={() => choose('ATTENDED')}
         >
-          <Check size={16} aria-hidden="true" />
+          {status === 'ATTENDED' ? <AnimatedCheck /> : <Check size={16} aria-hidden="true" />}
         </button>
         <button
           type="button"

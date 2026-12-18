@@ -4,6 +4,8 @@ import type { AttendanceMap, AttendanceStatus, DateKey } from '../../types/gym';
 import { getDayState, isMarkableState, type TrackerContext } from '../../utils/consistencyUtils';
 import { formatShortDate } from '../../utils/dateUtils';
 import { AttendanceModal } from './AttendanceModal';
+import { AnimatedCheck } from '../ui/AnimatedCheck';
+import { haptic } from '../../utils/haptics';
 
 interface AttendanceQuickLogProps {
   attendance: AttendanceMap;
@@ -37,7 +39,10 @@ export function AttendanceQuickLog({ attendance, context, onChoose, title = 'Did
 
   const handleClick = (choice: AttendanceStatus) => {
     if (status === choice) setIsEditing(true);
-    else onChoose(todayKey, choice);
+    else {
+      haptic(choice === 'ATTENDED' ? 'success' : 'warning');
+      onChoose(todayKey, choice);
+    }
   };
 
   return (
@@ -53,7 +58,7 @@ export function AttendanceQuickLog({ attendance, context, onChoose, title = 'Did
           onClick={() => handleClick('ATTENDED')}
           aria-pressed={status === 'ATTENDED'}
         >
-          <Check size={16} aria-hidden="true" />
+          {status === 'ATTENDED' ? <AnimatedCheck /> : <Check size={16} aria-hidden="true" />}
           Went to Gym
         </button>
         <button

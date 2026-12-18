@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE_CONFIG } from './supabaseConfig';
+import { trackedFetch } from './pendingWrites';
 
 /** Name of the private Storage bucket for profile photos. */
 export const PROFILE_PHOTO_BUCKET = 'gym-profile-photos';
@@ -23,6 +24,8 @@ export function getSupabase(): SupabaseClient {
         detectSessionInUrl: true,
         storageKey: 'gymtrack-auth',
       },
+      // Counts saves in flight so an app update never reloads in the middle of one (Phase 9).
+      global: { fetch: trackedFetch },
     });
   }
   return client;

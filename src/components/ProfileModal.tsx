@@ -30,7 +30,8 @@ import { cardBackgroundService } from '../services/cloud/cardBackgroundService';
 import { DEFAULT_PROFILE_THEME, PROFILE_THEMES } from '../constants/profileThemes';
 import { profileTileThemeStyle, setPreviewTheme } from '../services/documentTheme';
 import { deriveThemePalette, normalizeHexColor } from '../utils/themeColor';
-import type { ProfileThemeKey } from '../types/gym';
+import type { MotionPreference, ProfileThemeKey } from '../types/gym';
+import { MOTION_PREFERENCES, isMotionPreference, systemPrefersReducedMotion } from '../utils/motion';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -87,6 +88,9 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
   const [customThemeColor, setCustomThemeColor] = useState<string | null>(null);
   /** Phase 8: picture shown on the Profiles page card (the photo itself is never deleted by this). */
   const [showPhotoOnCard, setShowPhotoOnCard] = useState(true);
+  /** Phase 9: animation intensity for this profile. */
+  const [motionPreference, setMotionPreferenceValue] = useState<MotionPreference>('system');
+  const motionId = useId();
   /** Last custom colour picked in this dialog, so the colour input reopens on it. */
   const [lastCustomColor, setLastCustomColor] = useState('#4F46E5');
   const [hexText, setHexText] = useState('');
@@ -123,6 +127,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
       setBackgroundNotice(null);
       setCustomThemeColor(profile?.customThemeColor ?? null);
       setShowPhotoOnCard(profile?.showPhotoOnCard ?? true);
+      setMotionPreferenceValue(profile?.motionPreference ?? 'system');
       setLastCustomColor(profile?.customThemeColor ?? '#4F46E5');
       setView('form');
       setDeleting(false);
@@ -203,7 +208,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
     try {
       // Weight first (upsert of today's entry is idempotent, so a retry after a failed profile save is safe).
       if (weightChanged && weightKg !== null) await saveBodyWeight(todayKey, weightKg, 'KG');
-      await onSave({ name, gender, trackingStartDate: trackingStart, photo, ageYears: age.value, heightCm: height.value, themeKey, customThemeColor, showPhotoOnCard });
+      await onSave({ name, gender, trackingStartDate: trackingStart, photo, ageYears: age.value, heightCm: height.value, themeKey, customThemeColor, showPhotoOnCard, motionPreference });
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Something went wrong. Please try again.');
     } finally {
@@ -261,7 +266,6 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
               streakDays={streakDays}
               isLocked={false}
               onOpen={() => undefined}
-              onEdit={() => undefined}
               background={preview}
               isPreview
             />
@@ -548,6 +552,33 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
             </div>
           )}
         </fieldset>
+
+        <div className="field">
+          <label className="field__label" htmlFor={motionId}>
+            Animations
+          </label>
+          <select
+            id={motionId}
+            className="field__input field__select"
+            value={motionPreference}
+            onChange={(event) => {
+              if (isMotionPreference(event.target.value)) setMotionPreferenceValue(event.target.value);
+            }}
+            aria-describedby={`${motionId}-hint`}
+            data-testid="profile-motion"
+          >
+            {MOTION_PREFERENCES.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label} — {option.hint}
+              </option>
+            ))}
+          </select>
+          <span id={`${motionId}-hint`} className="photo-picker__hint">
+            {systemPrefersReducedMotion()
+              ? 'This device asks for reduced motion, so animations stay reduced even with “Full”.'
+              : 'Applies when this profile is open, on every device.'}
+          </span>
+        </div>
 
         {isEditing && profile && (
           <section className="card-bg-setting" aria-label="Card background" data-testid="profile-card-background-setting">

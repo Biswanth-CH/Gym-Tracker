@@ -1,15 +1,18 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Crown } from 'lucide-react';
 import type { ProfileStreaks } from '../hooks/useProfileStreaks';
 import type { Profile } from '../types/gym';
 import { formatDayCount, ordinal, rankByCurrentStreak } from '../utils/leaderboard';
 import { formatStreak } from '../utils/streakDisplay';
+import { AnimatedNumber } from './ui/AnimatedNumber';
 import { ProfileAvatar } from './ProfileAvatar';
 
 interface ProfileLeaderboardProps {
   /** Only the signed-in account's profiles (RLS + useProfiles). */
   profiles: readonly Profile[];
   streaks: ReadonlyMap<string, ProfileStreaks>;
+  /** Shown at the right of the title row (connection status, logout — Phase 10). */
+  aside?: ReactNode;
 }
 
 /**
@@ -17,7 +20,7 @@ interface ProfileLeaderboardProps {
  * (1st, 1st, 1st, 4th) and every profile in first place gets a crown.
  * Scrolls sideways on narrow screens instead of wrapping.
  */
-export function ProfileLeaderboard({ profiles, streaks }: ProfileLeaderboardProps) {
+export function ProfileLeaderboard({ profiles, streaks, aside }: ProfileLeaderboardProps) {
   const ranked = useMemo(() => {
     const byId = new Map(profiles.map((profile) => [profile.id, profile]));
     return rankByCurrentStreak(profiles.map((profile) => ({ profileId: profile.id, currentStreak: streaks.get(profile.id)?.currentStreak ?? 0 })))
@@ -29,9 +32,12 @@ export function ProfileLeaderboard({ profiles, streaks }: ProfileLeaderboardProp
 
   return (
     <section className="leaderboard" aria-labelledby="leaderboard-heading" data-testid="leaderboard">
-      <h2 id="leaderboard-heading" className="leaderboard__title">
-        Leaderboard <span className="leaderboard__subtitle">· current streak</span>
-      </h2>
+      <div className="leaderboard__header">
+        <h2 id="leaderboard-heading" className="leaderboard__title">
+          Leaderboard <span className="leaderboard__subtitle">· current streak</span>
+        </h2>
+        {aside && <div className="leaderboard__aside">{aside}</div>}
+      </div>
       <ol className="leaderboard__list">
         {ranked.map(({ profile, rank, currentStreak, isLeader }) => (
           <li
@@ -48,7 +54,7 @@ export function ProfileLeaderboard({ profiles, streaks }: ProfileLeaderboardProp
             </span>
             <span className="leaderboard__meta">
               <span className="leaderboard__rank">{ordinal(rank)}</span>
-              <span className="leaderboard__streak">{formatStreak(currentStreak)}</span>
+              <AnimatedNumber className="leaderboard__streak" value={formatStreak(currentStreak)} />
             </span>
           </li>
         ))}

@@ -65,6 +65,11 @@ RLS, so each signed-in device only receives events for its own account's rows.
 
 - `migrations/20261127_phase8c_background_delete_cleanup.sql` (Phase 8c: the uploader can delete an image that is in use; one transaction resets every card / split day using it and removes the gallery row). See `../SUPABASE_SETUP.md` §8h.
 
+- `migrations/20261219_phase9_favorites_motion.sql` (Phase 9: `gym_profiles.motion_preference`, `profile_favorite_exercises`). See `../SUPABASE_SETUP.md` §8i.
+
+## Verified locally (Phase 9)
+`schema.sql` (fresh, twice) and the Phase 9 migration (twice on a Phase 8c project) in PGlite: 15 checks — refuses to run before 8b; existing profiles default to `system`; only the four motion values allowed; favourites add / unique / remove; no UPDATE right; other accounts can't read or change them; anon denied; cascade on profile delete; RLS on every table; Realtime entry. Not run against the real project.
+
 ## Verified locally (Phase 8c)
 `schema.sql` (fresh, twice) and the 8c migration (twice on a Phase 8b project) in PGlite: 24 checks passed — refuses to run before 8b; another profile, a profile of another account, or no profile → refused with nothing changed; another account can't find the image; the uploader deletes an image used by 2 profile cards and 3 split days in 2 splits (all reset, gallery row gone); unrelated backgrounds, workouts and profiles unchanged; Storage then allows deleting that file but still protects others; a repeated / concurrent delete finds nothing; unused images deletable; a rolled-back delete keeps everything; anon denied; RLS on every table. Not run against the real project.
 

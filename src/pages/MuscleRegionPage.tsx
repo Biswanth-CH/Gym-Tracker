@@ -3,7 +3,6 @@ import { Cable, Dumbbell } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
 import { EmptyState } from '../components/EmptyState';
 import { ExerciseCard } from '../components/workout/ExerciseCard';
-import { MuscleAnatomyDiagram } from '../components/workout/MuscleAnatomyDiagram';
 import { getExercisesForRegion } from '../constants/exerciseLibrary';
 import { useExerciseSelections, usePersonalRecordsByExercise } from '../hooks/useCloud';
 import { useToday } from '../hooks/useToday';
@@ -48,32 +47,28 @@ export function MuscleRegionPage({ profile, group, region, category, allowedExer
           <p className="eyebrow">{group.name}</p>
           <h1 className="page-title">{region.name}</h1>
           <p className="region-header__anatomical">{region.anatomicalName}</p>
-          <p className="page-subtitle">{region.description}</p>
-        </div>
-        <div className="region-header__diagram">
-          <MuscleAnatomyDiagram muscleGroupId={group.id} regionId={region.id} size="sm" />
+          <div className="tabs region-header__tabs" role="tablist" aria-label="Exercise category">
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`${tabsId}-${tab.id}`}
+                aria-selected={category === tab.id}
+                aria-controls={`${tabsId}-panel`}
+                className={`tabs__tab${category === tab.id ? ' is-active' : ''}`}
+                onClick={() => onChangeCategory(tab.id)}
+                data-testid={`tab-${tab.id}`}
+              >
+                {tab.id === 'MACHINE' ? <Cable size={16} aria-hidden="true" /> : <Dumbbell size={16} aria-hidden="true" />}
+                {tab.label}
+                <span className="tabs__count">{counts[tab.id]}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
-      <div className="tabs" role="tablist" aria-label="Exercise category">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            id={`${tabsId}-${tab.id}`}
-            aria-selected={category === tab.id}
-            aria-controls={`${tabsId}-panel`}
-            className={`tabs__tab${category === tab.id ? ' is-active' : ''}`}
-            onClick={() => onChangeCategory(tab.id)}
-            data-testid={`tab-${tab.id}`}
-          >
-            {tab.id === 'MACHINE' ? <Cable size={16} aria-hidden="true" /> : <Dumbbell size={16} aria-hidden="true" />}
-            {tab.label}
-            <span className="tabs__count">{counts[tab.id]}</span>
-          </button>
-        ))}
-      </div>
 
       <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${category}`} className="tab-panel">
         {exercises.length === 0 ? (

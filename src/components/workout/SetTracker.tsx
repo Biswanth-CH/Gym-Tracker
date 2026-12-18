@@ -7,6 +7,7 @@ import { generateId } from '../../utils/profileUtils';
 import { applyRepsToAllSets, applyWeightToAllSets, canApplyToAllSets, type SetDraftField, type SetDraftRow } from '../../utils/setPlanDraft';
 import { beatsRecord, type PrCandidate } from '../../utils/prUtils';
 import { convertWeight, formatNumber, formatSet, MAX_SETS_PER_SESSION, parseNumberInput, unitLabel, weightFieldLabel } from '../../utils/workoutUtils';
+import { haptic } from '../../utils/haptics';
 import type { ToastTone } from '../../hooks/useToast';
 
 /**
@@ -175,6 +176,7 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
     const checking = !next.has(index);
     if (checking) next.add(index);
     else next.delete(index);
+    if (checking) haptic('success');
     setOptimistic(next);
     try {
       await onSetCompleted([...next].filter((i) => i < rows.length));

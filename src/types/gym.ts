@@ -21,6 +21,8 @@ export interface Profile {
   customThemeColor: string | null;
   /** Phase 8: show the picture on the Profiles page card (the photo itself is always kept). */
   showPhotoOnCard: boolean;
+  /** Phase 9: animation intensity ('system' follows the device's reduced-motion setting). */
+  motionPreference: MotionPreference;
   createdAt: string;
   updatedAt: string;
 }
@@ -43,7 +45,12 @@ export interface ProfileInput {
   customThemeColor: string | null;
   /** Phase 8: false hides the picture on the profile card only. */
   showPhotoOnCard: boolean;
+  /** Phase 9: animation intensity for this profile. */
+  motionPreference: MotionPreference;
 }
+
+/** Phase 9 animation intensity (`gym_profiles.motion_preference`). */
+export type MotionPreference = 'system' | 'full' | 'reduced' | 'off';
 
 /** Form-reference videos. Phase 8: shared by every account (`exercise_form_videos`). */
 export type FormVideoPlatform = 'YOUTUBE' | 'INSTAGRAM' | 'OTHER';

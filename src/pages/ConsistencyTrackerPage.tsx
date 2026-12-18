@@ -8,6 +8,8 @@ import { AttendanceQuickLog } from '../components/consistency/AttendanceQuickLog
 import { ConsistencySummary } from '../components/consistency/ConsistencySummary';
 import { BodyWeightSection } from '../components/consistency/BodyWeightSection';
 import { AttendanceColourInfo } from '../components/consistency/AttendanceColourInfo';
+import { AttendanceCell } from '../components/consistency/AttendanceCell';
+import { AttendanceMonthGrid } from '../components/consistency/AttendanceMonthGrid';
 import { useAttendanceTracker } from '../hooks/useAttendanceTracker';
 import { useExerciseSelections } from '../hooks/useCloud';
 import { EXERCISES_BY_ID } from '../constants/exerciseLibrary';
@@ -23,7 +25,8 @@ import {
   getTrackedMonths,
   isMarkableState,
 } from '../utils/consistencyUtils';
-import { formatLongDate } from '../utils/dateUtils';
+import { formatLongDate, parseDateKey } from '../utils/dateUtils';
+import { weekDateKeys } from '../utils/progressSummary';
 
 interface ConsistencyTrackerPageProps {
   profile: Profile;
@@ -34,10 +37,19 @@ interface ConsistencyTrackerPageProps {
 
 const TRACKED_MONTH_COUNT = 12;
 
+type AttendanceRange = 'week' | 'month' | 'year';
+const ATTENDANCE_RANGES: ReadonlyArray<{ id: AttendanceRange; label: string }> = [
+  { id: 'week', label: 'Week' },
+  { id: 'month', label: 'Month' },
+  { id: 'year', label: 'Year' },
+];
+
 export function ConsistencyTrackerPage({ profile, onBack, onOpenWeightData, onOpenMonthlyStatistics }: ConsistencyTrackerPageProps) {
   const { toast, showToast } = useToast();
   const { todayKey, attendance, loadError, context, choose } = useAttendanceTracker(profile, showToast);
   const [selectedDate, setSelectedDate] = useState<DateKey | null>(null);
+  // Phase 10: the attendance view opens on the selected month (Week / Month / Year buttons).
+  const [attendanceRange, setAttendanceRange] = useState<AttendanceRange>('month');
 
   const months = useMemo(() => getTrackedMonths(todayKey, TRACKED_MONTH_COUNT), [todayKey]);
   const currentMonthKey = months[months.length - 1].key;
@@ -55,6 +67,8 @@ export function ConsistencyTrackerPage({ profile, onBack, onOpenWeightData, onOp
     calculateMonthStats(selectedMonth, attendance, context);
   const streak = useMemo(() => calculateCurrentStreak(attendance, context), [attendance, context]);
   const highestStreak = useMemo(() => calculateLongestStreak(attendance, context), [attendance, context]);
+
+  const currentWeek = useMemo(() => weekDateKeys(todayKey), [todayKey]);
 
   const handleChoose = async (date: DateKey, status: AttendanceStatus | null) => {
     if (await choose(date, status)) setSelectedDate(null);
@@ -89,7 +103,6 @@ export function ConsistencyTrackerPage({ profile, onBack, onOpenWeightData, onOp
 
       <header className="dashboard-header">
         <h1 className="page-title">Consistency Tracker</h1>
-        <p className="page-subtitle">Tap a day to log whether you made it to the gym.</p>
       </header>
 
       {loadError && (
@@ -113,11 +126,47 @@ export function ConsistencyTrackerPage({ profile, onBack, onOpenWeightData, onOp
       <section className="detail-card heatmap-card" aria-labelledby="calendar-heading">
         <div className="heatmap-card__header">
           <h2 id="calendar-heading" className="heatmap-card__title">
-            Attendance · last 12 months
+            Attendance
           </h2>
+          <div className="segmented segmented--compact" role="group" aria-label="Attendance range">
+            {ATTENDANCE_RANGES.map((range) => (
+              <button
+                key={range.id}
+                type="button"
+                className={`segmented__option${attendanceRange === range.id ? ' is-active' : ''}`}
+                aria-pressed={attendanceRange === range.id}
+                onClick={() => setAttendanceRange(range.id)}
+                data-testid={`attendance-range-${range.id}`}
+              >
+                {range.label}
+              </button>
+            ))}
+          </div>
           <AttendanceColourInfo />
         </div>
+        {attendanceRange === 'week' ? (
+          <ol className="week-strip" aria-label="This week" data-testid="attendance-week">
+            {currentWeek.map((dateKey) => (
+              <li key={dateKey} className="week-strip__day">
+                <span className="week-strip__label" aria-hidden="true">
+                  {parseDateKey(dateKey).toLocaleDateString(undefined, { weekday: 'short' })}
+                </span>
+                <AttendanceCell
+                  dateKey={dateKey}
+                  state={getDayState(dateKey, attendance, context)}
+                  isToday={dateKey === todayKey}
+                  workoutCount={workoutCounts.get(dateKey) ?? 0}
+                  onSelect={setSelectedDate}
+                  dayNumber={parseDateKey(dateKey).getDate()}
+                />
+              </li>
+            ))}
+          </ol>
+        ) : attendanceRange === 'month' ? (
+          <AttendanceMonthGrid month={selectedMonth} attendance={attendance} context={context} onSelectDate={setSelectedDate} workoutCounts={workoutCounts} />
+        ) : (
         <AttendanceCalendar
+          key={attendanceRange}
           months={months}
           attendance={attendance}
           context={context}
@@ -126,6 +175,7 @@ export function ConsistencyTrackerPage({ profile, onBack, onOpenWeightData, onOp
           onSelectDate={setSelectedDate}
           workoutCounts={workoutCounts}
         />
+        )}
       </section>
 
       <section className="detail-card consistency-track" aria-labelledby="consistency-track-heading" data-testid="consistency-track">

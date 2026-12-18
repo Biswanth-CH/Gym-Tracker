@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { BookOpen, CalendarCheck2, CalendarDays, ChevronRight, Dumbbell, Flame, Gauge, LogOut, Pencil, Scale, Users } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Dumbbell, Flame, Gauge, LogOut, Pencil, Scale, Users } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { BackButton } from '../components/BackButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -16,15 +16,14 @@ import type { Profile, ProfileInput } from '../types/gym';
 import { calculateCurrentStreak, calculateMonthStats, formatPercentage, getTrackedMonths } from '../utils/consistencyUtils';
 import { calculateBmi, formatBmi, formatHeightCm } from '../utils/profileDetails';
 import { formatNumber } from '../utils/workoutUtils';
+import { ProgressSummary } from '../components/consistency/ProgressSummary';
+import { DeviceSettingsCard } from '../components/AppStatusNotices';
+import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { formatStreak } from '../utils/streakDisplay';
 
 interface ProfileOverviewPageProps {
   profile: Profile;
   onBack: () => void;
-  onOpenWeeklyPlan: () => void;
-  onOpenConsistency: () => void;
-  /** Full exercise library (not limited by the active split). */
-  onOpenLibrary: () => void;
   onOpenWeightData: () => void;
   onOpenMonthlyStatistics: () => void;
   /** Back to the Profiles page. Keeps the Supabase session. */
@@ -33,13 +32,10 @@ interface ProfileOverviewPageProps {
   onDeleteProfile: () => Promise<void>;
 }
 
-/** Personal dashboard for the active profile: details, key stats, body weight, shortcuts, account actions. */
+/** Profile Settings for the active profile: details, key stats, summaries, body weight, device and account actions. */
 export function ProfileOverviewPage({
   profile,
   onBack,
-  onOpenWeeklyPlan,
-  onOpenConsistency,
-  onOpenLibrary,
   onOpenWeightData,
   onOpenMonthlyStatistics,
   onSwitchProfile,
@@ -100,6 +96,7 @@ export function ProfileOverviewPage({
         <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={72} className="overview-identity__avatar" />
         <div className="overview-identity__info">
           <div className="overview-identity__headline">
+            <p className="eyebrow overview-identity__eyebrow">Profile settings</p>
             <h1 id="overview-name" className="overview-identity__name">
               {profile.name}
             </h1>
@@ -127,36 +124,15 @@ export function ProfileOverviewPage({
         </div>
       </section>
 
-      <dl className="overview-stats" aria-label="Fitness statistics">
-        <div className="overview-stat">
-          <dt>
-            <Gauge size={14} aria-hidden="true" /> Consistency
-          </dt>
-          <dd data-testid="overview-consistency">{formatPercentage(monthStats.percentage)}</dd>
-          <dd className="overview-stat__hint">This month</dd>
-        </div>
-        <div className="overview-stat">
-          <dt>
-            <Flame size={14} aria-hidden="true" /> Streak
-          </dt>
-          <dd data-testid="overview-streak">{formatStreak(streak)}</dd>
-          <dd className="overview-stat__hint">Current</dd>
-        </div>
-        <div className="overview-stat">
-          <dt>
-            <Dumbbell size={14} aria-hidden="true" /> Gym visits
-          </dt>
-          <dd data-testid="overview-visits">{monthStats.visits}</dd>
-          <dd className="overview-stat__hint">{currentMonth.label}</dd>
-        </div>
-        <div className="overview-stat">
-          <dt>
-            <Scale size={14} aria-hidden="true" /> Weight
-          </dt>
-          <dd>{latestWeightLabel}</dd>
-          <dd className="overview-stat__hint">Latest</dd>
-        </div>
-      </dl>
+      <h2 className="section__title overview-stats__title">Your metrics</h2>
+      <div className="overview-stats" aria-label="Fitness statistics">
+        <MetricCard id="consistency" label="Consistency" icon={<Gauge size={14} aria-hidden="true" />} value={formatPercentage(monthStats.percentage)} hint="This month" testId="overview-consistency" />
+        <MetricCard id="streak" label="Streak" icon={<Flame size={14} aria-hidden="true" />} value={formatStreak(streak)} hint="Current" testId="overview-streak" />
+        <MetricCard id="visits" label="Gym visits" icon={<Dumbbell size={14} aria-hidden="true" />} value={String(monthStats.visits)} hint={currentMonth.label} testId="overview-visits" />
+        <MetricCard id="weight" label="Weight" icon={<Scale size={14} aria-hidden="true" />} value={latestWeightLabel} hint="Latest" />
+      </div>
+
+      <ProgressSummary profileId={profile.id} todayKey={todayKey} attendance={attendance} context={context} />
 
       <BodyWeightSection
         profile={profile}
@@ -166,23 +142,7 @@ export function ProfileOverviewPage({
         onOpenMonthlyStatistics={onOpenMonthlyStatistics}
       />
 
-      <nav className="overview-links" aria-label="Shortcuts">
-        <button type="button" className="overview-link" onClick={onOpenWeeklyPlan} data-testid="overview-weekly-plan">
-          <CalendarDays size={18} aria-hidden="true" />
-          <span>Weekly Workout Plan</span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-        <button type="button" className="overview-link" onClick={onOpenConsistency} data-testid="overview-consistency-tracker">
-          <CalendarCheck2 size={18} aria-hidden="true" />
-          <span>Consistency Tracker</span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-        <button type="button" className="overview-link" onClick={onOpenLibrary} data-testid="overview-library">
-          <BookOpen size={18} aria-hidden="true" />
-          <span>Exercise Library</span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-      </nav>
+      <DeviceSettingsCard />
 
       <section className="overview-actions" aria-label="Profile and account">
         <button type="button" className="button button--ghost" onClick={onSwitchProfile} data-testid="overview-switch-profile">
@@ -218,6 +178,27 @@ export function ProfileOverviewPage({
         onConfirm={() => void confirmLogout()}
       />
       <Toast toast={toast} />
+    </div>
+  );
+}
+
+interface MetricCardProps {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  value: string;
+  hint: string;
+  testId?: string;
+}
+
+function MetricCard({ id, label, icon, value, hint, testId }: MetricCardProps) {
+  return (
+    <div className="overview-stat" data-testid={`metric-${id}`}>
+      <span className="overview-stat__label">
+        {icon} {label}
+      </span>
+      <AnimatedNumber className="overview-stat__value" value={value} data-testid={testId} />
+      <span className="overview-stat__hint">{hint}</span>
     </div>
   );
 }

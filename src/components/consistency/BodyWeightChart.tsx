@@ -76,7 +76,7 @@ export function BodyWeightChart({ points, unit, start, end }: BodyWeightChartPro
               cx={coord.x}
               cy={coord.y}
               r={activeIndex === index ? 5.5 : 4}
-              className="weight-chart__dot"
+              className="weight-chart__dot weight-chart__dot--enter"
               tabIndex={0}
               role="button"
               aria-label={`${formatShortDate(coord.point.date)}: ${formatNumber(coord.value)} ${unitLabel(unit)}`}

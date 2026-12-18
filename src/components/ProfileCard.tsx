@@ -1,9 +1,10 @@
-import { Lock, Pencil } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import type { CardBackgroundSettings, Profile } from '../types/gym';
 import { formatStreak } from '../utils/streakDisplay';
 import { profileTileThemeStyle } from '../services/documentTheme';
 import { CardBackgroundLayers } from './cardBackground/CardBackgroundLayers';
 import { ProfileAvatar } from './ProfileAvatar';
+import { AnimatedNumber } from './ui/AnimatedNumber';
 
 interface ProfileCardProps {
   profile: Profile;
@@ -12,7 +13,6 @@ interface ProfileCardProps {
   /** The profile has a PIN lock. */
   isLocked: boolean;
   onOpen: (profile: Profile) => void;
-  onEdit: (profile: Profile) => void;
   /** Phase 7: the profile card's own background image (independent of the avatar). */
   background?: { imageUrl: string | null; settings: CardBackgroundSettings } | null;
   /** Renders a non-interactive copy (Customize Card Background preview). */
@@ -20,12 +20,12 @@ interface ProfileCardProps {
 }
 
 /**
- * Grid tile: streak (top-left), Edit icon (top-right), picture (unless hidden for the card
- * in Edit Profile), and the name at the bottom-left with a lock icon when PIN-protected. `data-theme` gives each tile a subtle accent in its own
+ * Grid tile: picture (unless hidden for the card), and at the bottom-left the name followed by
+ * the streak, with a lock icon when PIN-protected. Editing lives in Profile Settings (Phase 10). `data-theme` gives each tile a subtle accent in its own
  * profile colour without theming the whole Profiles page. An optional background image
  * sits behind everything (image → dim overlay → content).
  */
-export function ProfileCard({ profile, streakDays, isLocked, onOpen, onEdit, background = null, isPreview = false }: ProfileCardProps) {
+export function ProfileCard({ profile, streakDays, isLocked, onOpen, background = null, isPreview = false }: ProfileCardProps) {
   const hasBackground = Boolean(background?.imageUrl);
   return (
     <article
@@ -35,31 +35,14 @@ export function ProfileCard({ profile, streakDays, isLocked, onOpen, onEdit, bac
       data-testid={isPreview ? 'profile-card-preview' : 'profile-card'}
     >
       {background?.imageUrl && <CardBackgroundLayers imageUrl={background.imageUrl} settings={background.settings} />}
-      <span className="profile-tile__streak" aria-label={`Current streak: ${streakDays} days`} data-testid="profile-streak">
-        {formatStreak(streakDays)}
-      </span>
-      {isPreview ? (
-        <span className="icon-button profile-tile__edit" aria-hidden="true">
-          <Pencil size={16} aria-hidden="true" />
-        </span>
-      ) : (
-        <button
-          type="button"
-          className="icon-button profile-tile__edit"
-          onClick={() => onEdit(profile)}
-          aria-label={`Edit ${profile.name}`}
-          title="Edit profile"
-          data-testid="profile-edit"
-        >
-          <Pencil size={16} aria-hidden="true" />
-        </button>
-      )}
+
       {profile.showPhotoOnCard && <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={72} className="profile-tile__avatar" />}
       <h3 className="profile-tile__name">
         {isPreview ? (
           <span className="profile-tile__open">
             {isLocked && <Lock size={13} className="profile-tile__lock" aria-hidden="true" />}
             <span className="profile-tile__name-text">{profile.name}</span>
+            <AnimatedNumber className="profile-tile__streak" value={formatStreak(streakDays)} data-testid="profile-streak" />
           </span>
         ) : (
           <button
@@ -70,6 +53,7 @@ export function ProfileCard({ profile, streakDays, isLocked, onOpen, onEdit, bac
           >
             {isLocked && <Lock size={13} className="profile-tile__lock" aria-hidden="true" data-testid="profile-lock-icon" />}
             <span className="profile-tile__name-text">{profile.name}</span>
+            <AnimatedNumber className="profile-tile__streak" value={formatStreak(streakDays)} data-testid="profile-streak" />
           </button>
         )}
       </h3>

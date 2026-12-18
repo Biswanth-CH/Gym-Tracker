@@ -1,5 +1,6 @@
 import { CalendarRange, ChevronLeft, ChevronRight, Dumbbell, Flame, Gauge, Trophy, XCircle } from 'lucide-react';
 import { formatStreak } from '../../utils/streakDisplay';
+import { AnimatedNumber } from '../ui/AnimatedNumber';
 import { formatPercentage, type MonthInfo, type PeriodStats } from '../../utils/consistencyUtils';
 
 interface ConsistencySummaryProps {
@@ -55,21 +56,21 @@ export function ConsistencySummary({
           <dt>
             <CalendarRange size={14} aria-hidden="true" /> Valid Gym Days
           </dt>
-          <dd data-testid="stat-valid">{stats.validDays}</dd>
+          <dd data-testid="stat-valid"><AnimatedNumber value={String(stats.validDays)} /></dd>
           <dd className="stat-card__hint">{isCurrentMonth ? 'Mon–Sat, so far' : 'Mon–Sat'}</dd>
         </div>
         <div className="stat-card stat-card--visits">
           <dt>
             <Dumbbell size={14} aria-hidden="true" /> Went
           </dt>
-          <dd data-testid="stat-visits">{stats.visits}</dd>
+          <dd data-testid="stat-visits"><AnimatedNumber value={String(stats.visits)} /></dd>
           <dd className="stat-card__hint">{stats.unmarked} unmarked</dd>
         </div>
         <div className="stat-card stat-card--missed">
           <dt>
             <XCircle size={14} aria-hidden="true" /> Missed
           </dt>
-          <dd data-testid="stat-missed">{stats.missed}</dd>
+          <dd data-testid="stat-missed"><AnimatedNumber value={String(stats.missed)} /></dd>
           <dd className="stat-card__hint">Did not go</dd>
         </div>
       </dl>
@@ -79,21 +80,21 @@ export function ConsistencySummary({
           <dt>
             <Trophy size={14} aria-hidden="true" /> Highest Streak
           </dt>
-          <dd data-testid="stat-highest-streak">{formatStreak(highestStreak)}</dd>
+          <dd data-testid="stat-highest-streak"><AnimatedNumber value={formatStreak(highestStreak)} /></dd>
           <dd className="stat-card__hint">All time</dd>
         </div>
         <div className="stat-card stat-card--streak">
           <dt>
             <Flame size={14} aria-hidden="true" /> Current Streak
           </dt>
-          <dd data-testid="stat-streak">{formatStreak(streak)}</dd>
+          <dd data-testid="stat-streak"><AnimatedNumber value={formatStreak(streak)} /></dd>
           <dd className="stat-card__hint" title="Sundays don’t break a streak">Ongoing</dd>
         </div>
         <div className="stat-card stat-card--consistency">
           <dt>
             <Gauge size={14} aria-hidden="true" /> Consistency
           </dt>
-          <dd data-testid="stat-consistency">{formatPercentage(stats.percentage)}</dd>
+          <dd data-testid="stat-consistency"><AnimatedNumber value={formatPercentage(stats.percentage)} /></dd>
           <dd className="stat-card__progress" aria-hidden="true">
             <span className="progress">
               <span className="progress__bar" style={{ width: `${percentage}%` }} />

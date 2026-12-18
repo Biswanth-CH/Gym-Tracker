@@ -17,6 +17,7 @@ import {
 import { convertWeight, formatNumber, parseNumberInput } from '../../utils/workoutUtils';
 import { Modal } from '../Modal';
 import { BodyWeightChart } from './BodyWeightChart';
+import { AnimatedNumber } from '../ui/AnimatedNumber';
 
 interface BodyWeightSectionProps {
   profile: Profile;
@@ -28,14 +29,15 @@ interface BodyWeightSectionProps {
   onOpenMonthlyStatistics?: () => void;
 }
 
-type RangeMode = 'week' | 'month' | 'custom';
+type RangeMode = 'week' | 'month' | 'year' | 'custom';
 
-const PERIOD_LABEL: Record<RangeMode, ComparisonPeriodLabel> = { week: 'week', month: 'month', custom: 'period' };
+const PERIOD_LABEL: Record<RangeMode, ComparisonPeriodLabel> = { week: 'week', month: 'month', year: 'period', custom: 'period' };
 
 export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData, onOpenMonthlyStatistics }: BodyWeightSectionProps) {
   const { entries, byDate, save } = useBodyWeight(profile.id);
   const [unit, setUnit] = useWeightUnitPreference();
-  const [mode, setMode] = useState<RangeMode>('week');
+  // Phase 10: the graph opens on the last month.
+  const [mode, setMode] = useState<RangeMode>('month');
   const [customStart, setCustomStart] = useState(todayKey);
   const [customEnd, setCustomEnd] = useState(todayKey);
   const [appliedCustom, setAppliedCustom] = useState<{ start: DateKey; end: DateKey } | null>(null);
@@ -45,6 +47,7 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
   const window = useMemo(() => {
     if (mode === 'week') return rollingWindow(todayKey, 7);
     if (mode === 'month') return rollingWindow(todayKey, 30);
+    if (mode === 'year') return rollingWindow(todayKey, 365);
     if (!appliedCustom) return null;
     const next = customWindow(appliedCustom.start, appliedCustom.end, todayKey);
     return typeof next === 'string' ? null : next;
@@ -69,7 +72,7 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
   };
 
   const resetRange = () => {
-    setMode('week');
+    setMode('month');
     setAppliedCustom(null);
     setCustomStart(todayKey);
     setCustomEnd(todayKey);
@@ -78,27 +81,37 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
 
   return (
     <section className="detail-card weight-card" aria-labelledby="weight-heading">
-      <div className="weight-card__header">
-        <h2 id="weight-heading" className="detail-card__title">
-          <Scale size={16} aria-hidden="true" /> Body Weight
-        </h2>
-        <button type="button" className="button button--primary button--compact" onClick={() => setLogging(true)}>
-          <Plus size={16} aria-hidden="true" /> Log Today’s Weight
+      <h2 id="weight-heading" className="detail-card__title">
+        <Scale size={16} aria-hidden="true" /> Body Weight
+      </h2>
+      {/* Phase 10: range buttons and the log button share one row. */}
+      <div className="weight-card__toolbar">
+        <div className="segmented segmented--compact weight-card__ranges" role="group" aria-label="Weight graph range">
+          {(
+            [
+              ['week', 'Week'],
+              ['month', 'Month'],
+              ['year', 'Year'],
+              ['custom', 'Custom'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={`segmented__option${mode === value ? ' is-active' : ''}`}
+              aria-pressed={mode === value}
+              onClick={() => setMode(value)}
+              data-testid={`weight-range-${value}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="button button--primary button--compact weight-card__log" onClick={() => setLogging(true)} aria-label="Log Today’s Weight" data-testid="weight-log-open">
+          <Plus size={16} aria-hidden="true" />
+          <span className="weight-card__log-full">Log Today’s Weight</span>
+          <span className="weight-card__log-short">Log</span>
         </button>
-      </div>
-
-      <div className="segmented weight-card__ranges" role="group" aria-label="Weight graph range">
-        {(
-          [
-            ['week', 'Last Week'],
-            ['month', 'Last Month'],
-            ['custom', 'Custom Range'],
-          ] as const
-        ).map(([value, label]) => (
-          <button key={value} type="button" className={`segmented__option${mode === value ? ' is-active' : ''}`} aria-pressed={mode === value} onClick={() => setMode(value)}>
-            {label}
-          </button>
-        ))}
       </div>
 
       {mode === 'custom' && (
@@ -127,10 +140,16 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
       </p>
       {comparison && comparison.tone !== 'insufficient' && (
         <p className="weight-card__averages">
-          Current average {formatAverage(comparison.currentAverageKg, unit)} · Previous average {formatAverage(comparison.previousAverageKg, unit)} · {unit === 'KG' ? 'kg' : 'lb'}
+          Current average <AnimatedNumber value={formatAverage(comparison.currentAverageKg, unit)} /> · Previous average{' '}
+          <AnimatedNumber value={formatAverage(comparison.previousAverageKg, unit)} /> · {unit === 'KG' ? 'kg' : 'lb'}
         </p>
       )}
-      {window && <BodyWeightChart points={visible} unit={unit} start={window.start} end={window.end} />}
+      {window && (
+        // A new key per range replays the chart transition (Phase 10).
+        <div className="chart-transition" key={`${mode}:${window.start}:${window.end}`} data-testid="weight-chart-transition">
+          <BodyWeightChart points={visible} unit={unit} start={window.start} end={window.end} />
+        </div>
+      )}
 
       <div className="weight-card__views" data-testid="weight-view-buttons">
         <button type="button" className="button button--ghost" onClick={onOpenWeightData} data-testid="open-weight-data">

@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { AppHeader } from './components/AppHeader';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
+import { SkeletonScreen, type SkeletonVariant } from './components/ui/Skeleton';
+import { WelcomeWipe } from './components/ui/WelcomeWipe';
 import { BottomNav } from './components/BottomNav';
 import { Toast } from './components/Toast';
 import { useToast } from './hooks/useToast';
@@ -7,6 +8,10 @@ import { AlertTriangle, SearchX } from 'lucide-react';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { EmptyState } from './components/EmptyState';
 import { AccountBar, SyncBanner } from './components/SyncStatus';
+import { OnlineAgainNotice, UpdateBanner } from './components/AppStatusNotices';
+import { RestTimerProvider } from './components/restTimer/RestTimerProvider';
+import { setMotionPreference } from './utils/motion';
+import { haptic } from './utils/haptics';
 import { EXERCISES_BY_ID, exerciseTargetsRegion } from './constants/exerciseLibrary';
 import { MUSCLE_GROUPS_BY_ID, getMuscleRegion, isMuscleGroupId } from './constants/muscleGroups';
 import { useCloudSlice, useCloudStatus, useProfiles } from './hooks/useCloud';
@@ -17,17 +22,10 @@ import { AuthPage, ResetPasswordPage } from './pages/AuthPage';
 import { ConsistencyTrackerPage } from './pages/ConsistencyTrackerPage';
 import { DayDetailsPage } from './pages/DayDetailsPage';
 import { ExerciseDetailsPage } from './pages/ExerciseDetailsPage';
-import { MigrationPage } from './pages/MigrationPage';
 import { MuscleGroupPage } from './pages/MuscleGroupPage';
 import { MuscleRegionPage } from './pages/MuscleRegionPage';
 import { ProfileDashboard } from './pages/ProfileDashboard';
-import { TodayLogPage } from './pages/TodayLogPage';
-import { ProfileOverviewPage } from './pages/ProfileOverviewPage';
 import { ProfilePinGatePage } from './pages/ProfilePinGatePage';
-import { ExerciseFormVideosPage } from './pages/ExerciseFormVideosPage';
-import { WeightDataPage } from './pages/WeightDataPage';
-import { MonthlyStatisticsPage } from './pages/MonthlyStatisticsPage';
-import { ExerciseLibraryPage } from './pages/ExerciseLibraryPage';
 import { useProfileLocks } from './hooks/useProfileLocks';
 import { allowedExerciseIdsByRegion } from './utils/workoutSelection';
 import { setBaseTheme } from './services/documentTheme';
@@ -38,16 +36,72 @@ import { getMigrationMarker, hasLocalProfiles } from './services/cloud/dataMigra
 import { cloudStore } from './store/cloudStore';
 import type { Profile, ProfileInput, Route } from './types/gym';
 
-const Shell = ({ children, withNav = false }: { children: ReactNode; withNav?: boolean }) => (
-  <main className={withNav ? 'app app--with-nav' : 'app'}>{children}</main>
+// Phase 9: less-used pages load on demand (their own chunks), keeping the first load small.
+const MigrationPage = lazy(() => import('./pages/MigrationPage').then((module) => ({ default: module.MigrationPage })));
+const TodayLogPage = lazy(() => import('./pages/TodayLogPage').then((module) => ({ default: module.TodayLogPage })));
+const ProfileOverviewPage = lazy(() => import('./pages/ProfileOverviewPage').then((module) => ({ default: module.ProfileOverviewPage })));
+const ExerciseFormVideosPage = lazy(() => import('./pages/ExerciseFormVideosPage').then((module) => ({ default: module.ExerciseFormVideosPage })));
+const WeightDataPage = lazy(() => import('./pages/WeightDataPage').then((module) => ({ default: module.WeightDataPage })));
+const MonthlyStatisticsPage = lazy(() => import('./pages/MonthlyStatisticsPage').then((module) => ({ default: module.MonthlyStatisticsPage })));
+const ExerciseLibraryPage = lazy(() => import('./pages/ExerciseLibraryPage').then((module) => ({ default: module.ExerciseLibraryPage })));
+
+/** Skeleton in the shape of the page being loaded (Phase 10), instead of a blank screen / spinner. */
+const PageLoading = ({ variant = 'page' }: { variant?: SkeletonVariant }) => <SkeletonScreen variant={variant} />;
+
+/** Moves keyboard focus to the main content (a button, not a link: links would change the #/route). */
+const SkipToContent = () => (
+  <button type="button" className="skip-link" onClick={() => document.getElementById('main-content')?.focus()} data-testid="skip-link">
+    Skip to main content
+  </button>
 );
 
-const Loading = ({ label }: { label: string }) => (
+const Shell = ({ children, withNav = false }: { children: ReactNode; withNav?: boolean }) => (
+  <>
+    <SkipToContent />
+    <UpdateBanner />
+    <main id="main-content" tabIndex={-1} className={withNav ? 'app app--with-nav' : 'app'}>
+      {children}
+    </main>
+  </>
+);
+
+/**
+ * Screen-reader page announcements (Phase 9): after each navigation, announce the new page's
+ * heading and keep the browser tab title in sync.
+ */
+function useRouteAnnouncement(route: Route): string {
+  const [message, setMessage] = useState('');
+  const first = useRef(true);
+  useEffect(() => {
+    const frame = window.setTimeout(() => {
+      const heading = document.querySelector('#main-content h1')?.textContent?.trim();
+      document.title = heading ? `${heading} · GymTrack` : 'GymTrack';
+      if (first.current) {
+        first.current = false;
+        return;
+      }
+      if (heading) setMessage(`${heading} page`);
+    }, 150);
+    return () => window.clearTimeout(frame);
+  }, [route]);
+  return message;
+}
+
+/** Light haptic tap for primary buttons and the bottom tabs (no-op where unsupported). */
+function useGlobalTapHaptics(): void {
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target.closest('.button--primary, .bottom-nav__item') : null;
+      if (target && !(target as HTMLButtonElement).disabled) haptic('tap');
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+}
+
+const Loading = ({ label, variant = 'profiles' }: { label: string; variant?: SkeletonVariant }) => (
   <Shell>
-    <div className="page page--center" role="status" aria-live="polite">
-      <span className="spinner" aria-hidden="true" />
-      <span className="loading-label">{label}</span>
-    </div>
+    <SkeletonScreen variant={variant} label={label} />
   </Shell>
 );
 
@@ -61,6 +115,7 @@ export default function App() {
   }
   return (
     <AuthProvider>
+      <WelcomeWipe />
       <AuthGate />
     </AuthProvider>
   );
@@ -126,7 +181,9 @@ function CloudApp({ userId }: { userId: string }) {
   if (showMigration) {
     return (
       <Shell>
-        <MigrationPage userId={userId} cloudProfiles={cloudProfiles} onClose={() => setMigrationOpen(false)} />
+        <Suspense fallback={<PageLoading />}>
+          <MigrationPage userId={userId} cloudProfiles={cloudProfiles} onClose={() => setMigrationOpen(false)} />
+        </Suspense>
       </Shell>
     );
   }
@@ -134,9 +191,18 @@ function CloudApp({ userId }: { userId: string }) {
   return (
     <Shell withNav>
       <SyncBanner />
-      <Routes onImport={localDataAvailable && marker?.status !== 'completed' ? () => setMigrationOpen(true) : undefined} />
+      <OnlineAgainNotice />
+      <RestTimerProvider>
+        <Routes onImport={localDataAvailable && marker?.status !== 'completed' ? () => setMigrationOpen(true) : undefined} />
+      </RestTimerProvider>
     </Shell>
   );
+}
+
+/** Page-level transition key: a new key replays the enter animation (sub-pages of one screen share it). */
+function routeTransitionKey(route: Route): string {
+  if (route.name === 'profiles') return 'profiles';
+  return `${route.name}:${route.profileId}`;
 }
 
 type NotFoundRenderer = (title: string, message: string, actionLabel: string, onAction: () => void) => ReactNode;
@@ -147,8 +213,8 @@ function Routes({ onImport }: { onImport?: () => void }) {
   const { toast, showToast } = useToast();
   const goHome = () => navigate({ name: 'profiles' });
 
-  // Bottom bar: Weekly Plan / Consistency open the current (or last opened) profile.
-  const openRemembered = (destination: 'dashboard' | 'consistency') => {
+  // Bottom bar: Weekly Plan / Consistency / Library / Profile settings open the current (or last opened) profile.
+  const openRemembered = (destination: 'dashboard' | 'consistency' | 'library' | 'overview') => {
     const profileId = route.name === 'profiles' ? rememberedActiveProfileId() : route.profileId;
     const profile = profiles.find((candidate) => candidate.id === profileId);
     if (!profile) {
@@ -165,6 +231,13 @@ function Routes({ onImport }: { onImport?: () => void }) {
 
   const activeProfile = route.name === 'profiles' ? null : profiles.find((candidate) => candidate.id === route.profileId) ?? null;
   const activeThemeKey = activeProfile?.themeKey ?? null;
+  const activeMotion = activeProfile?.motionPreference ?? null;
+  const routeAnnouncement = useRouteAnnouncement(route);
+  useGlobalTapHaptics();
+
+  // Phase 9: the open profile's animation setting (the Profiles page follows the device).
+  useEffect(() => setMotionPreference(activeMotion), [activeMotion]);
+  useEffect(() => () => setMotionPreference(null), []);
   const activeCustomThemeColor = activeProfile?.customThemeColor ?? null;
 
   // The open profile's theme (preset or custom colour) colours the whole app; the Profiles page stays neutral.
@@ -198,8 +271,7 @@ function Routes({ onImport }: { onImport?: () => void }) {
           navigate({ name: 'dashboard', profileId: profile.id });
         }}
         onCreateProfile={addProfile}
-        onUpdateProfile={editProfile}
-        onDeleteProfile={removeProfile}
+        accountControls={<AccountBar onImport={onImport} />}
       />
     );
   } else if (activeProfile) {
@@ -223,18 +295,24 @@ function Routes({ onImport }: { onImport?: () => void }) {
 
   return (
     <>
-      <AppHeader
-        activeProfile={activeProfile}
-        isOverviewOpen={route.name === 'overview'}
-        // Inside a profile, Logout lives in Profile Overview (and on the Profiles page header).
-        accountControls={<AccountBar onImport={onImport} showLogout={!activeProfile} />}
-        onOpenProfiles={goHome}
-        onOpenProfileOverview={(profile) => {
-          if (route.name !== 'overview') navigate({ name: 'overview', profileId: profile.id });
+      {/* Phase 10: no top header. Status + logout live on the Profiles page; settings in the last tab. */}
+      <div className="page-transition" key={routeTransitionKey(route)}>
+        <Suspense fallback={<PageLoading variant={route.name === 'library' ? 'list' : 'page'} />}>{page}</Suspense>
+      </div>
+      <p className="visually-hidden" role="status" aria-live="polite" data-testid="route-announcer">
+        {routeAnnouncement}
+      </p>
+      <BottomNav
+        route={route}
+        profile={activeProfile}
+        onSelect={(tab) => {
+          if (tab === 'profiles') goHome();
+          else if (tab === 'weekly') openRemembered('dashboard');
+          else if (tab === 'consistency') openRemembered('consistency');
+          else if (tab === 'library') openRemembered('library');
+          else openRemembered('overview');
         }}
       />
-      {page}
-      <BottomNav route={route} onProfiles={goHome} onWeekly={() => openRemembered('dashboard')} onConsistency={() => openRemembered('consistency')} />
       <Toast toast={toast} />
     </>
   );
@@ -274,6 +352,7 @@ function ProfileScreens({
         onBack={goHome}
         onSelectDay={(day) => navigate({ name: 'day', profileId, dayId: day.id })}
         onOpenToday={() => navigate({ name: 'today', profileId })}
+        onOpenSettings={openOverview}
       />
     );
   }
@@ -288,9 +367,6 @@ function ProfileScreens({
         key={profileId}
         profile={profile}
         onBack={openDashboard}
-        onOpenWeeklyPlan={openDashboard}
-        onOpenConsistency={() => navigate({ name: 'consistency', profileId })}
-        onOpenLibrary={openLibrary}
         onOpenWeightData={() => navigate({ name: 'weight-data', profileId, from: 'overview' })}
         onOpenMonthlyStatistics={() => navigate({ name: 'monthly-statistics', profileId, from: 'overview' })}
         onSwitchProfile={goHome}
@@ -328,9 +404,13 @@ function ProfileScreens({
   if (route.name === 'library') {
     return (
       <ExerciseLibraryPage
+        profileId={profileId}
         backLabel="Profile overview"
         onBack={openOverview}
         onSelectMuscleGroup={(group) => navigate({ name: 'library-muscle', profileId, muscleId: group.id })}
+        onSelectExercise={(exercise) =>
+          navigate({ name: 'library-exercise', profileId, muscleId: exercise.targets[0].muscleGroupId, regionId: exercise.targets[0].regionId, exerciseId: exercise.id })
+        }
       />
     );
   }

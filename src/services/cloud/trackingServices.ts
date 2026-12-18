@@ -29,13 +29,30 @@ export const attendanceService = {
   async setStatus(profileId: string, date: DateKey, status: AttendanceStatus): Promise<void> {
     assertPastOrToday(date, 'Attendance');
     if (isSunday(parseDateKey(date))) throw new CloudError('Sundays are rest days and can’t be marked.', 'validation');
-    const row = await upsertRow<AttendanceRow>('attendance_records', { profile_id: profileId, date, status }, 'profile_id,date', 'Could not save attendance.');
-    cloudStore.applyUpserts('attendance_records', [row]);
+    // Optimistic (Phase 10): show the mark at once; undo it if the save fails.
+    const previous = cloudStore.getSnapshot().attendance.find((row) => row.profile_id === profileId && row.date === date) ?? null;
+    const optimistic: AttendanceRow = previous ? { ...previous, status } : { id: `optimistic-${profileId}-${date}`, profile_id: profileId, date, status, updated_at: new Date().toISOString() };
+    cloudStore.applyUpserts('attendance_records', [optimistic]);
+    try {
+      const row = await upsertRow<AttendanceRow>('attendance_records', { profile_id: profileId, date, status }, 'profile_id,date', 'Could not save attendance.');
+      cloudStore.applyDeletes('attendance_records', (candidate) => candidate.id === optimistic.id && candidate.id !== row.id);
+      cloudStore.applyUpserts('attendance_records', [row]);
+    } catch (error) {
+      cloudStore.applyDeletes('attendance_records', (candidate) => candidate.id === optimistic.id);
+      if (previous) cloudStore.applyUpserts('attendance_records', [previous]);
+      throw error;
+    }
   },
 
   async clear(profileId: string, date: DateKey): Promise<void> {
-    ensureOk(await getSupabase().from('attendance_records').delete().eq('profile_id', profileId).eq('date', date), 'Could not clear attendance.');
+    const previous = cloudStore.getSnapshot().attendance.filter((row) => row.profile_id === profileId && row.date === date);
     cloudStore.applyDeletes('attendance_records', (row) => row.profile_id === profileId && row.date === date);
+    try {
+      ensureOk(await getSupabase().from('attendance_records').delete().eq('profile_id', profileId).eq('date', date), 'Could not clear attendance.');
+    } catch (error) {
+      if (previous.length > 0) cloudStore.applyUpserts('attendance_records', previous);
+      throw error;
+    }
   },
 };
 

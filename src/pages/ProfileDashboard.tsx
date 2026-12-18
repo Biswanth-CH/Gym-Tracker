@@ -30,6 +30,8 @@ interface ProfileDashboardProps {
   onSelectDay: (day: WorkoutDay) => void;
   /** Opens the Today page (attendance + weight). */
   onOpenToday: () => void;
+  /** Opens Profile Settings (tapping the profile picture / name). */
+  onOpenSettings: () => void;
 }
 
 /**
@@ -44,7 +46,7 @@ type SplitEditorState =
 
 const NO_BACKGROUNDS: SplitBackgroundDrafts = {};
 
-export function ProfileDashboard({ profile, onBack, onSelectDay, onOpenToday }: ProfileDashboardProps) {
+export function ProfileDashboard({ profile, onBack, onSelectDay, onOpenToday, onOpenSettings }: ProfileDashboardProps) {
   // Local calendar date; useToday re-checks every minute, so the highlight moves at midnight.
   const todayKey = useToday();
   const todayId = getTodayDayId(parseDateKey(todayKey));
@@ -127,13 +129,13 @@ export function ProfileDashboard({ profile, onBack, onSelectDay, onOpenToday }: 
       <header className="dashboard-header">
         {/* Identity on the left; today's data status on the right (opens the Today page). */}
         <div className="dashboard-identity-row" data-testid="dashboard-identity-row">
-          <div className="profile-identity">
+          <button type="button" className="profile-identity profile-identity--button" onClick={onOpenSettings} aria-label={`${profile.name}: open profile settings`} data-testid="weekly-profile-settings">
             <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={48} />
-            <div className="profile-identity__text">
+            <span className="profile-identity__text">
               <span className="profile-identity__name">{profile.name}</span>
               <span className="profile-identity__meta">{getGenderLabel(profile.gender)}</span>
-            </div>
-          </div>
+            </span>
+          </button>
           <button
             type="button"
             className={`today-log-button today-log-button--${todayStatus.tone}`}

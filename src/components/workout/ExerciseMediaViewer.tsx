@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ImageOff, Pause, Play } from 'lucide-react';
 import { REPDB_ATTRIBUTION, getExerciseImages } from '../../constants/exerciseMedia';
 import type { LibraryExercise } from '../../types/gym';
@@ -14,7 +14,7 @@ function prefersReducedMotion(): boolean {
  * illustrations with a pose switcher (and an optional slow alternation).
  * Broken or missing images fall back to a clear placeholder.
  */
-export function ExerciseMediaViewer({ exercise }: { exercise: LibraryExercise }) {
+export function ExerciseMediaViewer({ exercise, belowFrame }: { exercise: LibraryExercise; /** Shown right under the image, above the pose controls (Phase 10). */ belowFrame?: ReactNode }) {
   const images = getExerciseImages(exercise.media);
   const [poseIndex, setPoseIndex] = useState(0);
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
@@ -49,7 +49,9 @@ export function ExerciseMediaViewer({ exercise }: { exercise: LibraryExercise })
             <img src={animationUrl} alt={`${exercise.name} animation`} onError={() => setAnimationFailed(true)} />
           )}
         </div>
-      ) : (
+      ) : null}
+      {hasAnimation && animationUrl && belowFrame}
+      {hasAnimation && animationUrl ? null : (
         <>
           <div className="media-viewer__frame" data-testid="media-frame">
             {current && !currentFailed ? (
@@ -71,6 +73,8 @@ export function ExerciseMediaViewer({ exercise }: { exercise: LibraryExercise })
               </div>
             )}
           </div>
+
+          {belowFrame}
 
           {images.length > 1 && (
             <div className="media-viewer__controls">

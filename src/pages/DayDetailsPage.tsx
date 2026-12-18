@@ -78,9 +78,14 @@ export function DayDetailsPage({ day, onBack, onSelectMuscleGroup, onOpenLibrary
 
       {isRestDay ? (
         <>
-          <div className="stretch-toggle-row stretch-toggle-row--single">
-            <StretchToggle label="Recovery Stretches" isOpen={pane === 'recovery'} controls="rest-recovery" onToggle={() => toggle('recovery')} />
-          </div>
+          <section className="stretch-group" aria-labelledby="stretches-heading">
+            <h2 id="stretches-heading" className="section__title">
+              Stretches
+            </h2>
+            <div className="stretch-toggle-row stretch-toggle-row--single">
+              <StretchToggle label="Recovery" isOpen={pane === 'recovery'} controls="rest-recovery" onToggle={() => toggle('recovery')} />
+            </div>
+          </section>
           {pane === 'recovery' && (
             <StretchSection
               id="rest-recovery"
@@ -102,10 +107,15 @@ export function DayDetailsPage({ day, onBack, onSelectMuscleGroup, onOpenLibrary
         </>
       ) : (
         <>
-          <div className="stretch-toggle-row" role="group" aria-label="Stretches">
-            <StretchToggle label="Pre-Workout Stretches" isOpen={pane === 'pre'} controls="pre-workout" onToggle={() => toggle('pre')} />
-            <StretchToggle label="Post-Workout Stretches" isOpen={pane === 'post'} controls="post-workout" onToggle={() => toggle('post')} />
-          </div>
+          <section className="stretch-group" aria-labelledby="stretches-heading">
+            <h2 id="stretches-heading" className="section__title">
+              Stretches
+            </h2>
+            <div className="stretch-toggle-row" role="group" aria-label="Stretches">
+              <StretchToggle label="Pre-Workout" isOpen={pane === 'pre'} controls="pre-workout" onToggle={() => toggle('pre')} />
+              <StretchToggle label="Post-Workout" isOpen={pane === 'post'} controls="post-workout" onToggle={() => toggle('post')} />
+            </div>
+          </section>
           {pane === 'pre' && (
             <StretchSection
               id="pre-workout"
