@@ -3290,7 +3290,7 @@ html[data-booting] .liquid-backdrop {
 }
 
 /* =========================================================
-   Leaderboard landing (slow and smooth): podium bars rise one after another (3rd, 2nd, 1st),
+   Leaderboard landing (steady pace): podium bars rise one after another (3rd, 2nd, 1st),
    each name pops up on its bar and its number rolls up, then the cards below drop in one by one,
    their numbers roll and their bars fill.
    ========================================================= */
@@ -3299,20 +3299,20 @@ html[data-booting] .liquid-backdrop {
 }
 
 .podium__block {
-  animation: lg-podium-rise 1500ms cubic-bezier(0.2, 1.15, 0.35, 1) backwards;
+  animation: lg-podium-rise 1000ms cubic-bezier(0.2, 1.15, 0.35, 1) backwards;
 }
 
-.podium__place--third .podium__block { animation-delay: 150ms; }
-.podium__place--second .podium__block { animation-delay: 450ms; }
-.podium__place--first .podium__block { animation-delay: 750ms; }
+.podium__place--third .podium__block { animation-delay: 100ms; }
+.podium__place--second .podium__block { animation-delay: 280ms; }
+.podium__place--first .podium__block { animation-delay: 460ms; }
 
 .podium__who {
-  animation: lg-podium-who 1000ms var(--spring) backwards;
+  animation: lg-podium-who 700ms var(--spring) backwards;
 }
 
-.podium__place--third .podium__who { animation-delay: 750ms; }
-.podium__place--second .podium__who { animation-delay: 1000ms; }
-.podium__place--first .podium__who { animation-delay: 1300ms; }
+.podium__place--third .podium__who { animation-delay: 460ms; }
+.podium__place--second .podium__who { animation-delay: 620ms; }
+.podium__place--first .podium__who { animation-delay: 800ms; }
 
 @keyframes lg-podium-rise {
   0% { transform: scaleY(0); opacity: 0.4; }
@@ -3325,7 +3325,7 @@ html[data-booting] .liquid-backdrop {
 .podium__place--second .podium__block,
 .podium__place--third .podium__block {
   animation-name: lg-podium-rise, lg-podium-label;
-  animation-duration: 1500ms, 2200ms;
+  animation-duration: 1000ms, 1500ms;
   animation-fill-mode: backwards, forwards;
 }
 
@@ -3338,18 +3338,18 @@ html[data-booting] .liquid-backdrop {
 
 /* Numbers roll up slowly, starting as their name appears. */
 .leaderboard-page .odometer__reel {
-  transition-duration: 1800ms;
+  transition-duration: 1100ms;
   transition-timing-function: var(--lb-ease);
 }
 
-.podium__place--third .odometer__reel { transition-delay: 850ms; }
-.podium__place--second .odometer__reel { transition-delay: 1100ms; }
-.podium__place--first .odometer__reel { transition-delay: 1400ms; }
+.podium__place--third .odometer__reel { transition-delay: 520ms; }
+.podium__place--second .odometer__reel { transition-delay: 700ms; }
+.podium__place--first .odometer__reel { transition-delay: 880ms; }
 
 /* Cards below: drop from above, one by one, after the podium. */
 .rank-list > li {
-  animation: lg-card-drop 1100ms var(--spring) backwards;
-  animation-delay: calc(var(--i, 0) * 200ms + var(--lead, 1500ms));
+  animation: lg-card-drop 750ms var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * 120ms + var(--lead, 950ms));
 }
 
 .rank-list > li:nth-child(even) {
@@ -3357,14 +3357,14 @@ html[data-booting] .liquid-backdrop {
 }
 
 .rank-list .odometer__reel {
-  transition-delay: calc(var(--i, 0) * 200ms + var(--lead, 1500ms) + 500ms);
+  transition-delay: calc(var(--i, 0) * 120ms + var(--lead, 950ms) + 300ms);
 }
 
 /* Each card's bar fills once the card has landed. */
 .rank-row__bar > span {
   transform-origin: left center;
-  animation: lg-bar-grow 1500ms var(--lb-ease) backwards;
-  animation-delay: calc(var(--i, 0) * 200ms + var(--lead, 1500ms) + 650ms);
+  animation: lg-bar-grow 900ms var(--lb-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 120ms + var(--lead, 950ms) + 400ms);
 }
 
 @keyframes lg-bar-grow {
@@ -3373,13 +3373,13 @@ html[data-booting] .liquid-backdrop {
 
 /* Month / year totals drop in last. */
 .board-totals > div {
-  animation: lg-card-drop 1100ms var(--spring) backwards;
-  animation-delay: calc(var(--after, 0) * 200ms + var(--lead, 1500ms) + 200ms);
+  animation: lg-card-drop 750ms var(--spring) backwards;
+  animation-delay: calc(var(--after, 0) * 120ms + var(--lead, 950ms) + 120ms);
 }
 
 .board-totals > div + div {
   animation-name: lg-card-drop-right;
-  animation-delay: calc(var(--after, 0) * 200ms + var(--lead, 1500ms) + 400ms);
+  animation-delay: calc(var(--after, 0) * 120ms + var(--lead, 950ms) + 240ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3744,4 +3744,134 @@ html[data-motion='reduced'] .leaderboard-page .odometer__reel {
 
 .library-list > li {
   contain-intrinsic-size: auto 76px;
+}
+
+/* =========================================================
+   Performance pass: smooth at 60 Hz and in low power mode.
+   Only transform and opacity animate; nothing blurs what is behind it while pages move.
+   ========================================================= */
+:root {
+  --lg-blur-floating: blur(18px) saturate(150%);
+}
+
+/* The background glow stays still (moving it forced every glass layer to re-blur each frame). */
+.liquid-backdrop__blob {
+  animation: none;
+  will-change: auto;
+}
+
+/* The bottom bar is already near-solid, so it needs no live blur (it re-blurred on every page move). */
+.bottom-nav__inner,
+html[data-section='hub'] .bottom-nav__inner {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: color-mix(in srgb, var(--color-bg) 96%, rgb(var(--color-brand-rgb)) 4%);
+  contain: layout paint;
+}
+
+.bottom-nav__pill {
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* The pill's droplet stretch is a single short squash; the icons don't spring while it moves. */
+.bottom-nav__inner.is-moving .bottom-nav__pill {
+  animation-duration: 360ms;
+}
+
+.bottom-nav__inner.is-moving .bottom-nav__item svg {
+  transition-duration: 200ms;
+}
+
+/* Full-screen dim behind a lifted card: plain dark tint, no blur layer sitting over every page. */
+.page-transition::after {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+/* Status-bar shade: gradient only. */
+.app::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
+}
+
+/* Page moves: shorter and transform-only; the content cascade is quicker. */
+.page-transition > *,
+.page-transition[data-direction='forward'] > *,
+.page-transition[data-direction='back'] > * {
+  animation-duration: 320ms;
+  backface-visibility: hidden;
+}
+
+/* Opening a profile: the new page zooms in gently (no ink flood). */
+html[data-enter='zoom'] .page-transition > * {
+  animation: lg-zoom-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  transform-origin: 50% 30%;
+}
+
+html[data-enter='zoom'] .page-transition .page > *,
+html[data-enter='zoom'] .week-grid > * {
+  animation: none;
+}
+
+@keyframes lg-zoom-enter {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+
+html[data-motion='reduced'][data-enter='zoom'] .page-transition > * {
+  animation: lg-fade-in 200ms ease backwards;
+}
+
+/* Landing: one black ink layer with the mark; it lifts away by fading and swelling slightly. */
+.ink-intro {
+  background:
+    radial-gradient(90% 60% at 30% 20%, #1a1d24 0%, rgba(10, 11, 15, 0) 60%),
+    radial-gradient(80% 60% at 80% 90%, #11131a 0%, rgba(5, 5, 7, 0) 70%),
+    #030304;
+  will-change: opacity, transform;
+  animation: ink-cover-lift 1180ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.ink-intro__svg {
+  display: none;
+}
+
+.ink-intro__mark {
+  opacity: 0;
+  will-change: opacity, transform;
+  animation: ink-mark-in 1180ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes ink-cover-lift {
+  0%, 62% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+
+@keyframes ink-mark-in {
+  0% { opacity: 0; transform: scale(0.86); }
+  32%, 58% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(1.1); }
+}
+
+.ink-intro--reduced {
+  animation: fade-out 440ms ease forwards;
+}
+
+.ink-intro--reduced .ink-intro__mark {
+  opacity: 1;
+  animation: none;
+}
+
+/* Cards that cascade in: transform and opacity only, promoted while they move. */
+.week-grid > *,
+.profile-grid > *,
+.rank-list > li {
+  backface-visibility: hidden;
+}
+
+.bottom-nav__inner {
+  will-change: transform;
 }

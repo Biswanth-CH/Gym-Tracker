@@ -22,13 +22,20 @@ export function useLiquidInteractions(): void {
       frame = 0;
       const y = window.scrollY;
       const scrolled = y > 8;
-      if (scrolled) root.dataset.scrolled = '';
-      else delete root.dataset.scrolled;
+      // Only touch <html> when something changes: every write restyles the whole page.
+      if (scrolled !== ('scrolled' in root.dataset)) {
+        if (scrolled) root.dataset.scrolled = '';
+        else delete root.dataset.scrolled;
+      }
       const delta = y - lastY;
       // Ignore tiny jitter and iOS rubber-banding past the edges.
       if (Math.abs(delta) > 6) {
-        const atBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
-        root.dataset.scrollDir = delta > 0 && y > 80 && !atBottom ? 'down' : 'up';
+        let dir: 'down' | 'up' = 'up';
+        if (delta > 0 && y > 80) {
+          const atBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 4;
+          dir = atBottom ? 'up' : 'down';
+        }
+        if (root.dataset.scrollDir !== dir) root.dataset.scrollDir = dir;
         lastY = y;
       }
     };

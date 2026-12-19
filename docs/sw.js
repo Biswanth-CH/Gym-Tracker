@@ -1,5 +1,5 @@
-const VERSION = "9b46961f";
-const PRECACHE = ["./","./manifest.webmanifest","./favicon.svg","./icons/icon-192.png","./icons/icon-512.png","./icons/apple-touch-icon.png","./assets/EditProfilePage-BHkSRfuH.js","./assets/ExerciseFormVideosPage-CC0QMJUk.js","./assets/ExerciseLibraryPage-BNNxWMkr.js","./assets/LeaderboardPage-NJjZd3eJ.js","./assets/MigrationPage-DglHn0Au.js","./assets/MonthlyStatisticsPage-D2Oma4kJ.js","./assets/ProfileOverviewPage-DJx9IQ_n.js","./assets/SharedExercisePage-DFi0A3da.js","./assets/SharedTimerPage-CPMU1Hrq.js","./assets/SplitEditor-DM1pT_-H.js","./assets/TodayLogPage-CxdcF-Ih.js","./assets/WeightDataPage-BNWSFENz.js","./assets/exercise-library-BRocG4hg.js","./assets/icons-DzWaXJaQ.js","./assets/index-B-UK-imW.js","./assets/index-eYdX4YSb.css","./assets/react-C58kSzQO.js","./assets/supabase-D5xPhma_.js"];
+const VERSION = "1dfd2b82";
+const PRECACHE = ["./","./manifest.webmanifest","./favicon.svg","./icons/icon-192.png","./icons/icon-512.png","./icons/apple-touch-icon.png","./assets/ExerciseFormVideosPage-IVONu8yH.js","./assets/ExerciseLibraryPage-DnwyTrF3.js","./assets/MigrationPage-DASLd2zs.js","./assets/MonthlyStatisticsPage-CrLRYILv.js","./assets/ProfileOverviewPage-CQGwwFOl.js","./assets/TodayLogPage-Cdpo1jBj.js","./assets/WeightDataPage-DjgN12A6.js","./assets/icons-B47qGbdN.js","./assets/index-B6rcHGsT.css","./assets/index-c6uAbSAf.js","./assets/react-DfrCDBbl.js","./assets/supabase-D5xPhma_.js"];
 const SHELL_CACHE = `gymtrack-shell-${VERSION}`;
 const RUNTIME_CACHE = 'gymtrack-runtime-v1';
 const RUNTIME_MAX_ENTRIES = 120;

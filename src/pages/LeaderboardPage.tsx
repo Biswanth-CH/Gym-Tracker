@@ -90,7 +90,7 @@ export function LeaderboardPage({ profiles, onOpenProfile }: LeaderboardPageProp
           )}
 
           {rest.length > 0 && (
-            <ol className="rank-list" start={podium.length + 1} key={`list-${metricId}`} style={{ ['--lead' as string]: podium.length > 0 ? '1500ms' : '150ms' }}>
+            <ol className="rank-list" start={podium.length + 1} key={`list-${metricId}`} style={{ ['--lead' as string]: podium.length > 0 ? '950ms' : '120ms' }}>
               {rest.map(({ profile, rank, stats: s }, index) => (
                 <li key={profile.id} style={{ ['--i' as string]: index }}>
                   <button type="button" className="rank-row" onClick={() => onOpenProfile(profile)} data-testid="rank-row">
@@ -113,7 +113,7 @@ export function LeaderboardPage({ profiles, onOpenProfile }: LeaderboardPageProp
             </ol>
           )}
 
-          <dl className="board-totals" aria-label={metricId === 'year' ? 'Everyone this year' : 'Everyone this month'} key={`totals-${metricId}`} style={{ ['--after' as string]: rest.length, ['--lead' as string]: podium.length > 0 ? '1500ms' : '150ms' }}>
+          <dl className="board-totals" aria-label={metricId === 'year' ? 'Everyone this year' : 'Everyone this month'} key={`totals-${metricId}`} style={{ ['--after' as string]: rest.length, ['--lead' as string]: podium.length > 0 ? '950ms' : '120ms' }}>
             <div>
               <dt>{metricId === 'year' ? 'Gym days this year' : 'Gym days this month'}</dt>
               <dd>{ranked.reduce((sum, { stats: s }) => sum + (metricId === 'year' ? s.yearVisits : s.monthVisits), 0)}</dd>

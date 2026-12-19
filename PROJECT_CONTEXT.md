@@ -408,3 +408,11 @@ Phase 10 adds `utils/phase10.test.ts` (nav tabs and swipe targets, odometer part
 - Exercises tab: "Recently viewed" was removed. Favourites is a single card that opens a full page (`#/profile/<id>/library/favorites`, route `library-favorites`, back to Exercises) listing the favourite exercises with their stars.
 - Exercises tab top bar (`components/workout/LibraryFilterBar.tsx`): three filters, Muscle (All), Equipment (All; or any machine, any alternative, or one piece of gym equipment via `equipmentId` in `utils/libraryFilters.ts`) and Favourites (off). Muscle and Equipment open a short bottom sheet of choices. Filters start on the defaults every visit (no longer remembered). The favourites card was removed in favour of the toggle; the `#/…/library/favorites` page still works if opened directly.
 - Exercise list rows (filter / search results, favourites, shared Exercises) show the exercise picture on the left (same image as the region pages, `getExerciseImages`), with a dumbbell icon if the picture can't load.
+
+### Performance pass (smooth at 60 Hz / low power mode)
+- Opening a profile: `zoomIntoPage` (in `components/ui/InkIntro.tsx`) sets `html[data-enter='zoom']` and the new page zooms in from 90% (420 ms, transform + opacity). The ink flood was removed.
+- Landing: no more SVG goo filter or per-frame drawing. One black ink layer with the mark; it lifts away by fading and swelling (1.18 s, transform + opacity only). It no longer replays when the connection comes back. `utils/inkIntro.ts` is kept only for its tests.
+- No live blur while pages move: the bottom bar is solid (no backdrop-filter), the status-bar shade and the press-and-hold dim are plain tints, the background glow no longer drifts, floating glass blur is lighter (18 px).
+- Page slides are 320 ms; the nav pill squash is 360 ms and promoted to its own layer.
+- `useLiquidInteractions` only writes `data-scrolled` / `data-scroll-dir` on <html> when they change (every write restyled the whole page), and reads the page height only when needed.
+- Leaderboard pace in between the first and the slow version: podium bars 1 s, cards 0.75 s and 0.12 s apart, bars 0.9 s, numbers 1.1 s.
