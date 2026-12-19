@@ -345,3 +345,62 @@ Phase 8c: PGlite 24 checks for the new delete function; browser run with a mocke
 Phase 9 adds `utils/phase9.test.ts` (service-worker build, pending-write detection, rest timer, motion levels, library filters, recently viewed, summaries, quick actions): 153 unit tests in total. PGlite: Phase 9 migration 15 checks. Browser run against the production build with a mocked Supabase API (manifest, service worker, offline shell, back-online notice, update waiting for an in-flight save, simulated install prompt, haptics, rest timer with a controlled clock, library, summaries, motion, accessibility names, layouts at 375 / 390 / 430 / 1280 px). The earlier Phase 8 browser and SQL scripts were lost when the scratch folder was cleared and were not re-run. None against the real project.
 
 Phase 10 adds `utils/phase10.test.ts` (nav tabs and swipe targets, odometer parts, week dates, month calendar layout): 160 unit tests in total. No database change in Phase 10. Browser runs against the production build with a mocked Supabase API: Phase 10 checks (navigation, pill drag / swipe, layouts, carousel, card stack, library search, attendance week / month calendar / year, weight ranges, optimistic save and rollback, odometer, check mark, skeletons, welcome wipe, motion off, no overflow at 375 / 390 / 430 / 1280 px), Phase 10b checks (glass surfaces, swipe rows with mouse, touch and keyboard, muscle layout) and the Phase 9 run again. PGlite: Phase 9 migration re-run on the schema. None against the real project.
+
+## Liquid Glass revamp
+
+`src/styles/liquid-glass.css` (imported after `index.css` in `main.tsx`) restyles the existing classes with an iOS "Liquid Glass" look: tinted see-through content glass (no blur on scrolling lists), real frosted blur only on floating layers (tab bar, sheets, toasts, menus), capsule controls, SF Pro on Apple devices, and a slowly drifting theme-coloured backdrop (`components/ui/LiquidBackdrop.tsx`, transform-only animation). Motion: spring curves (`linear()` with cubic-bezier fallback), push / pop / tab page transitions (`utils/routeMotion.ts` decides the direction from route depth; `data-direction` on `.page-transition`), staggered content, sheets that rise and sink (`Modal` keeps the sheet for 220 ms after closing), a droplet-stretch tab pill (`BottomNav` `is-moving`), a tab bar that shrinks while scrolling down, and a light spot under the finger (`hooks/useLiquidInteractions.ts`). The profile motion setting, `prefers-reduced-motion` and `prefers-reduced-transparency` turn the effects down or off. The Inter web font now loads without blocking first paint.
+
+### Round 2: improvements list, ink intro, gestures
+
+- Tabs are now Profiles / Plan / Track / Exercises / Profile. The nav pill follows the finger while dragging and selects the tab under it on release (`pillOffsetAt`, `nearestTabForOffset` in `src/utils/navTabs.ts`).
+- Landing: `src/components/ui/InkIntro.tsx` (timings in `src/utils/inkIntro.ts`) spreads dark liquid ink over the screen with an SVG goo filter, then retracts to reveal the app. Reduced motion gets a fade; motion off skips it.
+- Card opening: `src/utils/heroTransition.ts` morphs the tapped card into the next page with the View Transitions API (only with full motion and browser support).
+- Gestures (`src/hooks/useGestures.ts`): left-edge swipe back, press and hold to lift a card. Sheets in `Modal.tsx` drag down to close.
+- Profile page is a compact header plus grouped settings rows; Edit profile is split into Details / Body / Look steps. Track shows a consistency ring summary.
+- Tab roots no longer show back buttons.
+
+### Round 3: rest timer island, log-today effects, Track card
+
+- `src/components/restTimer/RestTimerIsland.tsx`: when the rest timer runs, the card shrinks into a black pill at the top (like a dynamic island) about a second after Start, and again after 4 s without a touch when reopened. Tap or hold the pill to open it.
+- The exercise page header has a PR button beside Rest timer (opens the PR editor).
+- `src/utils/celebrate.ts`: confetti burst for "Went to gym", falling rose petals for "Did not go". Skipped when animations are off or reduced.
+- Track: "Today" logging, the week/month numbers, the bar chart and Monthly statistics now sit in one card (`ProgressSummary`); the second ring and repeated missed/workout-day numbers were removed.
+
+### Round 4: shared Profiles section, Track tiles, stopwatch
+
+- With no profile open (`HubRoute` in `types/gym.ts`, `isHubRoute` in `utils/navTabs.ts`) the app is in the shared section: `html[data-section='hub']` switches to a black ink look and the bottom bar shows Profiles / Leaderboard / Exercises / Timer.
+  - `#/leaderboard` → `pages/LeaderboardPage.tsx` (podium + ranked list by streak, best streak or this month; data from `useProfileStreaks`).
+  - `#/exercises[/<id>]` → `ExerciseLibraryPage` with `shared` (no favourites or recents) and `pages/SharedExercisePage.tsx` (read-only).
+  - `#/timer` → `pages/SharedTimerPage.tsx`: rest timer and a stopwatch with laps (`utils/stopwatch.ts`, in memory only).
+- The Profiles page top shows the GymTrack mark and only the streak leader(s); tapping it opens the Leaderboard.
+- The rest timer can be dismissed from the island (×) or the card ("Dismiss timer").
+- Track: the ring shows only the percentage; Attended / Missed / Streak are three matching tiles. "Today" shows the date without the year.
+- Opening a profile (from Profiles or the Leaderboard) calls `floodToPage` in `components/ui/InkIntro.tsx`: glossy dark ink wells up under the finger and floods the screen (`FLOOD_TIMING`), the page switches underneath, then the ink drains and the Plan page arrives piece by piece (`html[data-ink='flood']`). Full motion only; otherwise it opens straight away.
+- Edit profile is a full page now (`#/profile/<id>/overview/edit`, `pages/EditProfilePage.tsx`). `Modal` has a `placement="page"` mode that renders the same content inline with a back button.
+- App icon: `public/favicon.svg` and `public/icons/*.png` are the Profiles-page mark (white dumbbell on a glossy black tile). Theme colour is black.
+- Day cards without a photo get a matte two-tone colour from the profile theme (`.day-card:not(.has-card-background)`, second tone turns round the colour wheel per weekday via `data-day`; rest days are quieter).
+- Edit profile → Look: colour circles only (names kept for screen readers) in a wrapping grid, with the custom colour as the last circle (+).
+
+### Bottom nav: no content behind or under the bar
+- `.bottom-nav::before` paints a solid `var(--color-bg)` band (with a 28px fade above) under the floating bar, so scrolled content fades out before it reaches the nav.
+- `.bottom-nav__inner` is now near-opaque: the page background mixed with a hint of the brand tint, plus blur. Applies to both the profile nav and the Profiles hub nav.
+
+### Create / Edit split as a full page
+- `SplitEditor` takes `presentation: 'dialog' | 'page'`; ProfileDashboard renders it as its own page (back button "Plan") instead of the Plan screen while it is open, and scrolls to the top on open/close.
+- Each day is a glass card (one open at a time). Save / Cancel stay sticky above the bottom bar.
+- "Copy from" is a grid of day chips (day + workout name) instead of a dropdown.
+- Each open day starts with one row of three matching tiles: Rest day (toggle), Copy day, Background. Workout name and muscle chips follow, with even spacing.
+
+### Improvements list: last items
+- Set rows: tap a weight or reps box and a − / + stepper appears under the table (`stepDraftValue`, `stepSizeFor` in `utils/setPlanDraft.ts`: 2.5 kg / 5 lb, 1 rep, 5 s; reps never below 1, weight never below 0), next to "Apply … to all sets".
+- Pull down to refresh: `components/ui/PullToRefresh.tsx` (tuning in `utils/pullToRefresh.ts`) calls `cloudStore.refreshAll()` when you pull down from the top of any page. Not while a pop-up is open, in an input, or in a list that is scrolled. `overscroll-behavior-y: contain` stops the browser's own reload.
+- Loading: the exercise library data is its own cached chunk (`exercise-library-*.js`, see `vite.config.ts`), the split editor loads only when opened, and long exercise lists use `content-visibility: auto` so rows off screen aren't drawn.
+
+### Leaderboard ranking, refresh colour, loading screens
+- Ranking is dense now (`rankByValue`, `rankByCurrentStreak`): ties share a place and the next score takes the very next place (2, 2, 0 → 1st, 1st, 2nd).
+- The pull-to-refresh button is black glass with a white arrow in every section.
+- Loading screens no longer show placeholder blocks (`components/ui/Skeleton.tsx` keeps only the screen-reader "Loading" text). `main.tsx` sets `data-section='hub'` before the first paint on shared routes, and `html[data-booting]` keeps the start-up screen plain black (no theme glow) until the data has loaded (`Loading` in `App.tsx` removes it).
+- Leaderboard landing: podium bars rise one after another (3rd, 2nd, 1st) with names popping up on them and the place label fading in, then the cards below drop in one by one (`--i` stagger, `--lead` waits for the podium), each card's bar fills after it lands, and the month totals drop in last. Replays when you switch Streak / Best / This month. Off with reduced or no motion.
+- Leaderboard has a fourth option, Year: gym days from 1 January to today (`yearVisits` / `yearPercentage` in `useProfileStreaks`), with the totals cards switching to "this year". "This month" is now labelled "Month" so four options fit.
+- Leaderboard animations are slower (podium bars 1.5 s, staggered 0.3 s; cards drop 1.1 s, 0.2 s apart; bars fill 1.5 s; numbers on the podium and the cards roll up over 1.8 s as they appear).
+- Edit profile → Look: the custom colour circle opens a colour wheel (`components/ui/ColorWheel.tsx`, maths in `utils/colorWheel.ts`): drag for hue and strength, slider for brightness (never fully black), HEX box below. The theme previews live while you drag.

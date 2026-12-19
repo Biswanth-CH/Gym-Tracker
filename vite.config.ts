@@ -31,10 +31,13 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // Separate, independently cached vendor chunks (keeps each under Vite's 500 kB warning).
-        manualChunks: {
-          react: ['react', 'react-dom'],
-          supabase: ['@supabase/supabase-js'],
-          icons: ['lucide-react'],
+        // The exercise library (data only) is its own chunk too: an app update doesn't re-download it.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react';
+          if (/[\\/]node_modules[\\/]@supabase[\\/]/.test(id)) return 'supabase';
+          if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) return 'icons';
+          if (/[\\/]src[\\/]constants[\\/]exerciseLibrary\.ts$/.test(id)) return 'exercise-library';
+          return undefined;
         },
       },
     },
