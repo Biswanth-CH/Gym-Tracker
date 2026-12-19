@@ -17,6 +17,7 @@ import type { ExerciseCategory, Route } from '../types/gym';
  *   #/profile/<id>/overview
  *   #/profile/<id>/(overview|consistency)/(weight-data|monthly-statistics)
  *   …/exercise/<exercise>/form   (form reference videos; day and library routes)
+ *   #/profile/<id>/library/favorites   (favourite exercises, full page)
  *   #/profile/<id>/library[/muscle/<muscle>[/region/<region>[/alternatives | /exercise/<exercise>]]]
  *   #/profile/<id>/day/<day>
  *   #/profile/<id>/day/<day>/muscle/<muscle>
@@ -54,6 +55,7 @@ export function parseHash(hash: string): Route {
     return from === 'consistency' ? { name: 'consistency', profileId } : { name: 'overview', profileId };
   }
   if (s[2] === 'library') {
+    if (s[3] === 'favorites') return { name: 'library-favorites', profileId };
     if (s[3] !== 'muscle' || !s[4]) return { name: 'library', profileId };
     const libraryMuscleId = s[4];
     if (s[5] !== 'region' || !s[6]) return { name: 'library-muscle', profileId, muscleId: libraryMuscleId };
@@ -116,6 +118,8 @@ export function routeToHash(route: Route): string {
       return `#/profile/${enc(route.profileId)}/overview/edit`;
     case 'library':
       return `#/profile/${enc(route.profileId)}/library`;
+    case 'library-favorites':
+      return `#/profile/${enc(route.profileId)}/library/favorites`;
     case 'library-muscle':
       return `#/profile/${enc(route.profileId)}/library/muscle/${enc(route.muscleId)}`;
     case 'library-region': {

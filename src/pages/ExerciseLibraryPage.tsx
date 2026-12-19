@@ -1,18 +1,19 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ChevronRight, Clock, Search, Star, X } from 'lucide-react';
+import { ChevronRight, Dumbbell, Search, Star, X } from 'lucide-react';
+import { getExerciseImages } from '../constants/exerciseMedia';
 import { BackButton } from '../components/BackButton';
 import { EmptyState } from '../components/EmptyState';
 import { MuscleGroupCard } from '../components/workout/MuscleCards';
+import { LibraryFilterBar } from '../components/workout/LibraryFilterBar';
 import { EXERCISES_BY_ID, EXERCISE_LIBRARY } from '../constants/exerciseLibrary';
-import { MUSCLE_GROUPS, MUSCLE_GROUPS_BY_ID, isMuscleGroupId } from '../constants/muscleGroups';
+import { MUSCLE_GROUPS, MUSCLE_GROUPS_BY_ID } from '../constants/muscleGroups';
 import { useFavoriteExercises } from '../hooks/useFavoriteExercises';
 import { useToast } from '../hooks/useToast';
 import { Toast } from '../components/Toast';
 import { errorMessage } from '../services/cloud/cloudErrors';
-import type { ExerciseCategory, LibraryExercise, MuscleGroup, MuscleGroupId } from '../types/gym';
+import type { ExerciseCategory, LibraryExercise, MuscleGroup } from '../types/gym';
 import { haptic } from '../utils/haptics';
-import { filterExercises, isFiltering, readStoredFilters, storeFilters, type LibraryFilters } from '../utils/libraryFilters';
-import { useRecentExercises } from '../utils/recentExercises';
+import { EMPTY_LIBRARY_FILTERS, filterExercises, isFiltering, type LibraryFilters } from '../utils/libraryFilters';
 
 interface ExerciseLibraryPageProps {
   /** Left out in the shared Profiles section: no favourites or recents, nothing saved. */
@@ -23,10 +24,11 @@ interface ExerciseLibraryPageProps {
   onBack?: () => void;
   onSelectMuscleGroup: (group: MuscleGroup) => void;
   onSelectExercise: (exercise: LibraryExercise) => void;
+  /** favorites: the full-page list of this profile's favourite exercises. */
+  view?: 'all' | 'favorites';
 }
 
 const CATEGORY_LABEL: Record<ExerciseCategory, string> = { MACHINE: 'Machines', ALTERNATIVE: 'Alternatives' };
-const isKnownExercise = (id: string) => EXERCISES_BY_ID.has(id);
 
 function ExerciseRow({
   exercise,
@@ -40,9 +42,19 @@ function ExerciseRow({
   onToggleFavorite?: () => void;
 }) {
   const group = MUSCLE_GROUPS_BY_ID[exercise.targets[0].muscleGroupId];
+  const images = getExerciseImages(exercise.media);
+  const thumbnail = images[images.length - 1];
+  const [imageFailed, setImageFailed] = useState(false);
   return (
     <li className="library-row" data-testid="library-exercise">
       <button type="button" className="library-row__open" onClick={onOpen}>
+        <span className="library-row__thumb" aria-hidden="true">
+          {thumbnail && !imageFailed ? (
+            <img src={thumbnail.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+          ) : (
+            <Dumbbell size={20} />
+          )}
+        </span>
         <span className="library-row__name">{exercise.name}</span>
         <span className="library-row__meta">
           {group.name} · {CATEGORY_LABEL[exercise.category]}
@@ -70,13 +82,12 @@ function ExerciseRow({
  * Phase 9: search, muscle-group and category filters, favourites (synced per profile) and
  * recently viewed exercises (this device). Without a filter it shows the muscle-group cards.
  */
-export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel, onBack, onSelectMuscleGroup, onSelectExercise }: ExerciseLibraryPageProps) {
-  const [storedFilters, setFilters] = useState<LibraryFilters>(() => readStoredFilters((value): value is MuscleGroupId => typeof value === 'string' && isMuscleGroupId(value)));
-  const filters = shared ? { ...storedFilters, favoritesOnly: false } : storedFilters;
+export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel, onBack, onSelectMuscleGroup, onSelectExercise, view = 'all' }: ExerciseLibraryPageProps) {
+  // Every visit starts on the defaults: all muscle groups, all equipment, favourites off.
+  const [storedFilters, setFilters] = useState<LibraryFilters>(EMPTY_LIBRARY_FILTERS);
+  const filters: LibraryFilters = shared ? { ...storedFilters, favoritesOnly: false } : storedFilters;
   const { favoriteIds: profileFavoriteIds, isFavorite, toggleFavorite } = useFavoriteExercises(profileId);
-  const profileRecentIds = useRecentExercises(profileId, isKnownExercise);
   const favoriteIds = shared ? [] : profileFavoriteIds;
-  const recentIds = shared ? [] : profileRecentIds;
   const { toast, showToast } = useToast();
   const searchId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -85,13 +96,11 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
     if (searchOpen) searchRef.current?.focus();
   }, [searchOpen]);
 
-  useEffect(() => storeFilters(storedFilters), [storedFilters]);
 
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
   const results = useMemo(() => filterExercises(EXERCISE_LIBRARY, filters, favoriteSet), [filters, favoriteSet]);
   const filtering = isFiltering(filters);
   const favorites = favoriteIds.map((id) => EXERCISES_BY_ID.get(id)).filter((exercise): exercise is LibraryExercise => Boolean(exercise));
-  const recent = recentIds.map((id) => EXERCISES_BY_ID.get(id)).filter((exercise): exercise is LibraryExercise => Boolean(exercise));
 
   const update = (patch: Partial<LibraryFilters>) => setFilters((current) => ({ ...current, ...patch }));
   const toggle = async (exercise: LibraryExercise) => {
@@ -107,6 +116,29 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
   const row = (exercise: LibraryExercise) => (
     <ExerciseRow key={exercise.id} exercise={exercise} isFavorite={isFavorite(exercise.id)} onOpen={() => onSelectExercise(exercise)} onToggleFavorite={shared ? undefined : () => void toggle(exercise)} />
   );
+
+  if (view === 'favorites') {
+    return (
+      <div className="page page--wide" data-testid="library-favorites-page">
+        {backLabel && onBack && (
+          <nav className="top-bar" aria-label="Page navigation">
+            <BackButton label={backLabel} onClick={onBack} />
+          </nav>
+        )}
+        <header className="library-header">
+          <h1 className="page-title">Favourites</h1>
+        </header>
+        {favorites.length === 0 ? (
+          <EmptyState icon={<Star size={28} aria-hidden="true" />} title="No favourites yet" message="Tap the star on any exercise to save it here." />
+        ) : (
+          <ul className="library-list" data-testid="library-favorites-list">
+            {favorites.map(row)}
+          </ul>
+        )}
+        <Toast toast={toast} />
+      </div>
+    );
+  }
 
   return (
     <div className="page page--wide" data-testid="exercise-library">
@@ -156,52 +188,7 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
         </label>
       </div>
 
-      <section className="library-filters" aria-label="Filter exercises">
-        <div className="library-filters__chips" role="group" aria-label="Muscle group">
-          <button type="button" className={`chip-button${filters.muscleGroupId === null ? ' is-active' : ''}`} aria-pressed={filters.muscleGroupId === null} onClick={() => update({ muscleGroupId: null })} data-testid="library-muscle-all">
-            All muscles
-          </button>
-          {MUSCLE_GROUPS.map((group) => (
-            <button
-              key={group.id}
-              type="button"
-              className={`chip-button${filters.muscleGroupId === group.id ? ' is-active' : ''}`}
-              aria-pressed={filters.muscleGroupId === group.id}
-              onClick={() => update({ muscleGroupId: filters.muscleGroupId === group.id ? null : group.id })}
-              data-testid={`library-muscle-${group.id}`}
-            >
-              {group.name}
-            </button>
-          ))}
-        </div>
-        <div className="library-filters__row">
-          <div className="segmented" role="group" aria-label="Category">
-            {([null, 'MACHINE', 'ALTERNATIVE'] as const).map((category) => (
-              <button
-                key={category ?? 'all'}
-                type="button"
-                className={`segmented__option${filters.category === category ? ' is-active' : ''}`}
-                aria-pressed={filters.category === category}
-                onClick={() => update({ category })}
-                data-testid={`library-category-${category ?? 'all'}`}
-              >
-                {category ? CATEGORY_LABEL[category] : 'All'}
-              </button>
-            ))}
-          </div>
-          {!shared && (
-          <button
-            type="button"
-            className={`chip-button${filters.favoritesOnly ? ' is-active' : ''}`}
-            aria-pressed={filters.favoritesOnly}
-            onClick={() => update({ favoritesOnly: !filters.favoritesOnly })}
-            data-testid="library-favorites-only"
-          >
-            <Star size={14} aria-hidden="true" fill={filters.favoritesOnly ? 'currentColor' : 'none'} /> Favourites
-          </button>
-          )}
-        </div>
-      </section>
+      <LibraryFilterBar filters={filters} onChange={update} showFavorites={!shared} />
 
       {filtering ? (
         <section aria-labelledby="library-results-heading">
@@ -212,35 +199,19 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
             <EmptyState
               icon={<Search size={28} aria-hidden="true" />}
               title={filters.favoritesOnly && favoriteIds.length === 0 ? 'No favourites yet' : 'No matching exercises'}
-              message={filters.favoritesOnly && favoriteIds.length === 0 ? 'Tap the star on any exercise to add it here.' : 'Try another muscle group, category or search.'}
+              message={filters.favoritesOnly && favoriteIds.length === 0 ? 'Tap the star on any exercise to add it here.' : 'Try another muscle group, equipment or search.'}
             />
           ) : (
             <ul className="library-list" data-testid="library-results">
               {results.map(row)}
             </ul>
           )}
-          <button type="button" className="link-button" onClick={() => setFilters({ query: '', muscleGroupId: null, category: null, favoritesOnly: false })} data-testid="library-clear">
+          <button type="button" className="link-button" onClick={() => setFilters({ query: '', muscleGroupId: null, category: null, equipmentId: null, favoritesOnly: false })} data-testid="library-clear">
             Clear filters
           </button>
         </section>
       ) : (
         <>
-          {favorites.length > 0 && (
-            <section aria-labelledby="library-favorites-heading" data-testid="library-favorites">
-              <h2 id="library-favorites-heading" className="section__title">
-                <Star size={16} aria-hidden="true" /> Favourites
-              </h2>
-              <ul className="library-list">{favorites.map(row)}</ul>
-            </section>
-          )}
-          {recent.length > 0 && (
-            <section aria-labelledby="library-recent-heading" data-testid="library-recent">
-              <h2 id="library-recent-heading" className="section__title">
-                <Clock size={16} aria-hidden="true" /> Recently viewed
-              </h2>
-              <ul className="library-list">{recent.map(row)}</ul>
-            </section>
-          )}
           <section aria-labelledby="library-groups-heading">
             <h2 id="library-groups-heading" className="section__title">
               Browse by muscle group

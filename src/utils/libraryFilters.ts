@@ -7,13 +7,15 @@ export interface LibraryFilters {
   muscleGroupId: MuscleGroupId | null;
   /** null = machines and alternatives. */
   category: ExerciseCategory | null;
+  /** null = any equipment; otherwise one piece of gym equipment (id from gymEquipment.ts). */
+  equipmentId?: string | null;
   favoritesOnly: boolean;
 }
 
-export const EMPTY_LIBRARY_FILTERS: LibraryFilters = { query: '', muscleGroupId: null, category: null, favoritesOnly: false };
+export const EMPTY_LIBRARY_FILTERS: LibraryFilters = { query: '', muscleGroupId: null, category: null, equipmentId: null, favoritesOnly: false };
 
 export const isFiltering = (filters: LibraryFilters) =>
-  filters.query.trim() !== '' || filters.muscleGroupId !== null || filters.category !== null || filters.favoritesOnly;
+  filters.query.trim() !== '' || filters.muscleGroupId !== null || filters.category !== null || Boolean(filters.equipmentId) || filters.favoritesOnly;
 
 /** Every exercise matching all active filters, by name (searches name, equipment and muscles). */
 export function filterExercises(exercises: readonly LibraryExercise[], filters: LibraryFilters, favoriteIds: ReadonlySet<string>): LibraryExercise[] {
@@ -22,6 +24,7 @@ export function filterExercises(exercises: readonly LibraryExercise[], filters: 
     .filter((exercise) => {
       if (filters.muscleGroupId && !exercise.targets.some((target) => target.muscleGroupId === filters.muscleGroupId)) return false;
       if (filters.category && exercise.category !== filters.category) return false;
+      if (filters.equipmentId && !exercise.equipment.includes(filters.equipmentId)) return false;
       if (filters.favoritesOnly && !favoriteIds.has(exercise.id)) return false;
       if (terms.length === 0) return true;
       const haystack = [exercise.name, ...exercise.equipment, ...exercise.primaryMuscles, ...exercise.secondaryMuscles].join(' ').toLowerCase();

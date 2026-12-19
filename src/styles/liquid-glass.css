@@ -3508,3 +3508,240 @@ html[data-motion='reduced'] .leaderboard-page .odometer__reel {
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
+
+/* Exercises tab: one full-width All / Machines / Alternatives switch (muscle pills removed). */
+.library-filters__row > .segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+
+/* Exercises tab: Favourites opens as its own page. */
+.library-favorites-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  background-image: var(--lg-sheen);
+  box-shadow: var(--lg-rim);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+.library-favorites-card:active {
+  transform: scale(0.98);
+}
+
+.library-favorites-card__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(255, 196, 64, 0.16);
+  color: #ffc440;
+}
+
+.library-favorites-card__text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.library-favorites-card__title {
+  font-weight: 700;
+}
+
+.library-favorites-card__meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.library-favorites-card > svg {
+  flex: none;
+  color: var(--color-text-subtle);
+}
+
+/* =========================================================
+   Exercises tab: Muscle / Equipment / Favourites filter bar
+   ========================================================= */
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.filter-bar--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.filter-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background-color: var(--color-surface);
+  background-image: var(--lg-sheen);
+  box-shadow: var(--lg-rim);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
+}
+
+.filter-button:active {
+  transform: scale(0.97);
+}
+
+.filter-button > svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.filter-button__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.filter-button__label {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.filter-button__value {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-button.is-active {
+  border-color: rgba(var(--color-brand-rgb), 0.7);
+  background-color: rgba(var(--color-brand-rgb), 0.12);
+}
+
+.filter-button.is-active > svg {
+  color: var(--color-brand);
+}
+
+.filter-button--toggle.is-active > svg {
+  color: #ffc440;
+}
+
+.filter-button:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* Choices inside the Muscle / Equipment sheets. */
+.filter-options {
+  display: grid;
+  gap: 4px;
+  max-height: min(60vh, 520px);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+
+.filter-options__heading {
+  padding: var(--space-3) var(--space-2) 4px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.filter-option:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.filter-option.is-selected {
+  border-color: rgba(var(--color-brand-rgb), 0.5);
+  background: rgba(var(--color-brand-rgb), 0.12);
+}
+
+.filter-option.is-selected svg {
+  color: var(--color-brand);
+}
+
+/* Exercise list rows: picture on the left, name and muscle beside it. */
+.library-row__open {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  min-height: 72px;
+}
+
+.library-row__thumb {
+  display: grid;
+  grid-row: 1 / span 2;
+  grid-column: 1;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  color: #6b7280;
+}
+
+.library-row__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.library-row__name,
+.library-row__meta {
+  grid-column: 2;
+}
+
+.library-row__open > svg:last-child {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+}
+
+.library-row__thumb svg {
+  grid-row: auto;
+  grid-column: auto;
+}
+
+.library-list > li {
+  contain-intrinsic-size: auto 76px;
+}

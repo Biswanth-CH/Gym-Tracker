@@ -24,6 +24,7 @@ const DEPTH: Record<Route['name'], number> = {
   day: 1,
   'weight-data': 1,
   'monthly-statistics': 1,
+  'library-favorites': 1,
   'library-muscle': 1,
   muscle: 2,
   'library-region': 2,

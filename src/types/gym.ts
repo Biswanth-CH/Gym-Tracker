@@ -470,6 +470,7 @@ export type Route =
   | { name: 'profile-edit'; profileId: string }
   /** Full exercise library: browsable regardless of the active split's selections. */
   | { name: 'library'; profileId: string }
+  | { name: 'library-favorites'; profileId: string }
   | { name: 'library-muscle'; profileId: string; muscleId: string }
   | { name: 'library-region'; profileId: string; muscleId: string; regionId: string; category: ExerciseCategory }
   | { name: 'library-exercise'; profileId: string; muscleId: string; regionId: string; exerciseId: string; view?: 'form' }

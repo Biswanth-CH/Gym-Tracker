@@ -28,6 +28,7 @@ export function activeNavTab(route: Route): NavTabId {
     case 'profile-edit':
       return 'settings';
     case 'library':
+    case 'library-favorites':
     case 'library-muscle':
     case 'library-region':
     case 'library-exercise':

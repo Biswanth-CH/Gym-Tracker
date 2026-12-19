@@ -494,10 +494,14 @@ function ProfileScreens({
   }
 
   /* ---------- Full exercise library (not limited by the active split) ---------- */
-  if (route.name === 'library') {
+  if (route.name === 'library' || route.name === 'library-favorites') {
     return (
       <ExerciseLibraryPage
+        key={route.name}
         profileId={profileId}
+        view={route.name === 'library-favorites' ? 'favorites' : 'all'}
+        backLabel={route.name === 'library-favorites' ? 'Exercises' : undefined}
+        onBack={route.name === 'library-favorites' ? () => navigate({ name: 'library', profileId }) : undefined}
         onSelectMuscleGroup={(group) => navigate({ name: 'library-muscle', profileId, muscleId: group.id })}
         onSelectExercise={(exercise) =>
           navigate({ name: 'library-exercise', profileId, muscleId: exercise.targets[0].muscleGroupId, regionId: exercise.targets[0].regionId, exerciseId: exercise.id })

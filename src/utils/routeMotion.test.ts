@@ -156,3 +156,27 @@ describe('colour wheel', () => {
     expect(Math.abs(Math.round(point.y))).toBe(0);
   });
 });
+
+describe('favourites page route', () => {
+  it('parses and builds the favourites page and slides in like a sub-page', async () => {
+    const { parseHash, routeToHash } = await import('../hooks/useHashRoute');
+    const route = parseHash('#/profile/abc/library/favorites');
+    expect(route).toEqual({ name: 'library-favorites', profileId: 'abc' });
+    expect(routeToHash(route)).toBe('#/profile/abc/library/favorites');
+    expect(routeDirection({ name: 'library', profileId: 'abc' }, route)).toBe('forward');
+  });
+});
+
+describe('exercise equipment filter', () => {
+  it('keeps only exercises that use the chosen equipment, and counts as filtering', async () => {
+    const { EMPTY_LIBRARY_FILTERS, filterExercises, isFiltering } = await import('./libraryFilters');
+    const { EXERCISE_LIBRARY } = await import('../constants/exerciseLibrary');
+    const equipmentId = EXERCISE_LIBRARY[0].equipment[0];
+    const filters = { ...EMPTY_LIBRARY_FILTERS, equipmentId };
+    const results = filterExercises(EXERCISE_LIBRARY, filters, new Set());
+    expect(results.length).toBeGreaterThan(0);
+    expect(results.every((exercise) => exercise.equipment.includes(equipmentId))).toBe(true);
+    expect(isFiltering(filters)).toBe(true);
+    expect(isFiltering(EMPTY_LIBRARY_FILTERS)).toBe(false);
+  });
+});
