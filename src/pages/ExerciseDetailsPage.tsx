@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { celebrate } from '../utils/celebrate';
 import { AlertTriangle, Dumbbell, ListChecks, Star, Target, Timer, Trophy, Video, Wrench } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
 import { Toast } from '../components/Toast';
@@ -89,6 +90,7 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
         showToast('Removed from today’s workout', 'info');
       } else {
         await select(exercise.id, todayKey);
+        celebrate('party', document.querySelector('[data-testid="today-toggle"]'));
         showToast('Added to today’s workout');
       }
     } catch (error) {

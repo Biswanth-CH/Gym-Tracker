@@ -416,3 +416,11 @@ Phase 10 adds `utils/phase10.test.ts` (nav tabs and swipe targets, odometer part
 - Page slides are 320 ms; the nav pill squash is 360 ms and promoted to its own layer.
 - `useLiquidInteractions` only writes `data-scrolled` / `data-scroll-dir` on <html> when they change (every write restyled the whole page), and reads the page height only when needed.
 - Leaderboard pace in between the first and the slow version: podium bars 1 s, cards 0.75 s and 0.12 s apart, bars 0.9 s, numbers 1.1 s.
+
+### One transition everywhere
+- Every page change uses the tab cross-fade (`lg-tab-in`, 320 ms). The card-to-page morph (View Transitions) is no longer triggered (`useHashRoute` applies routes directly) and opening a profile no longer zooms; they doubled up with the page animation and looked like a shake.
+- Plan's day cards, month and stat grids drop in like the Profiles cards (`lg-card-drop`).
+- Plan fills the screen: `.plan-page` is a full-height column and the week grid rows share the free space (min 120 px each).
+- Leaderboard is quicker again (podium 0.68 s, cards 70 ms apart).
+- Gym-day confetti lasts about 2–3 s (was 1.3–2 s). "Today I'm Doing This Variation" also bursts confetti when you add it.
+- `package.json` has `build:pages` (builds into `docs/` for GitHub Pages).

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { SkeletonScreen, type SkeletonVariant } from './components/ui/Skeleton';
-import { InkIntro, zoomIntoPage } from './components/ui/InkIntro';
+import { InkIntro } from './components/ui/InkIntro';
 import { PullToRefresh } from './components/ui/PullToRefresh';
 import { LiquidBackdrop } from './components/ui/LiquidBackdrop';
 import { useLiquidInteractions } from './hooks/useLiquidInteractions';
@@ -325,7 +325,7 @@ function Routes({ onImport }: { onImport?: () => void }) {
         onOpenProfile={(profile) => {
           rememberActiveProfile(profile.id);
           const open = () => navigate({ name: 'dashboard', profileId: profile.id });
-          zoomIntoPage(open);
+          open();
         }}
         onCreateProfile={addProfile}
         accountControls={<AccountBar onImport={onImport} />}
@@ -387,7 +387,7 @@ function HubScreens({ route, profiles, navigate }: { route: Exclude<HubRoute, { 
         profiles={profiles}
         onOpenProfile={(profile) => {
           const open = () => navigate({ name: 'dashboard', profileId: profile.id });
-          zoomIntoPage(open);
+          open();
         }}
       />
     );

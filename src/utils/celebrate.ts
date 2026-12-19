@@ -25,8 +25,8 @@ export function confettiPlan(count: number, random: () => number = Math.random) 
       fall: 420 + random() * 380,
       spin: (random() - 0.5) * 1440,
       size: 6 + random() * 7,
-      delay: random() * 90,
-      duration: 1300 + random() * 700,
+      delay: random() * 160,
+      duration: 2100 + random() * 1000,
       round: random() < 0.3,
     };
   });

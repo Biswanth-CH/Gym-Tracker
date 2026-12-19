@@ -3290,7 +3290,7 @@ html[data-booting] .liquid-backdrop {
 }
 
 /* =========================================================
-   Leaderboard landing (steady pace): podium bars rise one after another (3rd, 2nd, 1st),
+   Leaderboard landing (quick): podium bars rise one after another (3rd, 2nd, 1st),
    each name pops up on its bar and its number rolls up, then the cards below drop in one by one,
    their numbers roll and their bars fill.
    ========================================================= */
@@ -3299,20 +3299,20 @@ html[data-booting] .liquid-backdrop {
 }
 
 .podium__block {
-  animation: lg-podium-rise 1000ms cubic-bezier(0.2, 1.15, 0.35, 1) backwards;
+  animation: lg-podium-rise 680ms cubic-bezier(0.2, 1.15, 0.35, 1) backwards;
 }
 
-.podium__place--third .podium__block { animation-delay: 100ms; }
-.podium__place--second .podium__block { animation-delay: 280ms; }
-.podium__place--first .podium__block { animation-delay: 460ms; }
+.podium__place--third .podium__block { animation-delay: 60ms; }
+.podium__place--second .podium__block { animation-delay: 180ms; }
+.podium__place--first .podium__block { animation-delay: 300ms; }
 
 .podium__who {
-  animation: lg-podium-who 700ms var(--spring) backwards;
+  animation: lg-podium-who 500ms var(--spring) backwards;
 }
 
-.podium__place--third .podium__who { animation-delay: 460ms; }
-.podium__place--second .podium__who { animation-delay: 620ms; }
-.podium__place--first .podium__who { animation-delay: 800ms; }
+.podium__place--third .podium__who { animation-delay: 300ms; }
+.podium__place--second .podium__who { animation-delay: 400ms; }
+.podium__place--first .podium__who { animation-delay: 520ms; }
 
 @keyframes lg-podium-rise {
   0% { transform: scaleY(0); opacity: 0.4; }
@@ -3325,7 +3325,7 @@ html[data-booting] .liquid-backdrop {
 .podium__place--second .podium__block,
 .podium__place--third .podium__block {
   animation-name: lg-podium-rise, lg-podium-label;
-  animation-duration: 1000ms, 1500ms;
+  animation-duration: 680ms, 1000ms;
   animation-fill-mode: backwards, forwards;
 }
 
@@ -3338,18 +3338,18 @@ html[data-booting] .liquid-backdrop {
 
 /* Numbers roll up slowly, starting as their name appears. */
 .leaderboard-page .odometer__reel {
-  transition-duration: 1100ms;
+  transition-duration: 750ms;
   transition-timing-function: var(--lb-ease);
 }
 
-.podium__place--third .odometer__reel { transition-delay: 520ms; }
-.podium__place--second .odometer__reel { transition-delay: 700ms; }
-.podium__place--first .odometer__reel { transition-delay: 880ms; }
+.podium__place--third .odometer__reel { transition-delay: 340ms; }
+.podium__place--second .odometer__reel { transition-delay: 450ms; }
+.podium__place--first .odometer__reel { transition-delay: 570ms; }
 
 /* Cards below: drop from above, one by one, after the podium. */
 .rank-list > li {
-  animation: lg-card-drop 750ms var(--spring) backwards;
-  animation-delay: calc(var(--i, 0) * 120ms + var(--lead, 950ms));
+  animation: lg-card-drop 560ms var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms + var(--lead, 620ms));
 }
 
 .rank-list > li:nth-child(even) {
@@ -3357,14 +3357,14 @@ html[data-booting] .liquid-backdrop {
 }
 
 .rank-list .odometer__reel {
-  transition-delay: calc(var(--i, 0) * 120ms + var(--lead, 950ms) + 300ms);
+  transition-delay: calc(var(--i, 0) * 70ms + var(--lead, 620ms) + 200ms);
 }
 
 /* Each card's bar fills once the card has landed. */
 .rank-row__bar > span {
   transform-origin: left center;
-  animation: lg-bar-grow 900ms var(--lb-ease) backwards;
-  animation-delay: calc(var(--i, 0) * 120ms + var(--lead, 950ms) + 400ms);
+  animation: lg-bar-grow 600ms var(--lb-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms + var(--lead, 620ms) + 260ms);
 }
 
 @keyframes lg-bar-grow {
@@ -3373,13 +3373,13 @@ html[data-booting] .liquid-backdrop {
 
 /* Month / year totals drop in last. */
 .board-totals > div {
-  animation: lg-card-drop 750ms var(--spring) backwards;
-  animation-delay: calc(var(--after, 0) * 120ms + var(--lead, 950ms) + 120ms);
+  animation: lg-card-drop 560ms var(--spring) backwards;
+  animation-delay: calc(var(--after, 0) * 70ms + var(--lead, 620ms) + 80ms);
 }
 
 .board-totals > div + div {
   animation-name: lg-card-drop-right;
-  animation-delay: calc(var(--after, 0) * 120ms + var(--lead, 950ms) + 240ms);
+  animation-delay: calc(var(--after, 0) * 70ms + var(--lead, 620ms) + 160ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3874,4 +3874,65 @@ html[data-motion='reduced'][data-enter='zoom'] .page-transition > * {
 
 .bottom-nav__inner {
   will-change: transform;
+}
+
+/* =========================================================
+   One transition everywhere: every page change uses the tab cross-fade, and every card grid
+   drops in like the Profiles cards. No zoom, morph or slide on top (they doubled up and shook).
+   ========================================================= */
+.page-transition > *,
+.page-transition[data-direction='forward'] > *,
+.page-transition[data-direction='back'] > *,
+html[data-enter='zoom'] .page-transition > * {
+  animation: lg-tab-in 320ms var(--ease) backwards;
+  transform-origin: 50% 0;
+}
+
+.week-grid > *,
+.month-grid > *,
+.stat-grid > * {
+  animation: lg-card-drop 720ms var(--spring) backwards;
+}
+
+.week-grid > *:nth-child(even),
+.month-grid > *:nth-child(even),
+.stat-grid > *:nth-child(even) {
+  animation-name: lg-card-drop-right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .week-grid > *,
+  .month-grid > *,
+  .stat-grid > * {
+    animation: none;
+  }
+}
+
+html[data-motion='off'] .week-grid > *,
+html[data-motion='off'] .month-grid > *,
+html[data-motion='off'] .stat-grid > *,
+html[data-motion='reduced'] .week-grid > *,
+html[data-motion='reduced'] .month-grid > *,
+html[data-motion='reduced'] .stat-grid > * {
+  animation: none;
+}
+
+/* =========================================================
+   Plan: the seven day cards fill the screen down to the bottom bar.
+   ========================================================= */
+.plan-page {
+  display: flex;
+  flex-direction: column;
+  /* Leaves room for the fade above the bottom bar, so the last card is never under it. */
+  min-height: calc(100dvh - 40px);
+}
+
+.plan-page > .week-grid {
+  flex: 1;
+  grid-auto-rows: minmax(120px, 1fr);
+}
+
+.plan-page > .week-grid > li > .day-card {
+  height: 100%;
+  min-height: 0;
 }

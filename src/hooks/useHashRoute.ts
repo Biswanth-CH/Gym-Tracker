@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { flushSync } from 'react-dom';
-import { runHeroTransition } from '../utils/heroTransition';
 import { isDayId } from '../constants/workoutSchedule';
 import type { ExerciseCategory, Route } from '../types/gym';
 
@@ -165,8 +163,8 @@ export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions
         if (!preserveScrollOnNextChange) window.scrollTo({ top: 0 });
         preserveScrollOnNextChange = false;
       };
-      // Liquid Glass: a tapped card grows into the page it opens (View Transitions, where supported).
-      if (!runHeroTransition(() => flushSync(apply))) apply();
+      // One simple page transition everywhere (the card-to-page morph doubled up with it).
+      apply();
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);

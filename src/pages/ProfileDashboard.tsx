@@ -150,7 +150,7 @@ export function ProfileDashboard({ profile, onSelectDay, onOpenToday, onOpenSett
   }
 
   return (
-    <div className="page page--wide">
+    <div className="page page--wide plan-page">
       <header className="dashboard-header">
         {/* Identity on the left; today's data status on the right (opens the Today page). */}
         <div className="dashboard-identity-row" data-testid="dashboard-identity-row">
