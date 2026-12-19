@@ -17,6 +17,9 @@ import {
   formatBmi,
   parseAgeInput,
   parseHeightInput,
+  cmToFeetInches,
+  feetInchesToCm,
+  formatHeightBoth,
 } from '../utils/profileDetails';
 import { formatNumber, parseNumberInput } from '../utils/workoutUtils';
 import { validateImageFile } from '../utils/imageUtils';
@@ -33,6 +36,7 @@ import { profileTileThemeStyle, setPreviewTheme } from '../services/documentThem
 import { deriveThemePalette, normalizeHexColor } from '../utils/themeColor';
 import type { MotionPreference, ProfileThemeKey } from '../types/gym';
 import { MOTION_PREFERENCES, isMotionPreference, systemPrefersReducedMotion } from '../utils/motion';
+import { DragSegmented } from './ui/DragSegmented';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -78,6 +82,10 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
   const [trackingStart, setTrackingStart] = useState(() => toDateKey(new Date()));
   const [ageText, setAgeText] = useState('');
   const [heightText, setHeightText] = useState('');
+  // Height can be typed in cm or ft + in; it is always kept (and saved) in cm.
+  const [heightUnit, setHeightUnit] = useState<'cm' | 'ft'>('cm');
+  const [feetText, setFeetText] = useState('');
+  const [inchesText, setInchesText] = useState('');
   const [weightText, setWeightText] = useState('');
   // Weight is not a profile column: it is the latest body_weight_entries row (Edit writes today's entry).
   const todayKey = useToday();
@@ -126,6 +134,9 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
       setTrackingStart(profile?.trackingStartDate ?? toDateKey(new Date()));
       setAgeText(profile?.ageYears != null ? String(profile.ageYears) : '');
       setHeightText(profile?.heightCm != null ? String(profile.heightCm) : '');
+      setHeightUnit('cm');
+      setFeetText('');
+      setInchesText('');
       setWeightText(latestWeightRef.current !== null ? formatNumber(Math.round(latestWeightRef.current * 10) / 10) : '');
       setDetailsError(null);
       setStep('details');
@@ -233,6 +244,30 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
   };
 
   const liveHeight = parseHeightInput(heightText);
+
+  const changeFeetInches = (feet: string, inches: string) => {
+    setFeetText(feet);
+    setInchesText(inches);
+    const cm = feetInchesToCm(feet, inches);
+    setHeightText(cm === null ? (feet.trim() === '' && inches.trim() === '' ? '' : 'x') : String(cm));
+    setDetailsError(null);
+  };
+
+  const switchHeightUnit = (unit: 'cm' | 'ft') => {
+    if (unit === heightUnit) return;
+    if (unit === 'ft') {
+      const parsed = parseHeightInput(heightText);
+      if (parsed.ok && parsed.value !== null) {
+        const { feet, inches } = cmToFeetInches(parsed.value);
+        setFeetText(String(feet));
+        setInchesText(String(inches));
+      } else {
+        setFeetText('');
+        setInchesText('');
+      }
+    }
+    setHeightUnit(unit);
+  };
   const liveBmi = calculateBmi(liveHeight.ok ? liveHeight.value : null, parseNumberInput(weightText.replace(',', '.')));
 
   const confirmDelete = async () => {
@@ -334,27 +369,18 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
         />
       ) : (
       <form className="form" onSubmit={handleSubmit} noValidate>
-        <div className="segmented profile-steps" role="tablist" aria-label="Profile sections">
-          {(
-            [
-              ['details', 'Details'],
-              ['body', 'Body'],
-              ['look', 'Look'],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={step === key}
-              className={`segmented__option${step === key ? ' is-active' : ''}`}
-              onClick={() => setStep(key)}
-              data-testid={`profile-step-${key}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <DragSegmented
+          className="profile-steps"
+          kind="tabs"
+          label="Profile sections"
+          options={[
+            { id: 'details', label: 'Details', testId: 'profile-step-details' },
+            { id: 'body', label: 'Body', testId: 'profile-step-body' },
+            { id: 'look', label: 'Look', testId: 'profile-step-look' },
+          ]}
+          value={step}
+          onChange={setStep}
+        />
         <div className="profile-step" hidden={step !== 'details'}>
         <div className="photo-picker">
           <div className="photo-picker__preview" aria-busy={isProcessingPhoto}>
@@ -411,15 +437,6 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
               )}
             </div>
             <span className="photo-picker__hint">JPG, PNG or WebP</span>
-            <label className="check-row photo-picker__card-toggle">
-              <input
-                type="checkbox"
-                checked={!showPhotoOnCard}
-                onChange={(event) => setShowPhotoOnCard(!event.target.checked)}
-                data-testid="profile-hide-card-photo"
-              />
-              <span className="check-row__label">Hide picture on the profile card</span>
-            </label>
             <input
               ref={fileInputRef}
               className="visually-hidden"
@@ -671,24 +688,75 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
               data-testid="profile-age"
             />
           </div>
-          <div className="field">
-            <label htmlFor={heightId} className="field__label">
-              Height, cm <span className="muted">(optional)</span>
-            </label>
-            <input
-              id={heightId}
-              className="field__input"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder={`${MIN_HEIGHT_CM}–${MAX_HEIGHT_CM}`}
-              value={heightText}
-              onChange={(event) => {
-                setHeightText(event.target.value);
-                setDetailsError(null);
-              }}
-              data-testid="profile-height"
-            />
+          <div className="field height-field">
+            <div className="height-field__head">
+              <label htmlFor={heightId} className="field__label">
+                Height <span className="muted">(optional)</span>
+              </label>
+              <DragSegmented
+                className="segmented--compact height-field__units"
+                label="Height unit"
+                options={[
+                  { id: 'cm', label: 'cm', testId: 'height-unit-cm' },
+                  { id: 'ft', label: 'ft', testId: 'height-unit-ft' },
+                ]}
+                value={heightUnit}
+                onChange={switchHeightUnit}
+              />
+            </div>
+            {heightUnit === 'cm' ? (
+              <input
+                id={heightId}
+                className="field__input"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder={`${MIN_HEIGHT_CM}–${MAX_HEIGHT_CM} cm`}
+                value={heightText}
+                onChange={(event) => {
+                  setHeightText(event.target.value);
+                  setDetailsError(null);
+                }}
+                data-testid="profile-height"
+              />
+            ) : (
+              <div className="height-field__feet">
+                <label className="height-field__part">
+                  <input
+                    id={heightId}
+                    className="field__input"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    placeholder="5"
+                    value={feetText}
+                    onChange={(event) => changeFeetInches(event.target.value, inchesText)}
+                    aria-label="Height, feet"
+                    data-testid="profile-height-ft"
+                  />
+                  <span>ft</span>
+                </label>
+                <label className="height-field__part">
+                  <input
+                    className="field__input"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    placeholder="9"
+                    value={inchesText}
+                    onChange={(event) => changeFeetInches(feetText, event.target.value)}
+                    aria-label="Height, inches"
+                    data-testid="profile-height-in"
+                  />
+                  <span>in</span>
+                </label>
+              </div>
+            )}
+            {liveHeight.ok && liveHeight.value !== null && (
+              <span className="height-field__both" data-testid="profile-height-both">
+                {formatHeightBoth(liveHeight.value)}
+              </span>
+            )}
           </div>
           {isEditing && (
             <div className="field">
@@ -714,7 +782,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
           {isEditing && (
             <div className="field">
               <span className="field__label">BMI</span>
-              <output className="profile-bmi" htmlFor={`${heightId} ${weightId}`} data-testid="profile-bmi">
+              <output className="profile-bmi" data-bmi={liveBmi?.category.toLowerCase()} htmlFor={`${heightId} ${weightId}`} data-testid="profile-bmi">
                 {liveBmi ? formatBmi(liveBmi) : 'Add height and weight'}
               </output>
             </div>

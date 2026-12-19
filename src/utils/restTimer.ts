@@ -16,7 +16,7 @@ export interface RestTimerState {
   remainingMs: number;
 }
 
-export const REST_PRESETS_SECONDS = [30, 60, 90, 120, 180] as const;
+export const REST_PRESETS_SECONDS = [60, 90, 120, 150, 180] as const;
 export const MIN_REST_MS = 10_000;
 export const MAX_REST_MS = 15 * 60_000;
 export const DEFAULT_REST_MS = 90_000;

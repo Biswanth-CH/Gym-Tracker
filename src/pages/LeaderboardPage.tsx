@@ -3,9 +3,9 @@ import { ChevronRight, Crown, Users } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { ProfileAvatar } from '../components/ProfileAvatar';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
+import { DragSegmented } from '../components/ui/DragSegmented';
 import { useProfileStreaks, type ProfileStreaks } from '../hooks/useProfileStreaks';
 import type { Profile } from '../types/gym';
-import { formatPercentage } from '../utils/consistencyUtils';
 import { ordinal, rankByValue } from '../utils/leaderboard';
 
 type Metric = 'streak' | 'best' | 'month' | 'year';
@@ -51,20 +51,13 @@ export function LeaderboardPage({ profiles, onOpenProfile }: LeaderboardPageProp
         <EmptyState icon={<Users size={28} aria-hidden="true" />} title="No profiles yet" message="Add a profile on the Profiles tab to start the board." />
       ) : (
         <>
-          <div className="segmented leaderboard-page__metrics" role="group" aria-label="Rank by">
-            {METRICS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                className={`segmented__option${option.id === metricId ? ' is-active' : ''}`}
-                aria-pressed={option.id === metricId}
-                onClick={() => setMetricId(option.id)}
-                data-testid={`leaderboard-metric-${option.id}`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          <DragSegmented
+            className="leaderboard-page__metrics"
+            label="Rank by"
+            options={METRICS.map((option) => ({ id: option.id, label: option.label, testId: `leaderboard-metric-${option.id}` }))}
+            value={metricId}
+            onChange={setMetricId}
+          />
 
           {!anyScore && <p className="leaderboard-page__empty">Nobody is on the board yet. Mark a gym day to get going.</p>}
 
@@ -113,23 +106,6 @@ export function LeaderboardPage({ profiles, onOpenProfile }: LeaderboardPageProp
             </ol>
           )}
 
-          <dl className="board-totals" aria-label={metricId === 'year' ? 'Everyone this year' : 'Everyone this month'} key={`totals-${metricId}`} style={{ ['--after' as string]: rest.length, ['--lead' as string]: podium.length > 0 ? '620ms' : '80ms' }}>
-            <div>
-              <dt>{metricId === 'year' ? 'Gym days this year' : 'Gym days this month'}</dt>
-              <dd>{ranked.reduce((sum, { stats: s }) => sum + (metricId === 'year' ? s.yearVisits : s.monthVisits), 0)}</dd>
-            </div>
-            <div>
-              <dt>Average consistency</dt>
-              <dd>
-                {formatPercentage(
-                  (() => {
-                    const values = ranked.map(({ stats: s }) => (metricId === 'year' ? s.yearPercentage : s.monthPercentage)).filter((value): value is number => value !== null);
-                    return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
-                  })(),
-                )}
-              </dd>
-            </div>
-          </dl>
         </>
       )}
     </div>

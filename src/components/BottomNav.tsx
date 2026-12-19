@@ -64,6 +64,9 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const hovered = useRef<number | null>(null);
   const [dragging, setDragging] = useState(false);
+  // After the finger lifts, the pill glides home slowly instead of snapping.
+  const [settling, setSettling] = useState(false);
+  const settleTimer = useRef(0);
   const hub = isHubRoute(route);
   const tabs: readonly AnyTab[] = hub ? HUB_TABS : NAV_TABS;
   const count = tabs.length;
@@ -90,7 +93,13 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
     return () => window.clearTimeout(timer);
   }, [activeIndex]);
 
-  useEffect(() => () => window.cancelAnimationFrame(frame.current), []);
+  useEffect(
+    () => () => {
+      window.cancelAnimationFrame(frame.current);
+      window.clearTimeout(settleTimer.current);
+    },
+    [],
+  );
 
   if (!hub && !profile) return null;
 
@@ -174,11 +183,22 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
     drag.current = null;
     window.cancelAnimationFrame(frame.current);
     frame.current = 0;
+    // Switch to the slow glide BEFORE releasing the pill, so the browser animates from the
+    // finger's spot (while dragging there is no transform transition, so it would jump).
+    if (state?.dragging && barRef.current) {
+      barRef.current.classList.remove('is-dragging');
+      barRef.current.classList.add('is-settling');
+    }
     const pill = pillRef.current;
     // Hand the pill back to CSS: it springs from where the finger left it to its tab.
     if (pill) {
       pill.style.transform = '';
       pill.style.scale = '';
+    }
+    if (state?.dragging) {
+      window.clearTimeout(settleTimer.current);
+      setSettling(true);
+      settleTimer.current = window.setTimeout(() => setSettling(false), 1300);
     }
     setDragging(false);
     setHoverIndex(null);
@@ -201,7 +221,7 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
   return (
     <nav className={`bottom-nav${hub ? ' bottom-nav--hub' : ''}`} aria-label="Primary" data-testid="bottom-nav">
       <div
-        className={`bottom-nav__inner${dragging ? ' is-dragging' : ''}${moving ? ` is-moving is-moving--${moving}` : ''}`}
+        className={`bottom-nav__inner${dragging ? ' is-dragging' : ''}${settling ? ' is-settling' : ''}${moving ? ` is-moving is-moving--${moving}` : ''}`}
         ref={barRef}
         style={{ ['--active-index' as string]: shownIndex, ['--tab-count' as string]: count }}
         onPointerDown={onPointerDown}

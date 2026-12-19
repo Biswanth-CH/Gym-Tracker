@@ -1,15 +1,46 @@
 import { useEffect, useRef, useState } from 'react';
 import { Minus, Pause, Play, Plus, RotateCcw, TimerReset, X } from 'lucide-react';
-import { REST_PRESETS_SECONDS, formatTimer, remainingMs, timerProgress } from '../../utils/restTimer';
+import { MAX_REST_MS, REST_PRESETS_SECONDS, formatTimer, remainingMs, timerProgress } from '../../utils/restTimer';
 import { Modal } from '../Modal';
+import { TickRuler } from '../ui/TickRuler';
 import { useRestTimer } from './RestTimerProvider';
 
-/** 30 → "30s", 60 → "1 min", 90 → "1:30 min". Exported for tests. */
+/** 30 → "30s", 60 → "1 min", 90 → "1.5 min", 75 → "1:15 min". Exported for tests. */
 export function presetLabel(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
+  if (seconds % 30 === 0) return `${seconds / 60} min`;
   const minutes = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  return rest ? `${minutes}:${String(rest).padStart(2, '0')} min` : `${minutes} min`;
+  return `${minutes}:${String(seconds % 60).padStart(2, '0')} min`;
+}
+
+/** "1 min 20 sec", "45 sec", "2 min". Exported for tests. */
+export function durationWords(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes === 0) return `${seconds} sec`;
+  return seconds ? `${minutes} min ${seconds} sec` : `${minutes} min`;
+}
+
+/** One seconds ruler; past 60 the label reads in minutes and seconds. */
+function DurationEditor({ durationMs, onChange }: { durationMs: number; onChange: (ms: number) => void }) {
+  const total = Math.round(durationMs / 1000);
+  return (
+    <div className="rest-duration" data-testid="rest-duration">
+      <span className="rest-duration__label" data-testid="rest-duration-words">
+        Rest <strong>{durationWords(total)}</strong>
+      </span>
+      <TickRuler
+        label="Rest length"
+        max={MAX_REST_MS / 1000}
+        step={5}
+        labelEvery={30}
+        value={total}
+        onChange={(seconds) => onChange(seconds * 1000)}
+        formatLabel={(seconds) => (seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`)}
+        testId="rest-ruler"
+      />
+    </div>
+  );
 }
 
 const RADIUS = 88;
@@ -123,6 +154,9 @@ export function RestTimerControls({ live, onHide }: { live: boolean; onHide?: ()
           </div>
         )}
 
+        {(state.status === 'idle' || state.status === 'done') && <DurationEditor durationMs={state.durationMs} onChange={setDuration} />}
+
+        {(state.status === 'running' || state.status === 'paused') && (
         <div className="rest-timer__adjust" role="group" aria-label="Adjust time">
           <button type="button" className="icon-button" onClick={() => adjust(-15_000)} aria-label="15 seconds less" data-testid="rest-minus">
             <Minus size={18} aria-hidden="true" />
@@ -132,6 +166,7 @@ export function RestTimerControls({ live, onHide }: { live: boolean; onHide?: ()
             <Plus size={18} aria-hidden="true" />
           </button>
         </div>
+        )}
 
         <div className="modal__actions rest-timer__actions">
           {state.status === 'running' && (

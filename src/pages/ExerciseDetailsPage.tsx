@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { celebrate } from '../utils/celebrate';
-import { AlertTriangle, Dumbbell, ListChecks, Star, Target, Timer, Trophy, Video, Wrench } from 'lucide-react';
+import { AlertTriangle, Dumbbell, Eye, ListChecks, Star, Target, Timer, Trophy, Video, Wrench } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
+import { Modal } from '../components/Modal';
 import { Toast } from '../components/Toast';
 import { DIFFICULTY_LABEL, formatRecommendation } from '../components/workout/ExerciseCard';
 import { ExerciseMediaViewer } from '../components/workout/ExerciseMediaViewer';
@@ -100,6 +101,8 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
     }
   };
 
+  const [showTargets, setShowTargets] = useState(false);
+
   const targetCard = (
     <section className="detail-card target-visual" aria-labelledby="target-visual-heading" data-testid="target-diagram">
       <h2 id="target-visual-heading" className="detail-card__title">
@@ -113,6 +116,9 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
         <span className="target-visual__swatch target-visual__swatch--active" aria-hidden="true" /> {region.name}
         <span className="target-visual__swatch target-visual__swatch--group" aria-hidden="true" /> Rest of {group.name.toLowerCase()}
       </p>
+      <button type="button" className="button button--ghost button--compact card-bottom-action" onClick={() => setShowTargets(true)} data-testid="view-target-muscles">
+        <Eye size={14} aria-hidden="true" /> View
+      </button>
     </section>
   );
 
@@ -124,7 +130,7 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
       <p className="form-card__text">
         <AnimatedNumber value={String(formVideoCount)} className="form-card__count" /> shared {formVideoCount === 1 ? 'video' : 'videos'} for this variation.
       </p>
-      <button type="button" className="button button--primary button--compact" onClick={onOpenForm} data-testid="open-form-videos">
+      <button type="button" className="button button--primary button--compact card-bottom-action" onClick={onOpenForm} data-testid="open-form-videos">
         <Video size={14} aria-hidden="true" /> Open form videos
       </button>
     </section>
@@ -296,6 +302,15 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
       />
 
       <p className="disclaimer" data-testid="safety-text">Choose weights you can control with good form.</p>
+      <Modal isOpen={showTargets} title="Target muscles" description={`${region.name} (${region.anatomicalName})`} onClose={() => setShowTargets(false)} placement="sheet">
+        <div className="target-view" data-testid="target-muscles-view">
+          <MuscleAnatomyDiagram muscleGroupId={group.id} regionId={region.id} size="lg" />
+          <p className="target-visual__legend">
+            <span className="target-visual__swatch target-visual__swatch--active" aria-hidden="true" /> {region.name}
+            <span className="target-visual__swatch target-visual__swatch--group" aria-hidden="true" /> Rest of {group.name.toLowerCase()}
+          </p>
+        </div>
+      </Modal>
       <Toast toast={toast} />
     </div>
   );

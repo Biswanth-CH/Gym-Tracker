@@ -5,6 +5,7 @@ import { useExerciseSelections } from '../../hooks/useCloud';
 import type { AttendanceMap, DateKey } from '../../types/gym';
 import { formatPercentage, type TrackerContext } from '../../utils/consistencyUtils';
 import { summarizeRecentPeriods, type SummaryPeriod } from '../../utils/progressSummary';
+import { DragSegmented } from '../ui/DragSegmented';
 
 interface ProgressSummaryProps {
   profileId: string;
@@ -65,20 +66,16 @@ export function ProgressSummary({ profileId, todayKey, attendance, context, toda
         <h2 id={headingId} className="detail-card__title">
           <TrendingUp size={16} aria-hidden="true" /> {period === 'week' ? 'This week' : 'This month'}
         </h2>
-        <div className="segmented segmented--compact" role="group" aria-label="Summary period">
-          {(['week', 'month'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              className={`segmented__option${period === value ? ' is-active' : ''}`}
-              aria-pressed={period === value}
-              onClick={() => setPeriod(value)}
-              data-testid={`summary-${value}`}
-            >
-              {value === 'week' ? 'Week' : 'Month'}
-            </button>
-          ))}
-        </div>
+        <DragSegmented
+          className="segmented--compact"
+          label="Summary period"
+          options={[
+            { id: 'week', label: 'Week', testId: 'summary-week' },
+            { id: 'month', label: 'Month', testId: 'summary-month' },
+          ]}
+          value={period}
+          onChange={setPeriod}
+        />
       </div>
 
       <p className="progress-summary__headline">

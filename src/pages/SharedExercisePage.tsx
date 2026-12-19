@@ -1,5 +1,7 @@
-import { AlertTriangle, ListChecks, Target, Timer, Wrench } from 'lucide-react';
+import { useState } from 'react';
+import { AlertTriangle, Eye, ListChecks, Target, Timer, Wrench } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
+import { Modal } from '../components/Modal';
 import { useRestTimer } from '../components/restTimer/RestTimerProvider';
 import { CardStack } from '../components/ui/CardStack';
 import { DIFFICULTY_LABEL, formatRecommendation } from '../components/workout/ExerciseCard';
@@ -23,6 +25,7 @@ export function SharedExercisePage({ exercise, onBack }: SharedExercisePageProps
   const target = exercise.targets[0];
   const group = MUSCLE_GROUPS_BY_ID[target.muscleGroupId];
   const region = getMuscleRegion(target.regionId);
+  const [showTargets, setShowTargets] = useState(false);
 
   return (
     <div className="page page--wide page--exercise" data-testid="shared-exercise">
@@ -55,7 +58,18 @@ export function SharedExercisePage({ exercise, onBack }: SharedExercisePageProps
             Targets <strong>{region.name}</strong> ({region.anatomicalName})
           </p>
           <MuscleAnatomyDiagram muscleGroupId={group.id} regionId={region.id} size="sm" />
+          <button type="button" className="button button--ghost button--compact target-visual__view" onClick={() => setShowTargets(true)} data-testid="view-target-muscles">
+            <Eye size={14} aria-hidden="true" /> View
+          </button>
         </section>
+      )}
+
+      {region && (
+        <Modal isOpen={showTargets} title="Target muscles" description={`${region.name} (${region.anatomicalName})`} onClose={() => setShowTargets(false)} placement="sheet">
+          <div className="target-view" data-testid="target-muscles-view">
+            <MuscleAnatomyDiagram muscleGroupId={group.id} regionId={region.id} size="lg" />
+          </div>
+        </Modal>
       )}
 
       <CardStack

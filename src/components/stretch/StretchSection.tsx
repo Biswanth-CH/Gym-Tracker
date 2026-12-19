@@ -3,6 +3,7 @@ import { Flame, ImageOff, Snowflake, Timer } from 'lucide-react';
 import { getExerciseImages } from '../../constants/exerciseMedia';
 import type { Stretch } from '../../types/gym';
 import { ImageCredit } from '../workout/ExerciseMediaViewer';
+import { DragSegmented } from '../ui/DragSegmented';
 
 const STYLE_LABEL = { DYNAMIC: 'Dynamic', STATIC: 'Static hold', CARDIO: 'Light cardio' } as const;
 
@@ -36,13 +37,13 @@ export function StretchCard({ stretch }: { stretch: Stretch }) {
           </span>
         )}
         {images.length > 1 && (
-          <div className="segmented stretch-card__poses" role="group" aria-label={`${stretch.name} images`}>
-            {images.map((image, i) => (
-              <button key={image.key} type="button" className={`segmented__option${i === index ? ' is-active' : ''}`} aria-pressed={i === index} onClick={() => setIndex(i)}>
-                {image.label}
-              </button>
-            ))}
-          </div>
+          <DragSegmented
+            className="stretch-card__poses"
+            label={`${stretch.name} images`}
+            options={images.map((image, i) => ({ id: String(i), label: image.label }))}
+            value={String(index)}
+            onChange={(id) => setIndex(Number(id))}
+          />
         )}
       </div>
       <div className="stretch-card__body">

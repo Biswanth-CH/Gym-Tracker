@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ImageOff, Pause, Play } from 'lucide-react';
-import { REPDB_ATTRIBUTION, getExerciseImages } from '../../constants/exerciseMedia';
+import { getExerciseImages } from '../../constants/exerciseMedia';
 import type { LibraryExercise } from '../../types/gym';
+import { DragSegmented } from '../ui/DragSegmented';
 
 const POSE_INTERVAL_MS = 1100;
 
@@ -78,22 +79,15 @@ export function ExerciseMediaViewer({ exercise, belowFrame }: { exercise: Librar
 
           {images.length > 1 && (
             <div className="media-viewer__controls">
-              <div className="segmented" role="group" aria-label="Exercise position">
-                {images.map((image, index) => (
-                  <button
-                    key={image.key}
-                    type="button"
-                    className={`segmented__option${index === poseIndex ? ' is-active' : ''}`}
-                    aria-pressed={index === poseIndex}
-                    onClick={() => {
-                      setIsPlaying(false);
-                      setPoseIndex(index);
-                    }}
-                  >
-                    {image.label}
-                  </button>
-                ))}
-              </div>
+              <DragSegmented
+                label="Exercise position"
+                options={images.map((image, index) => ({ id: String(index), label: image.label }))}
+                value={String(poseIndex)}
+                onChange={(id) => {
+                  setIsPlaying(false);
+                  setPoseIndex(Number(id));
+                }}
+              />
               <button
                 type="button"
                 className="icon-button media-viewer__play"
@@ -115,17 +109,10 @@ export function ExerciseMediaViewer({ exercise, belowFrame }: { exercise: Librar
 }
 
 /**
- * Attribution for the image currently shown. RepDB requires a visible link, so it is
- * always shown for RepDB images. GymTrack's own illustrations need no caption.
+ * Attribution for the image currently shown. Hidden in the app at the owner's request;
+ * REPDB_ATTRIBUTION in constants/exerciseMedia.ts still holds the source link.
  */
 export function ImageCredit({ source }: { source: 'repdb' | 'custom' }) {
-  if (source !== 'repdb') return null;
-  return (
-    <p className="media-viewer__credit" data-testid="image-credit">
-      Illustration:{' '}
-      <a href={REPDB_ATTRIBUTION.url} target="_blank" rel="noopener noreferrer nofollow">
-        RepDB (repdb.co)
-      </a>
-    </p>
-  );
+  void source;
+  return null;
 }

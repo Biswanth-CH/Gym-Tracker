@@ -2,8 +2,8 @@ import { Lock } from 'lucide-react';
 import type { CardBackgroundSettings, Profile } from '../types/gym';
 import { formatStreak } from '../utils/streakDisplay';
 import { profileTileThemeStyle } from '../services/documentTheme';
+import { DEFAULT_CARD_BACKGROUND_SETTINGS } from '../utils/cardBackground';
 import { CardBackgroundLayers } from './cardBackground/CardBackgroundLayers';
-import { ProfileAvatar } from './ProfileAvatar';
 import { AnimatedNumber } from './ui/AnimatedNumber';
 
 interface ProfileCardProps {
@@ -20,23 +20,34 @@ interface ProfileCardProps {
 }
 
 /**
- * Grid tile: picture (unless hidden for the card), and at the bottom-left the name followed by
+ * Grid tile: a full-bleed background (card image, else the profile picture, else a big initial), and at the bottom-left the name followed by
  * the streak, with a lock icon when PIN-protected. Editing lives in Profile Settings (Phase 10). `data-theme` gives each tile a subtle accent in its own
  * profile colour without theming the whole Profiles page. An optional background image
  * sits behind everything (image → dim overlay → content).
  */
 export function ProfileCard({ profile, streakDays, isLocked, onOpen, background = null, isPreview = false }: ProfileCardProps) {
-  const hasBackground = Boolean(background?.imageUrl);
+  // The card shows a background, never the round avatar: its own background image first, the
+  // profile picture as the default background, and with neither, the name as the picture.
+  const shown = background?.imageUrl
+    ? background
+    : profile.photoUrl
+      ? { imageUrl: profile.photoUrl, settings: DEFAULT_CARD_BACKGROUND_SETTINGS }
+      : null;
+  const hasBackground = Boolean(shown?.imageUrl);
   return (
     <article
-      className={`profile-tile${hasBackground ? ' has-card-background' : ''}${profile.showPhotoOnCard ? '' : ' profile-tile--no-photo'}`}
+      className={`profile-tile profile-tile--no-photo${hasBackground ? ' has-card-background' : ' profile-tile--name-art'}`}
       data-theme={profile.customThemeColor ? 'custom' : profile.themeKey}
       style={profileTileThemeStyle(profile.customThemeColor)}
       data-testid={isPreview ? 'profile-card-preview' : 'profile-card'}
     >
-      {background?.imageUrl && <CardBackgroundLayers imageUrl={background.imageUrl} settings={background.settings} />}
-
-      {profile.showPhotoOnCard && <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={72} className="profile-tile__avatar" />}
+      {shown?.imageUrl ? (
+        <CardBackgroundLayers imageUrl={shown.imageUrl} settings={shown.settings} />
+      ) : (
+        <span className="profile-tile__name-art" aria-hidden="true">
+          {profile.name.trim().slice(0, 1).toUpperCase() || '?'}
+        </span>
+      )}
       <h3 className="profile-tile__name">
         {isPreview ? (
           <span className="profile-tile__open">

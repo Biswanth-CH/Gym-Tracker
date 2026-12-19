@@ -424,3 +424,24 @@ Phase 10 adds `utils/phase10.test.ts` (nav tabs and swipe targets, odometer part
 - Leaderboard is quicker again (podium 0.68 s, cards 70 ms apart).
 - Gym-day confetti lasts about 2–3 s (was 1.3–2 s). "Today I'm Doing This Variation" also bursts confetti when you add it.
 - `package.json` has `build:pages` (builds into `docs/` for GitHub Pages).
+
+## Batch: drag switches, hierarchical Back, profile/day cards (2026-12-19)
+- `components/ui/DragSegmented.tsx`: segmented switch with a draggable glass pill (same drag logic as BottomNav). Used for Leaderboard metrics and Timer modes. Pills use `--bounce` easing; after a released drag they glide home with `.is-settling` (1100ms `--glide`, ~4% overshoot). The class is added to the DOM before the inline transform is cleared; otherwise the drag-time transition (none on transform) made the pill jump..
+- Timer tab: description removed; Start/Pause buttons centred.
+- Variation carousel: PR Edit and Open form videos buttons are `.card-bottom-action`, bottom centre.
+- `ImageCredit` now renders nothing (RepDB caption hidden by request).
+- Back follows the hierarchy: `utils/routeParent.ts` (`parentRoute`, `isParentOf`). `useHashRoute` keeps two history entries [parent, current] with pushState/replaceState, so the phone's Back and the swipe always land on the parent. Tabs (Plan, Track, Exercises, Profile, hub tabs) go to Profiles.
+- Swipe back slides + fades + scales; the parent dissolves in via `html[data-enter='dissolve']` (also on the phone's Back) and card drop animations are skipped.
+- Stretch sections: spacing under title and intro.
+- Profile cards: no avatar. Background = card background, else profile photo, else a big initial on the theme colour. "Hide picture on card" option removed.
+- Plan day cards without a photo: single tinted theme colour, centred day + workout, Today brighter.
+- BMI chip (Profile) and the BMI readout in Edit profile are coloured by band via `data-bmi`: underweight blue, normal green, overweight amber, obese red.
+- Height can be typed in cm or ft + in (toggle in Edit profile, Body step); saved in cm. The profile chip shows both ("175 cm · 5′ 9″"). Helpers in `utils/profileDetails.ts`, tests in `utils/heightUnits.test.ts`.
+- Rest timer presets are 1, 1.5, 2, 2.5 and 3 min. When idle, one seconds ruler (step 5 s, up to 15 min; labels 0s, 30s, 1:00…) sets the length, read out as "1 min 20 sec" (`durationWords`). `components/ui/TickRuler.tsx` is pointer-driven (drag, momentum, snap) and only draws the ~27 ticks near the pointer; a native scroll ruler with 181 ticks failed to paint in Chrome. ±15 s stays while running or paused.
+- Haptics: Android uses the Vibration API; iPhone (iOS 18+) uses a hidden native switch toggle (`iosTick` in utils/haptics.ts). iOS only allows it right after a touch, so ticks during a drag may be skipped there.
+- Profile page facts: height + weight on the first line, age + BMI on the second (`.profile-head__facts-row`).
+- Carousel card buttons are all full width (16px card padding), same height, bottom centre.
+- Every segmented switch now uses DragSegmented (drag pill + bouncy glide): Track attendance range, This week period, Body weight range and unit, Weight data unit, Edit profile steps and height unit, set tracker and PR units, exercise and stretch pose switches.
+- Leaderboard: the "Gym days this month / Average consistency" totals strip is removed from every section (by request).
+- Variation carousel, Target muscles card: a View button (bottom centre) opens a sheet with the large anatomy diagram and legend.
+- Shared Exercises (hub) exercise page: the Target muscles card also has a full-width View button opening the same sheet.

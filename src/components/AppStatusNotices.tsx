@@ -123,7 +123,7 @@ export function DeviceSettingsCard() {
         <span className="device-settings__text">
           <span className="device-settings__label">Haptic feedback</span>
           <span className="photo-picker__hint">
-            {hapticsSupported() ? 'Short vibrations for taps, attendance, completed sets and the rest timer.' : 'This browser has no vibration support (e.g. iPhone Safari, desktop).'}
+            {hapticsSupported() ? 'Light taps for buttons, sliders, attendance, completed sets and the rest timer. On iPhone this needs iOS 18 or later.' : 'This browser has no haptics (desktop browsers).'}
           </span>
         </span>
         <input type="checkbox" checked={hapticsOn} onChange={(event) => setHapticsOn(event.target.checked)} disabled={!hapticsSupported()} data-testid="haptics-toggle" />

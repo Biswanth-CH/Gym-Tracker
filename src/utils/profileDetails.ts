@@ -27,7 +27,7 @@ export function parseAgeInput(raw: string): ParsedDetail {
 export function parseHeightInput(raw: string): ParsedDetail {
   const text = raw.trim().replace(',', '.');
   if (text === '') return { ok: true, value: null };
-  if (!/^\d+(\.\d)?$/.test(text)) return { ok: false, error: 'Height must be a number in centimetres (one decimal at most).' };
+  if (!/^\d+(\.\d)?$/.test(text)) return { ok: false, error: 'Enter height in cm (one decimal at most), or in ft and in.' };
   const height = Number(text);
   if (height < MIN_HEIGHT_CM || height > MAX_HEIGHT_CM) {
     return { ok: false, error: `Height must be between ${MIN_HEIGHT_CM} and ${MAX_HEIGHT_CM} cm.` };
@@ -74,4 +74,33 @@ export function calculateBmi(heightCm: number | null, weightKg: number | null): 
 
 export function formatBmi(bmi: BmiResult): string {
   return `${bmi.value.toFixed(1)} (${bmi.category})`;
+}
+
+/* ---------- Height in feet and inches (stored in cm) ---------- */
+
+const CM_PER_INCH = 2.54;
+
+/** 175 cm → { feet: 5, inches: 9 } (rounded to the nearest inch). */
+export function cmToFeetInches(heightCm: number): { feet: number; inches: number } {
+  const totalInches = Math.round(heightCm / CM_PER_INCH);
+  return { feet: Math.floor(totalInches / 12), inches: totalInches % 12 };
+}
+
+/** Feet + inches → centimetres with one decimal. Null when nothing usable was typed. */
+export function feetInchesToCm(feetText: string, inchesText: string): number | null {
+  const feet = feetText.trim() === '' ? 0 : Number(feetText.replace(',', '.'));
+  const inches = inchesText.trim() === '' ? 0 : Number(inchesText.replace(',', '.'));
+  if (!Number.isFinite(feet) || !Number.isFinite(inches) || feet < 0 || inches < 0) return null;
+  if (feet === 0 && inches === 0) return null;
+  return Math.round((feet * 12 + inches) * CM_PER_INCH * 10) / 10;
+}
+
+export function formatFeetInches(heightCm: number): string {
+  const { feet, inches } = cmToFeetInches(heightCm);
+  return `${feet}′ ${inches}″`;
+}
+
+/** Both units, for the profile: "175 cm · 5′ 9″". */
+export function formatHeightBoth(heightCm: number): string {
+  return `${formatHeightCm(heightCm)} · ${formatFeetInches(heightCm)}`;
 }

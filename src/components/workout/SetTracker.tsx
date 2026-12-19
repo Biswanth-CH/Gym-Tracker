@@ -9,6 +9,7 @@ import { beatsRecord, type PrCandidate } from '../../utils/prUtils';
 import { convertWeight, formatNumber, formatSet, MAX_SETS_PER_SESSION, parseNumberInput, unitLabel, weightFieldLabel } from '../../utils/workoutUtils';
 import { haptic } from '../../utils/haptics';
 import type { ToastTone } from '../../hooks/useToast';
+import { DragSegmented } from '../ui/DragSegmented';
 
 /**
  * Set Tracker
@@ -232,19 +233,15 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
       {hasWeight && (
         <div className="set-tracker__unit">
           <span className="field__label">Unit</span>
-          <div className="segmented" role="group" aria-label="Weight unit">
-            {(['KG', 'LB'] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                className={`segmented__option${unit === option ? ' is-active' : ''}`}
-                aria-pressed={unit === option}
-                onClick={() => changeUnit(option)}
-              >
-                {unitLabel(option)}
-              </button>
-            ))}
-          </div>
+          <DragSegmented
+            label="Weight unit"
+            options={[
+              { id: 'KG', label: unitLabel('KG') },
+              { id: 'LB', label: unitLabel('LB') },
+            ]}
+            value={unit}
+            onChange={changeUnit}
+          />
         </div>
       )}
 

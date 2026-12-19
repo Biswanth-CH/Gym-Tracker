@@ -26,6 +26,7 @@ import {
 } from '../utils/consistencyUtils';
 import { formatLongDate, parseDateKey } from '../utils/dateUtils';
 import { weekDateKeys } from '../utils/progressSummary';
+import { DragSegmented } from '../components/ui/DragSegmented';
 
 interface ConsistencyTrackerPageProps {
   profile: Profile;
@@ -124,20 +125,13 @@ export function ConsistencyTrackerPage({ profile, onOpenWeightData, onOpenMonthl
           <h2 id="calendar-heading" className="heatmap-card__title">
             Attendance
           </h2>
-          <div className="segmented segmented--compact" role="group" aria-label="Attendance range">
-            {ATTENDANCE_RANGES.map((range) => (
-              <button
-                key={range.id}
-                type="button"
-                className={`segmented__option${attendanceRange === range.id ? ' is-active' : ''}`}
-                aria-pressed={attendanceRange === range.id}
-                onClick={() => setAttendanceRange(range.id)}
-                data-testid={`attendance-range-${range.id}`}
-              >
-                {range.label}
-              </button>
-            ))}
-          </div>
+          <DragSegmented
+            className="segmented--compact"
+            label="Attendance range"
+            options={ATTENDANCE_RANGES.map((range) => ({ id: range.id, label: range.label, testId: `attendance-range-${range.id}` }))}
+            value={attendanceRange}
+            onChange={setAttendanceRange}
+          />
           <AttendanceColourInfo />
         </div>
         {attendanceRange === 'week' ? (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildVersion, precacheList, serviceWorkerSource } from '../../pwa/serviceWorker';
-import { presetLabel } from '../components/restTimer/RestTimerPanel';
+import { durationWords, presetLabel } from '../components/restTimer/RestTimerPanel';
 import { EXERCISES_BY_ID, EXERCISE_LIBRARY } from '../constants/exerciseLibrary';
 import { isWriteRequest } from '../lib/pendingWrites';
 import { toProfile, type ProfileRow } from '../services/cloud/rows';
@@ -83,8 +83,11 @@ describe('rest timer', () => {
     expect(adjustTimer(startTimer(idleTimer(60_000), t0), 15_000, t0).endsAt).toBe(t0 + 75_000);
     expect(adjustTimer(idleTimer(60_000), -15_000, t0).durationMs).toBe(45_000);
   });
+  it('rest length in words', () => {
+    expect([45, 60, 80, 125].map(durationWords)).toEqual(['45 sec', '1 min', '1 min 20 sec', '2 min 5 sec']);
+  });
   it('preset labels', () => {
-    expect([30, 60, 90, 120, 180].map(presetLabel)).toEqual(['30s', '1 min', '1:30 min', '2 min', '3 min']);
+    expect([30, 60, 90, 120, 150, 180].map(presetLabel)).toEqual(['30s', '1 min', '1.5 min', '2 min', '2.5 min', '3 min']);
   });
 
   it('formats and restores defensively', () => {

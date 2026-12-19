@@ -13,6 +13,7 @@ import type { DateKey, Profile } from '../types/gym';
 import { formatLongDate, formatMonthYear, parseDateKey } from '../utils/dateUtils';
 import { buildMonthWeeks, formatWeightCell, shiftMonth } from '../utils/weightCalendar';
 import { unitLabel } from '../utils/workoutUtils';
+import { DragSegmented } from '../components/ui/DragSegmented';
 
 interface WeightDataPageProps {
   profile: Profile;
@@ -83,20 +84,15 @@ export function WeightDataPage({ profile, backLabel, onBack }: WeightDataPagePro
               <ChevronRight size={20} aria-hidden="true" />
             </button>
           </div>
-          <div className="segmented" role="group" aria-label="Weight unit">
-            {(['KG', 'LB'] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                className={`segmented__option${unit === option ? ' is-active' : ''}`}
-                aria-pressed={unit === option}
-                onClick={() => setUnit(option)}
-                data-testid={`weight-unit-${option.toLowerCase()}`}
-              >
-                {unitLabel(option)}
-              </button>
-            ))}
-          </div>
+          <DragSegmented
+            label="Weight unit"
+            options={[
+              { id: 'KG', label: unitLabel('KG'), testId: 'weight-unit-kg' },
+              { id: 'LB', label: unitLabel('LB'), testId: 'weight-unit-lb' },
+            ]}
+            value={unit}
+            onChange={setUnit}
+          />
         </div>
 
         {phase === 'loading' ? (

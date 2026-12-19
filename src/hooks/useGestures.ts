@@ -79,8 +79,10 @@ export function useGestures(): void {
       const page = edge.page;
       if (page) {
         const x = Math.max(0, dx);
-        page.style.transform = `translate3d(${x}px, 0, 0)`;
-        page.style.opacity = String(1 - Math.min(0.35, x / window.innerWidth));
+        const progress = Math.min(1, x / window.innerWidth);
+        // Slide and dissolve together: the page fades and settles back a touch as it is pulled.
+        page.style.transform = `translate3d(${x}px, 0, 0) scale(${1 - progress * 0.05})`;
+        page.style.opacity = String(1 - progress * 0.85);
       }
     };
 
@@ -102,19 +104,40 @@ export function useGestures(): void {
       const page = state.page;
       const goBack = dx > BACK_DISTANCE || velocity > BACK_VELOCITY;
       delete root.dataset.swipeBack;
-      if (page) {
-        page.style.transition = 'transform 320ms cubic-bezier(0.25, 1, 0.4, 1), opacity 320ms ease';
-        page.style.transform = goBack ? `translate3d(${window.innerWidth}px, 0, 0)` : '';
-        page.style.opacity = goBack ? '0' : '';
-        window.setTimeout(() => {
-          page.style.transition = '';
+      if (!goBack) {
+        if (page) {
+          page.style.transition = 'transform 340ms cubic-bezier(0.25, 1, 0.4, 1), opacity 300ms ease';
           page.style.transform = '';
           page.style.opacity = '';
-        }, goBack ? 200 : 340);
+          window.setTimeout(() => {
+            page.style.transition = '';
+          }, 360);
+        }
+        return;
       }
-      if (goBack) {
-        haptic('tap');
-        window.setTimeout(() => backButton()?.click(), 160);
+      haptic('tap');
+      const leave = () => {
+        // The next page dissolves in (no slide), so the hand-off has no jump or replay.
+        root.dataset.enter = 'dissolve';
+        backButton()?.click();
+        window.requestAnimationFrame(() => {
+          if (page && page.isConnected) {
+            page.style.transition = '';
+            page.style.transform = '';
+            page.style.opacity = '';
+          }
+        });
+        window.setTimeout(() => {
+          if (root.dataset.enter === 'dissolve') delete root.dataset.enter;
+        }, 420);
+      };
+      if (page) {
+        page.style.transition = 'transform 220ms cubic-bezier(0.25, 1, 0.4, 1), opacity 200ms ease';
+        page.style.transform = `translate3d(${Math.min(window.innerWidth, Math.max(dx, 0) + window.innerWidth * 0.35)}px, 0, 0) scale(0.95)`;
+        page.style.opacity = '0';
+        window.setTimeout(leave, 200);
+      } else {
+        leave();
       }
     };
 

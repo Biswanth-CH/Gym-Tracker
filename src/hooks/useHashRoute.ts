@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isDayId } from '../constants/workoutSchedule';
 import type { ExerciseCategory, Route } from '../types/gym';
+import { isParentOf, parentRoute } from '../utils/routeParent';
 
 /**
  * Minimal hash-based router. Hash URLs (#/profile/123) need no server
@@ -150,35 +151,93 @@ export interface NavigateOptions {
   replace?: boolean;
 }
 
-let preserveScrollOnNextChange = false;
+/*
+ * History follows the page hierarchy, not the order pages were visited. The app keeps two
+ * entries: the parent page underneath, the current page on top. The phone's Back (or a swipe
+ * back) therefore always lands on the parent page, and the stack is rebuilt for it.
+ */
+type Seat = { gt: 0 | 1 };
 
+const urlFor = (hash: string) => `${window.location.pathname}${window.location.search}${hash}`;
+const seatIndex = (): number | null => {
+  const state = window.history.state as Seat | null;
+  return state && typeof state.gt === 'number' ? state.gt : null;
+};
+
+/** From the bottom entry: parent underneath, `current` on top (or just `current` at the top level). */
+function seat(current: Route, parent: Route | null = parentRoute(current)): void {
+  if (parent) {
+    window.history.replaceState({ gt: 0 } satisfies Seat, '', urlFor(routeToHash(parent)));
+    window.history.pushState({ gt: 1 } satisfies Seat, '', urlFor(routeToHash(current)));
+  } else {
+    window.history.replaceState({ gt: 0 } satisfies Seat, '', urlFor(routeToHash(current)));
+  }
+}
 
 export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions) => void] {
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
+  const current = useRef(route);
+  /** A navigation waiting for history.back() to reach the bottom entry. */
+  const pending = useRef<{ route: Route; parent: Route | null } | null>(null);
+
+  const show = useCallback((next: Route, keepScroll: boolean) => {
+    current.current = next;
+    setRoute(next);
+    if (!keepScroll) window.scrollTo({ top: 0 });
+  }, []);
 
   useEffect(() => {
-    const onHashChange = () => {
-      const apply = () => {
-        setRoute(parseHash(window.location.hash));
-        if (!preserveScrollOnNextChange) window.scrollTo({ top: 0 });
-        preserveScrollOnNextChange = false;
-      };
-      // One simple page transition everywhere (the card-to-page morph doubled up with it).
-      apply();
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+    // First load (or a reload on the bottom entry): put the parent underneath.
+    if (seatIndex() !== 1) seat(current.current);
 
-  const navigate = useCallback((next: Route, options: NavigateOptions = {}) => {
-    const hash = routeToHash(next);
-    if (options.replace) {
-      preserveScrollOnNextChange = true;
-      window.location.replace(`${window.location.pathname}${window.location.search}${hash}`);
-    } else {
-      window.location.hash = hash;
-    }
-  }, []);
+    const onPopState = () => {
+      const waiting = pending.current;
+      if (waiting) {
+        pending.current = null;
+        seat(waiting.route, waiting.parent);
+        return;
+      }
+      const landed = parseHash(window.location.hash);
+      const index = seatIndex();
+      // Back reached the parent entry (or a link / typed URL made a fresh one): rebuild under it.
+      if (index !== 1) seat(landed);
+      if (routeToHash(landed) !== routeToHash(current.current)) {
+        // The phone's own Back: dissolve the parent in instead of replaying its entrance.
+        const root = document.documentElement;
+        root.dataset.enter = 'dissolve';
+        window.setTimeout(() => {
+          if (root.dataset.enter === 'dissolve') delete root.dataset.enter;
+        }, 420);
+        show(landed, false);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [show]);
+
+  const navigate = useCallback(
+    (next: Route, options: NavigateOptions = {}) => {
+      const from = current.current;
+      const hash = routeToHash(next);
+      if (hash === routeToHash(from) && !options.replace) return;
+      // Keep the exact page underneath when it is the parent (e.g. Alternatives tab of a region).
+      const parent = isParentOf(from, next) ? from : parentRoute(next);
+      const sameParent = (() => {
+        const a = parentRoute(from);
+        return a && parent ? routeToHash(a) === routeToHash(parent) : a === parent;
+      })();
+      if (options.replace && sameParent) {
+        window.history.replaceState(window.history.state, '', urlFor(hash));
+      } else if (seatIndex() === 1) {
+        pending.current = { route: next, parent };
+        window.history.back();
+      } else {
+        seat(next, parent);
+      }
+      show(next, Boolean(options.replace));
+    },
+    [show],
+  );
 
   return [route, navigate];
 }

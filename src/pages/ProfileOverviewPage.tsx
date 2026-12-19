@@ -10,7 +10,7 @@ import { useToast } from '../hooks/useToast';
 import { errorMessage } from '../services/cloud/cloudErrors';
 import type { Profile } from '../types/gym';
 import { calculateCurrentStreak, calculateMonthStats, formatPercentage, getTrackedMonths } from '../utils/consistencyUtils';
-import { calculateBmi, formatBmi, formatHeightCm } from '../utils/profileDetails';
+import { calculateBmi, formatBmi, formatHeightBoth } from '../utils/profileDetails';
 import { formatNumber } from '../utils/workoutUtils';
 import { DeviceSettingsCard } from '../components/AppStatusNotices';
 
@@ -62,12 +62,19 @@ export function ProfileOverviewPage({
     }
   };
 
-  const facts = [
-    profile.ageYears !== null ? { key: 'age', label: `${profile.ageYears} yrs`, testId: 'overview-details' } : null,
-    profile.heightCm !== null ? { key: 'height', label: formatHeightCm(profile.heightCm), testId: 'overview-height' } : null,
-    latestWeight ? { key: 'weight', label: latestWeightLabel, testId: 'overview-weight' } : null,
-    bmi ? { key: 'bmi', label: `BMI ${formatBmi(bmi)}`, testId: 'overview-bmi' } : null,
-  ].filter((fact): fact is { key: string; label: string; testId: string } => fact !== null);
+  type Fact = { key: string; label: string; testId: string; tone?: string };
+  const keep = (list: Array<Fact | null>) => list.filter((fact): fact is Fact => fact !== null);
+  // Two lines: height and weight, then age and BMI.
+  const factRows = [
+    keep([
+      profile.heightCm !== null ? { key: 'height', label: formatHeightBoth(profile.heightCm), testId: 'overview-height' } : null,
+      latestWeight ? { key: 'weight', label: latestWeightLabel, testId: 'overview-weight' } : null,
+    ]),
+    keep([
+      profile.ageYears !== null ? { key: 'age', label: `${profile.ageYears} yrs`, testId: 'overview-details' } : null,
+      bmi ? { key: 'bmi', label: `BMI ${formatBmi(bmi)}`, testId: 'overview-bmi', tone: bmi.category.toLowerCase() } : null,
+    ]),
+  ].filter((row) => row.length > 0);
 
   return (
     <div className="page profile-overview" data-testid="profile-overview">
@@ -81,10 +88,14 @@ export function ProfileOverviewPage({
             {profile.name}
           </h1>
           <div className="profile-head__facts">
-            {facts.map((fact) => (
-              <span key={fact.key} className="fact-chip" data-testid={fact.testId}>
-                {fact.label}
-              </span>
+            {factRows.map((row) => (
+              <div key={row[0].key} className="profile-head__facts-row">
+                {row.map((fact) => (
+                  <span key={fact.key} className={`fact-chip${fact.tone ? ' fact-chip--bmi' : ''}`} data-bmi={fact.tone} data-testid={fact.testId}>
+                    {fact.label}
+                  </span>
+                ))}
+              </div>
             ))}
             {(profile.ageYears === null || profile.heightCm === null) && (
               <button type="button" className="fact-chip fact-chip--add" onClick={() => onOpenEdit()}>

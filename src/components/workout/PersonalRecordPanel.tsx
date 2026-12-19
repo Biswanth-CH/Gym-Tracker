@@ -7,6 +7,7 @@ import { formatShortDate, toDateKey } from '../../utils/dateUtils';
 import { convertWeight, formatNumber, parseNumberInput, unitLabel, weightFieldLabel } from '../../utils/workoutUtils';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Modal } from '../Modal';
+import { DragSegmented } from '../ui/DragSegmented';
 
 interface PersonalRecordPanelProps {
   exercise: LibraryExercise;
@@ -60,11 +61,6 @@ export function PersonalRecordPanel({ exercise, record, onSave, onDelete, onToas
         <h2 id="pr-heading" className="detail-card__title pr-card__title">
           <Trophy size={16} aria-hidden="true" /> Personal Record
         </h2>
-        {record && (
-          <button type="button" className="button button--ghost button--compact" onClick={() => setEditing(true)} data-testid="pr-edit">
-            <Pencil size={14} aria-hidden="true" /> Edit
-          </button>
-        )}
       </div>
 
       {record ? (
@@ -111,6 +107,12 @@ export function PersonalRecordPanel({ exercise, record, onSave, onDelete, onToas
             <Plus size={18} aria-hidden="true" /> Add Your New PR
           </button>
         </div>
+      )}
+
+      {record && (
+        <button type="button" className="button button--ghost button--compact card-bottom-action" onClick={() => setEditing(true)} data-testid="pr-edit">
+          <Pencil size={14} aria-hidden="true" /> Edit
+        </button>
       )}
 
       {modal}
@@ -227,13 +229,15 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onDele
               </div>
               <div className="field">
                 <span className="field__label">Unit</span>
-                <div className="segmented" role="group" aria-label="PR weight unit">
-                  {(['KG', 'LB'] as const).map((option) => (
-                    <button key={option} type="button" className={`segmented__option${unit === option ? ' is-active' : ''}`} aria-pressed={unit === option} onClick={() => changeUnit(option)}>
-                      {unitLabel(option)}
-                    </button>
-                  ))}
-                </div>
+                <DragSegmented
+                  label="PR weight unit"
+                  options={[
+                    { id: 'KG', label: unitLabel('KG') },
+                    { id: 'LB', label: unitLabel('LB') },
+                  ]}
+                  value={unit}
+                  onChange={changeUnit}
+                />
               </div>
             </div>
           )}

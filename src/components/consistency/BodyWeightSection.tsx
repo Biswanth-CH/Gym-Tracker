@@ -18,6 +18,7 @@ import { convertWeight, formatNumber, parseNumberInput } from '../../utils/worko
 import { Modal } from '../Modal';
 import { BodyWeightChart } from './BodyWeightChart';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
+import { DragSegmented } from '../ui/DragSegmented';
 
 interface BodyWeightSectionProps {
   profile: Profile;
@@ -86,27 +87,18 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
       </h2>
       {/* Phase 10: range buttons and the log button share one row. */}
       <div className="weight-card__toolbar">
-        <div className="segmented segmented--compact weight-card__ranges" role="group" aria-label="Weight graph range">
-          {(
-            [
-              ['week', 'Week'],
-              ['month', 'Month'],
-              ['year', 'Year'],
-              ['custom', 'Custom'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={`segmented__option${mode === value ? ' is-active' : ''}`}
-              aria-pressed={mode === value}
-              onClick={() => setMode(value)}
-              data-testid={`weight-range-${value}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <DragSegmented
+          className="segmented--compact weight-card__ranges"
+          label="Weight graph range"
+          options={[
+            { id: 'week', label: 'Week', testId: 'weight-range-week' },
+            { id: 'month', label: 'Month', testId: 'weight-range-month' },
+            { id: 'year', label: 'Year', testId: 'weight-range-year' },
+            { id: 'custom', label: 'Custom', testId: 'weight-range-custom' },
+          ]}
+          value={mode}
+          onChange={setMode}
+        />
         <button type="button" className="button button--primary button--compact weight-card__log" onClick={() => setLogging(true)} aria-label="Log Today’s Weight" data-testid="weight-log-open">
           <Plus size={16} aria-hidden="true" />
           <span className="weight-card__log-full">Log Today’s Weight</span>
@@ -270,13 +262,15 @@ export function WeightLogModal({
           <span className="field__label">Weight</span>
           <input className="field__input" inputMode="decimal" value={text} onChange={(event) => setText(event.target.value)} data-testid="weight-input" />
         </label>
-        <div className="segmented" role="group" aria-label="Weight unit">
-          {(['KG', 'LB'] as const).map((option) => (
-            <button key={option} type="button" className={`segmented__option${unit === option ? ' is-active' : ''}`} aria-pressed={unit === option} onClick={() => changeUnit(option)}>
-              {option === 'KG' ? 'kg' : 'lb'}
-            </button>
-          ))}
-        </div>
+        <DragSegmented
+          label="Weight unit"
+          options={[
+            { id: 'KG', label: 'kg' },
+            { id: 'LB', label: 'lb' },
+          ]}
+          value={unit}
+          onChange={changeUnit}
+        />
         {existing.has(date) && <p className="photo-picker__hint">A weight is already saved for this date. Saving updates that entry only.</p>}
         {error && (
           <p className="field__error" role="alert">
