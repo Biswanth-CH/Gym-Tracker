@@ -3,6 +3,7 @@ import { haptic } from '../utils/haptics';
 import { currentMotionLevel } from '../utils/motion';
 import { HERO_SELECTOR } from '../utils/heroTransition';
 import { BACK_EVENT, PEEK_EVENT } from './useHashRoute';
+import { isStandalone } from '../lib/pwa';
 
 /** How close to the left edge a swipe-back has to start (px). */
 const EDGE = 28;
@@ -29,6 +30,19 @@ export function useGestures(): void {
 
     const backButton = () => document.querySelector<HTMLButtonElement>('.page-transition .top-bar .back-button');
     const canGoBack = () => Boolean(backButton()) || root.dataset.canBack !== undefined;
+    // In Safari's own window (not the installed app) iOS has its own edge swipe back; two at once fight.
+    const iosBrowser = /iP(hone|ad|od)/.test(navigator.userAgent) && !isStandalone();
+    /** Each swipe gets a number, so a late timer from an earlier swipe never touches a newer one. */
+    let swipeId = 0;
+    let watchdog = 0;
+
+    /** Put every page back to rest: no inline swipe styles anywhere, no page drawn beneath. */
+    const resetAll = () => {
+      window.clearTimeout(watchdog);
+      document.querySelectorAll<HTMLElement>('.page-transition').forEach((element) => clearStyles(element));
+      delete root.dataset.swipeBack;
+      window.dispatchEvent(new CustomEvent(PEEK_EVENT, { detail: 'end' }));
+    };
 
     const underPage = () => document.querySelector<HTMLElement>('.page-transition--under');
 
@@ -64,7 +78,9 @@ export function useGestures(): void {
       if (event.pointerType === 'mouse') return;
       if (document.querySelector('.modal-backdrop')) return;
       // Edge swipe back.
-      if (event.clientX <= EDGE && canGoBack()) {
+      if (event.clientX <= EDGE && !iosBrowser && canGoBack()) {
+        swipeId += 1;
+        window.clearTimeout(watchdog);
         edge = { id: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, active: false, page: document.querySelector('.page-transition:not(.page-transition--under)') };
         return;
       }
@@ -137,10 +153,9 @@ export function useGestures(): void {
           under.style.transform = 'translate3d(-18%, 0, 0) scale(0.97)';
           under.style.opacity = '0.35';
         }
+        const id = swipeId;
         window.setTimeout(() => {
-          clearStyles(page);
-          delete root.dataset.swipeBack;
-          window.dispatchEvent(new CustomEvent(PEEK_EVENT, { detail: 'end' }));
+          if (id === swipeId && !edge) resetAll();
         }, 360);
         return;
       }
@@ -148,7 +163,9 @@ export function useGestures(): void {
       // Finish the move: the pulled page leaves, the page beneath settles into place.
       for (const element of [page, under]) if (element) element.style.transition = `transform 220ms ${ease}, opacity 200ms ease`;
       paintSwipe(page, 1, Math.min(window.innerWidth, Math.max(dx, 0) + window.innerWidth * 0.35));
+      const id = swipeId;
       window.setTimeout(() => {
+        if (id !== swipeId) return;
         // The page beneath is already the page: it becomes current without loading again.
         window.dispatchEvent(new Event(BACK_EVENT));
         window.requestAnimationFrame(() => {
@@ -156,21 +173,30 @@ export function useGestures(): void {
           clearStyles(page && page.isConnected ? page : null);
           delete root.dataset.swipeBack;
         });
+        // Whatever happened in between (the system took the gesture, a page was slow), end at rest.
+        watchdog = window.setTimeout(() => {
+          if (id === swipeId && !edge) resetAll();
+        }, 500);
       }, 220);
     };
 
     const onPointerCancel = (event: PointerEvent) => {
       if (hold && hold.id === event.pointerId) clearHold();
       if (edge && edge.id === event.pointerId) {
-        const page = edge.page;
         edge = null;
-        delete root.dataset.swipeBack;
-        clearStyles(page);
-        clearStyles(underPage());
-        window.dispatchEvent(new CustomEvent(PEEK_EVENT, { detail: 'end' }));
+        resetAll();
       }
     };
 
+    // A page change while the finger is still down (the system's own Back took over) ends the swipe at rest.
+    const onPopState = () => {
+      if (!edge) return;
+      edge = null;
+      swipeId += 1;
+      resetAll();
+    };
+
+    window.addEventListener('popstate', onPopState);
     document.addEventListener('pointerdown', onPointerDown, { passive: true });
     document.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerup', onPointerUp, { passive: true });
@@ -180,6 +206,8 @@ export function useGestures(): void {
       document.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerup', onPointerUp);
       document.removeEventListener('pointercancel', onPointerCancel);
+      window.removeEventListener('popstate', onPopState);
+      window.clearTimeout(watchdog);
       clearHold();
     };
   }, []);

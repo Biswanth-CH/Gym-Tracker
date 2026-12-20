@@ -51,6 +51,15 @@ export function PageLayer({ under, still, direction, children }: PageLayerProps)
     };
   }, []);
 
+  // A page that is not (or no longer) beneath another never keeps swipe styles: it sits at rest.
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || under) return;
+    element.style.transition = '';
+    element.style.transform = '';
+    element.style.opacity = '';
+  }, [under]);
+
   return (
     <div
       ref={ref}

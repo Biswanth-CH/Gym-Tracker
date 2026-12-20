@@ -39,7 +39,7 @@ function setState(patch: Partial<PwaState>): void {
   listeners.forEach((listener) => listener());
 }
 
-function isStandalone(): boolean {
+export function isStandalone(): boolean {
   if (typeof window === 'undefined') return false;
   try {
     const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
