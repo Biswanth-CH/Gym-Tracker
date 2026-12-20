@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { haptic } from '../utils/haptics';
 import { currentMotionLevel } from '../utils/motion';
 import { HERO_SELECTOR } from '../utils/heroTransition';
+import { BACK_EVENT } from './useHashRoute';
 
 /** How close to the left edge a swipe-back has to start (px). */
 const EDGE = 28;
@@ -13,8 +14,9 @@ const HOLD_MS = 380;
 
 /**
  * Liquid Glass gestures, attached once at the app root:
- *  - Swipe from the left edge to go back (only on pages with a Back button): the page follows the
- *    finger, then either slides away (back) or springs home.
+ *  - Swipe from the left edge to go back (any page with a page beneath it): the page follows the
+ *    finger, then either slides away (back) or springs home. A Back button is pressed when the page
+ *    has one; a tab's first page goes to the tab's parent, exactly as tapping that tab would.
  *  - Press and hold a card: it lifts towards you with a tick of haptics, the rest of the page
  *    dims; lift the finger to open it, slide away to cancel.
  */
@@ -25,6 +27,7 @@ export function useGestures(): void {
     let hold: { id: number; x: number; y: number; card: HTMLElement; timer: number; lifted: boolean } | null = null;
 
     const backButton = () => document.querySelector<HTMLButtonElement>('.page-transition .top-bar .back-button');
+    const canGoBack = () => Boolean(backButton()) || root.dataset.canBack !== undefined;
 
     const clearHold = () => {
       if (!hold) return;
@@ -38,7 +41,7 @@ export function useGestures(): void {
       if (event.pointerType === 'mouse') return;
       if (document.querySelector('.modal-backdrop')) return;
       // Edge swipe back.
-      if (event.clientX <= EDGE && backButton()) {
+      if (event.clientX <= EDGE && canGoBack()) {
         edge = { id: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, active: false, page: document.querySelector('.page-transition') };
         return;
       }
@@ -119,7 +122,9 @@ export function useGestures(): void {
       const leave = () => {
         // The next page dissolves in (no slide), so the hand-off has no jump or replay.
         root.dataset.enter = 'dissolve';
-        backButton()?.click();
+        const button = backButton();
+        if (button) button.click();
+        else window.dispatchEvent(new Event(BACK_EVENT));
         window.requestAnimationFrame(() => {
           if (page && page.isConnected) {
             page.style.transition = '';

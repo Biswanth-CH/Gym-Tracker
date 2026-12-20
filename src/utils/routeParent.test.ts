@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isParentOf, parentRoute } from './routeParent';
+import { isParentOf, parentRoute, routeChain } from './routeParent';
 
 const p = 'p1';
 
@@ -11,10 +11,17 @@ describe('parentRoute (Back follows the page hierarchy)', () => {
     expect(parentRoute({ name: 'shared-exercise', exerciseId: 'x' })).toEqual({ name: 'shared-exercises' });
   });
 
-  it('sends profile tabs straight to Profiles', () => {
-    for (const name of ['dashboard', 'consistency', 'overview', 'library'] as const) {
-      expect(parentRoute({ name, profileId: p })).toEqual({ name: 'profiles' });
+  it('sends Plan to Profiles and the other profile tabs to Plan', () => {
+    expect(parentRoute({ name: 'dashboard', profileId: p })).toEqual({ name: 'profiles' });
+    for (const name of ['consistency', 'overview', 'library'] as const) {
+      expect(parentRoute({ name, profileId: p })).toEqual({ name: 'dashboard', profileId: p });
     }
+  });
+
+  it('builds the chain from Profiles down', () => {
+    expect(routeChain({ name: 'muscle', profileId: p, dayId: 'monday', muscleId: 'm' }).map((r) => r.name)).toEqual(['profiles', 'dashboard', 'day', 'muscle']);
+    expect(routeChain({ name: 'consistency', profileId: p }).map((r) => r.name)).toEqual(['profiles', 'dashboard', 'consistency']);
+    expect(routeChain({ name: 'shared-timer' }).map((r) => r.name)).toEqual(['profiles', 'shared-timer']);
   });
 
   it('walks up Day → Muscle → Region → Variation', () => {

@@ -6,6 +6,7 @@ import { LiquidBackdrop } from './components/ui/LiquidBackdrop';
 import { useLiquidInteractions } from './hooks/useLiquidInteractions';
 import { useGestures } from './hooks/useGestures';
 import { routeDirection, type RouteDirection } from './utils/routeMotion';
+import { parentRoute } from './utils/routeParent';
 import { BottomNav } from './components/BottomNav';
 import { Toast } from './components/Toast';
 import { useToast } from './hooks/useToast';
@@ -283,6 +284,14 @@ function Routes({ onImport }: { onImport?: () => void }) {
   const routeAnnouncement = useRouteAnnouncement(route);
   const direction = useRouteDirection(route);
   useGlobalTapHaptics();
+
+  // Pages with a page beneath them (every page but Profiles) take an edge swipe back.
+  const canBack = parentRoute(route) !== null;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (canBack) root.dataset.canBack = '';
+    else delete root.dataset.canBack;
+  }, [canBack]);
 
   // The shared Profiles section has its own dark ink look, whatever profile was open last.
   useEffect(() => {

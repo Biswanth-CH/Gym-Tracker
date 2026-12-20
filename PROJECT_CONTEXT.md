@@ -445,3 +445,9 @@ Phase 10 adds `utils/phase10.test.ts` (nav tabs and swipe targets, odometer part
 - Leaderboard: the "Gym days this month / Average consistency" totals strip is removed from every section (by request).
 - Variation carousel, Target muscles card: a View button (bottom centre) opens a sheet with the large anatomy diagram and legend.
 - Shared Exercises (hub) exercise page: the Target muscles card also has a full-width View button opening the same sheet.
+
+## Navigation history and swipe back (Dec 2026)
+- History is now a real stack that mirrors the page hierarchy (`useHashRoute`): each entry stores the chain of pages beneath it. Opening a child pushes one entry; a tab switch or Back steps back to the deepest page both places share and replaces from there. Entries below are never rewritten, so the browser's back preview no longer shows a stale screen (e.g. Muscle group behind Track).
+- Back targets (`routeParent.ts`): Plan, Leaderboard, Exercises (shared) and Timer go to Profiles; a profile's Track, Exercises and Profile tabs go to Plan; nested pages go up their own hierarchy.
+- The edge swipe works on a tab's first page too (no Back button there): it dispatches `gymtrack:back` and goes to the page beneath, exactly like tapping that tab, so the bottom pill moves the same way.
+- Pill timing is shared across the bottom nav and every drag switch: 500 ms move, 860 ms settle after a released drag (CSS vars `--pill-*`).

@@ -4,8 +4,9 @@ import type { Route } from '../types/gym';
  * Where Back goes from a route: up the page hierarchy, never "the last page you saw".
  *
  *  Profiles                         → nothing (the top)
- *  Leaderboard / Exercises / Timer  → Profiles
- *  Plan, Track, Exercises, Profile  → Profiles (they are tabs, not pages opened from somewhere)
+ *  Leaderboard / Exercises / Timer  → Profiles (tabs of the shared section)
+ *  Plan                             → Profiles
+ *  Track, Exercises, Profile        → Plan (a profile's other tabs sit on its Plan tab)
  *  Today, Day                       → Plan
  *  Muscle group → Day, Target region → Muscle group, Variation → Target region, Form videos → Variation
  *  Edit profile → Profile; Weight data / Monthly stats → the tab they were opened from
@@ -19,10 +20,11 @@ export function parentRoute(route: Route): Route | null {
     case 'shared-exercises':
     case 'shared-timer':
     case 'dashboard':
+      return { name: 'profiles' };
     case 'consistency':
     case 'overview':
     case 'library':
-      return { name: 'profiles' };
+      return { name: 'dashboard', profileId: route.profileId };
     case 'shared-exercise':
       return { name: 'shared-exercises' };
     case 'today':
@@ -61,4 +63,16 @@ export function isParentOf(candidate: Route, route: Route): boolean {
   if (!parent) return false;
   const strip = (r: Route) => JSON.stringify({ ...r, category: undefined });
   return strip(parent) === strip(candidate);
+}
+
+/** The route and every page above it, top first: Profiles → … → `route`. */
+export function routeChain(route: Route): Route[] {
+  const chain: Route[] = [route];
+  for (let parent = parentRoute(route); parent; parent = parentRoute(parent)) chain.unshift(parent);
+  return chain;
+}
+
+/** Identity of a page for history purposes: the Machines / Alternatives tab it shows does not count. */
+export function routeKey(route: Route): string {
+  return JSON.stringify({ ...route, category: undefined });
 }

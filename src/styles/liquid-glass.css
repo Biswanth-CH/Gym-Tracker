@@ -4417,3 +4417,32 @@ html[data-enter='dissolve'] .podium * {
   margin-top: var(--space-3);
   justify-content: center;
 }
+
+/* ---------- Nav pills a touch quicker (all bars share one timing) ---------- */
+:root {
+  --pill-move: 500ms;
+  --pill-scale: 380ms;
+  --pill-droplet: 460ms;
+  --pill-settle: 860ms;
+  --pill-settle-scale: 640ms;
+}
+
+.bottom-nav__pill,
+.drag-seg__pill {
+  transition: transform var(--pill-move) var(--bounce), scale var(--pill-scale) var(--bounce);
+}
+
+.bottom-nav__inner.is-moving .bottom-nav__pill,
+.drag-seg.is-moving .drag-seg__pill {
+  animation: lg-droplet var(--pill-droplet) var(--bounce);
+}
+
+.bottom-nav__inner.is-settling .bottom-nav__pill,
+.drag-seg.is-settling .drag-seg__pill {
+  transition: transform var(--pill-settle) var(--glide), scale var(--pill-settle-scale) var(--glide);
+}
+
+.drag-seg.is-dragging .drag-seg__pill,
+.bottom-nav__inner.is-dragging .bottom-nav__pill {
+  transition: scale 120ms linear;
+}

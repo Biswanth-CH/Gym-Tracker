@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isDayId } from '../constants/workoutSchedule';
 import type { ExerciseCategory, Route } from '../types/gym';
-import { isParentOf, parentRoute } from '../utils/routeParent';
+import { parentRoute, routeChain, routeKey } from '../utils/routeParent';
 
 /**
  * Minimal hash-based router. Hash URLs (#/profile/123) need no server
@@ -152,33 +152,37 @@ export interface NavigateOptions {
 }
 
 /*
- * History follows the page hierarchy, not the order pages were visited. The app keeps two
- * entries: the parent page underneath, the current page on top. The phone's Back (or a swipe
- * back) therefore always lands on the parent page, and the stack is rebuilt for it.
+ * History mirrors the page hierarchy as a real stack: Profiles → Plan → Day → Muscle group …
+ * Each entry stores the chain of pages beneath it, so the app always knows what the phone's Back
+ * (or a swipe back) will land on.
+ *
+ *  - Opening a child page pushes one entry, while its parent is still on screen. The browser's
+ *    back preview for that entry is therefore the real parent page.
+ *  - Moving sideways or up (a tab, a Back button) steps back to the deepest page the two places
+ *    share and replaces from there. Entries below are never rewritten, so a back preview never
+ *    shows a screen from an earlier visit (the old "Muscle group behind Track" glitch).
+ *  - On a tab's first page Back goes to the tab's parent: Plan for a profile's Track / Exercises /
+ *    Profile tabs, Profiles for Plan and for Leaderboard / Exercises / Timer.
  */
-type Seat = { gt: 0 | 1 };
+type Entry = { gt: number; chain: string[] };
 
 const urlFor = (hash: string) => `${window.location.pathname}${window.location.search}${hash}`;
-const seatIndex = (): number | null => {
-  const state = window.history.state as Seat | null;
-  return state && typeof state.gt === 'number' ? state.gt : null;
+const keyOf = (hash: string) => routeKey(parseHash(hash));
+const readEntry = (): Entry | null => {
+  const state = window.history.state as Partial<Entry> | null;
+  return state && typeof state.gt === 'number' && Array.isArray(state.chain) && state.chain.length === state.gt + 1 ? (state as Entry) : null;
 };
 
-/** From the bottom entry: parent underneath, `current` on top (or just `current` at the top level). */
-function seat(current: Route, parent: Route | null = parentRoute(current)): void {
-  if (parent) {
-    window.history.replaceState({ gt: 0 } satisfies Seat, '', urlFor(routeToHash(parent)));
-    window.history.pushState({ gt: 1 } satisfies Seat, '', urlFor(routeToHash(current)));
-  } else {
-    window.history.replaceState({ gt: 0 } satisfies Seat, '', urlFor(routeToHash(current)));
-  }
-}
+/** Hashes of every page from the top down to `route` (the route's own exact hash last). */
+const chainFor = (route: Route): string[] => routeChain(route).map((r, i, all) => (i === all.length - 1 ? routeToHash(route) : routeToHash(r)));
 
 export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions) => void] {
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
   const current = useRef(route);
-  /** A navigation waiting for history.back() to reach the bottom entry. */
-  const pending = useRef<{ route: Route; parent: Route | null } | null>(null);
+  /** The stack the app wants history to hold; history catches up after any step back. */
+  const planned = useRef<string[]>([]);
+  /** True while a history.go() of ours is on its way (its popstate is not the user's Back). */
+  const travelling = useRef(false);
 
   const show = useCallback((next: Route, keepScroll: boolean) => {
     current.current = next;
@@ -186,21 +190,57 @@ export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions
     if (!keepScroll) window.scrollTo({ top: 0 });
   }, []);
 
+  /** Bring history in line with `planned`: step back to the shared page, then replace / push. */
+  const sync = useCallback(() => {
+    const target = planned.current;
+    const actual = readEntry()?.chain ?? [];
+    let shared = 0;
+    while (shared < actual.length && shared < target.length && keyOf(actual[shared]) === keyOf(target[shared])) shared += 1;
+    // Stand on the deepest page both stacks keep (or the first one that differs).
+    const stand = Math.min(shared, target.length - 1);
+    const depth = actual.length - 1;
+    if (stand < depth) {
+      travelling.current = true;
+      window.history.go(stand - depth);
+      return;
+    }
+    let from = depth + 1;
+    if (stand === depth && depth >= 0) {
+      window.history.replaceState({ gt: depth, chain: target.slice(0, depth + 1) } satisfies Entry, '', urlFor(target[depth]));
+    } else if (depth < 0) {
+      window.history.replaceState({ gt: 0, chain: target.slice(0, 1) } satisfies Entry, '', urlFor(target[0]));
+      from = 1;
+    }
+    for (let i = from; i < target.length; i += 1) {
+      window.history.pushState({ gt: i, chain: target.slice(0, i + 1) } satisfies Entry, '', urlFor(target[i]));
+    }
+  }, []);
+
   useEffect(() => {
-    // First load (or a reload on the bottom entry): put the parent underneath.
-    if (seatIndex() !== 1) seat(current.current);
+    const entry = readEntry();
+    if (entry && entry.chain[entry.gt] === routeToHash(current.current)) {
+      planned.current = entry.chain; // a reload: history is already in shape
+    } else {
+      planned.current = chainFor(current.current);
+      window.history.replaceState(null, '', window.location.href);
+      sync();
+    }
 
     const onPopState = () => {
-      const waiting = pending.current;
-      if (waiting) {
-        pending.current = null;
-        seat(waiting.route, waiting.parent);
+      if (travelling.current) {
+        travelling.current = false;
+        sync();
         return;
       }
       const landed = parseHash(window.location.hash);
-      const index = seatIndex();
-      // Back reached the parent entry (or a link / typed URL made a fresh one): rebuild under it.
-      if (index !== 1) seat(landed);
+      const entry = readEntry();
+      if (entry) {
+        planned.current = entry.chain;
+      } else {
+        // A typed URL or a link made an entry of its own: describe it, without rebuilding below.
+        planned.current = chainFor(landed);
+        window.history.replaceState({ gt: planned.current.length - 1, chain: planned.current } satisfies Entry, '', window.location.href);
+      }
       if (routeToHash(landed) !== routeToHash(current.current)) {
         // The phone's own Back: dissolve the parent in instead of replaying its entrance.
         const root = document.documentElement;
@@ -213,31 +253,36 @@ export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [show]);
+  }, [show, sync]);
 
   const navigate = useCallback(
     (next: Route, options: NavigateOptions = {}) => {
-      const from = current.current;
       const hash = routeToHash(next);
-      if (hash === routeToHash(from) && !options.replace) return;
-      // Keep the exact page underneath when it is the parent (e.g. Alternatives tab of a region).
-      const parent = isParentOf(from, next) ? from : parentRoute(next);
-      const sameParent = (() => {
-        const a = parentRoute(from);
-        return a && parent ? routeToHash(a) === routeToHash(parent) : a === parent;
-      })();
-      if (options.replace && sameParent) {
-        window.history.replaceState(window.history.state, '', urlFor(hash));
-      } else if (seatIndex() === 1) {
-        pending.current = { route: next, parent };
-        window.history.back();
-      } else {
-        seat(next, parent);
-      }
+      if (hash === routeToHash(current.current) && !options.replace) return;
+      const wanted = chainFor(next);
+      // Keep the exact pages already underneath (e.g. the Alternatives tab of a region).
+      const kept = planned.current;
+      for (let i = 0; i < wanted.length - 1 && i < kept.length && keyOf(kept[i]) === keyOf(wanted[i]); i += 1) wanted[i] = kept[i];
+      planned.current = wanted;
+      if (!travelling.current) sync();
       show(next, Boolean(options.replace));
     },
-    [show],
+    [show, sync],
   );
+
+  // A swipe back on a page with no Back button (a tab's first page) asks for the page beneath.
+  useEffect(() => {
+    const onBack = () => {
+      const stack = planned.current;
+      const below = stack.length > 1 ? parseHash(stack[stack.length - 2]) : parentRoute(current.current);
+      if (below) navigate(below);
+    };
+    window.addEventListener(BACK_EVENT, onBack);
+    return () => window.removeEventListener(BACK_EVENT, onBack);
+  }, [navigate]);
 
   return [route, navigate];
 }
+
+/** Dispatched on window to go to the page beneath the current one. */
+export const BACK_EVENT = 'gymtrack:back';

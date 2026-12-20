@@ -89,7 +89,7 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
       return undefined;
     }
     setMoving(direction);
-    const timer = window.setTimeout(() => setMoving(null), 520);
+    const timer = window.setTimeout(() => setMoving(null), 460);
     return () => window.clearTimeout(timer);
   }, [activeIndex]);
 
@@ -198,7 +198,7 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
     if (state?.dragging) {
       window.clearTimeout(settleTimer.current);
       setSettling(true);
-      settleTimer.current = window.setTimeout(() => setSettling(false), 1300);
+      settleTimer.current = window.setTimeout(() => setSettling(false), 1000);
     }
     setDragging(false);
     setHoverIndex(null);
