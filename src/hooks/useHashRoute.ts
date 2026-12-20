@@ -149,6 +149,18 @@ export function routeToHash(route: Route): string {
 export interface NavigateOptions {
   /** Replace the current history entry (e.g. switching tabs) instead of pushing a new one. */
   replace?: boolean;
+  /** Going back to a page that is already on screen (a finished swipe back): no entrance animation. */
+  restore?: boolean;
+}
+
+/** How the current page was reached: a normal move, or a return the user already watched happen. */
+export type Arrival = 'nav' | 'restore';
+
+export interface HashRouteControls {
+  /** The page beneath the current one (where Back goes), or null on Profiles. */
+  below: () => Route | null;
+  /** How the current page arrived. 'restore' = swipe back or the phone's Back: don't animate it in again. */
+  arrival: Arrival;
 }
 
 /*
@@ -176,16 +188,18 @@ const readEntry = (): Entry | null => {
 /** Hashes of every page from the top down to `route` (the route's own exact hash last). */
 const chainFor = (route: Route): string[] => routeChain(route).map((r, i, all) => (i === all.length - 1 ? routeToHash(route) : routeToHash(r)));
 
-export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions) => void] {
+export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions) => void, HashRouteControls] {
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
   const current = useRef(route);
   /** The stack the app wants history to hold; history catches up after any step back. */
   const planned = useRef<string[]>([]);
   /** True while a history.go() of ours is on its way (its popstate is not the user's Back). */
   const travelling = useRef(false);
+  const arrival = useRef<Arrival>('nav');
 
-  const show = useCallback((next: Route, keepScroll: boolean) => {
+  const show = useCallback((next: Route, keepScroll: boolean, how: Arrival = 'nav') => {
     current.current = next;
+    arrival.current = how;
     setRoute(next);
     if (!keepScroll) window.scrollTo({ top: 0 });
   }, []);
@@ -241,15 +255,8 @@ export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions
         planned.current = chainFor(landed);
         window.history.replaceState({ gt: planned.current.length - 1, chain: planned.current } satisfies Entry, '', window.location.href);
       }
-      if (routeToHash(landed) !== routeToHash(current.current)) {
-        // The phone's own Back: dissolve the parent in instead of replaying its entrance.
-        const root = document.documentElement;
-        root.dataset.enter = 'dissolve';
-        window.setTimeout(() => {
-          if (root.dataset.enter === 'dissolve') delete root.dataset.enter;
-        }, 420);
-        show(landed, false);
-      }
+      // The phone's own Back already animated: the page just appears, without its entrance.
+      if (routeToHash(landed) !== routeToHash(current.current)) show(landed, false, 'restore');
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -265,24 +272,30 @@ export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions
       for (let i = 0; i < wanted.length - 1 && i < kept.length && keyOf(kept[i]) === keyOf(wanted[i]); i += 1) wanted[i] = kept[i];
       planned.current = wanted;
       if (!travelling.current) sync();
-      show(next, Boolean(options.replace));
+      show(next, Boolean(options.replace), options.restore ? 'restore' : 'nav');
     },
     [show, sync],
   );
 
-  // A swipe back on a page with no Back button (a tab's first page) asks for the page beneath.
+  const below = useCallback((): Route | null => {
+    const stack = planned.current;
+    return stack.length > 1 ? parseHash(stack[stack.length - 2]) : parentRoute(current.current);
+  }, []);
+
+  // A finished swipe back: the page beneath is already on screen, so it is restored, not re-entered.
   useEffect(() => {
     const onBack = () => {
-      const stack = planned.current;
-      const below = stack.length > 1 ? parseHash(stack[stack.length - 2]) : parentRoute(current.current);
-      if (below) navigate(below);
+      const target = below();
+      if (target) navigate(target, { restore: true });
     };
     window.addEventListener(BACK_EVENT, onBack);
     return () => window.removeEventListener(BACK_EVENT, onBack);
-  }, [navigate]);
+  }, [navigate, below]);
 
-  return [route, navigate];
+  return [route, navigate, { below, arrival: arrival.current }];
 }
 
 /** Dispatched on window to go to the page beneath the current one. */
 export const BACK_EVENT = 'gymtrack:back';
+/** Dispatched on window while a swipe back runs: detail 'start' draws the page beneath, 'end' drops it. */
+export const PEEK_EVENT = 'gymtrack:peek';

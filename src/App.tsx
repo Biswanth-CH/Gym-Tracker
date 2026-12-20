@@ -21,7 +21,8 @@ import { haptic } from './utils/haptics';
 import { EXERCISES_BY_ID, exerciseTargetsRegion } from './constants/exerciseLibrary';
 import { MUSCLE_GROUPS_BY_ID, getMuscleRegion, isMuscleGroupId } from './constants/muscleGroups';
 import { useCloudSlice, useCloudStatus, useProfiles } from './hooks/useCloud';
-import { useHashRoute } from './hooks/useHashRoute';
+import { PEEK_EVENT, useHashRoute } from './hooks/useHashRoute';
+import { PageLayer } from './components/PageLayer';
 import { useWorkoutPlan } from './hooks/useWorkoutPlan';
 import { SUPABASE_CONFIG } from './lib/supabaseConfig';
 import { AuthPage, ResetPasswordPage } from './pages/AuthPage';
@@ -256,7 +257,17 @@ function useRouteDirection(route: Route): RouteDirection {
 type NotFoundRenderer = (title: string, message: string, actionLabel: string, onAction: () => void) => ReactNode;
 
 function Routes({ onImport }: { onImport?: () => void }) {
-  const [route, navigate] = useHashRoute();
+  const [route, navigate, { below, arrival }] = useHashRoute();
+  // A swipe back in progress: the page beneath, drawn under the current one.
+  const [peek, setPeek] = useState<Route | null>(null);
+  const stillKeys = useRef(new Set<string>());
+  useEffect(() => {
+    const onPeek = (event: Event) => setPeek((event as CustomEvent<'start' | 'end'>).detail === 'start' ? below() : null);
+    window.addEventListener(PEEK_EVENT, onPeek);
+    return () => window.removeEventListener(PEEK_EVENT, onPeek);
+  }, [below]);
+  // The swipe finished: the page beneath is now the page.
+  useEffect(() => setPeek(null), [route]);
   const { profiles, addProfile, editProfile, removeProfile } = useProfiles();
   const { toast, showToast } = useToast();
   const goHome = () => navigate({ name: 'profiles' });
@@ -326,48 +337,65 @@ function Routes({ onImport }: { onImport?: () => void }) {
     </div>
   );
 
-  let page: ReactNode;
-  if (route.name === 'profiles') {
-    page = (
-      <ProfilesPage
-        profiles={profiles}
-        onOpenProfile={(profile) => {
-          rememberActiveProfile(profile.id);
-          const open = () => navigate({ name: 'dashboard', profileId: profile.id });
-          open();
-        }}
-        onCreateProfile={addProfile}
-        accountControls={<AccountBar onImport={onImport} />}
-        onOpenLeaderboard={() => navigate({ name: 'leaderboard' })}
-      />
-    );
-  } else if (isHubRoute(route)) {
-    page = <HubScreens route={route} profiles={profiles} navigate={navigate} />;
-  } else if (activeProfile) {
-    page = (
+  const pageFor = (at: Route): ReactNode => {
+    if (at.name === 'profiles') {
+      return (
+        <ProfilesPage
+          profiles={profiles}
+          onOpenProfile={(profile) => {
+            rememberActiveProfile(profile.id);
+            navigate({ name: 'dashboard', profileId: profile.id });
+          }}
+          onCreateProfile={addProfile}
+          accountControls={<AccountBar onImport={onImport} />}
+          onOpenLeaderboard={() => navigate({ name: 'leaderboard' })}
+        />
+      );
+    }
+    if (isHubRoute(at)) return <HubScreens route={at} profiles={profiles} navigate={navigate} />;
+    const owner = profiles.find((candidate) => candidate.id === at.profileId);
+    if (!owner) return notFound('Profile not found', 'This profile may have been deleted or the link is out of date.', 'Back to profiles', goHome);
+    return (
       <ProfileScreens
-        profile={activeProfile}
-        route={route}
+        profile={owner}
+        route={at}
         navigate={navigate}
         goHome={goHome}
         notFound={notFound}
-        onUpdateProfile={(input) => editProfile(activeProfile, input)}
+        onUpdateProfile={(input) => editProfile(owner, input)}
         onDeleteProfile={async () => {
-          await removeProfile(activeProfile.id);
+          await removeProfile(owner.id);
           goHome();
         }}
       />
     );
-  } else {
-    page = notFound('Profile not found', 'This profile may have been deleted or the link is out of date.', 'Back to profiles', goHome);
-  }
+  };
+
+  /*
+   * Pages are layers keyed by page. During a swipe back the page beneath is drawn under the
+   * current one, finished (no entrance). When the swipe completes, that same layer simply becomes
+   * the page: React keeps it mounted, so nothing loads or animates a second time.
+   */
+  const key = routeTransitionKey(route);
+  const peekKey = peek ? routeTransitionKey(peek) : null;
+  const still = stillKeys.current;
+  if (arrival === 'restore') still.add(key);
+  if (peekKey && peekKey !== key) still.add(peekKey);
+  const layers: Array<{ at: Route; key: string; under: boolean }> = [];
+  if (peek && peekKey && peekKey !== key) layers.push({ at: peek, key: peekKey, under: true });
+  layers.push({ at: route, key, under: false });
+  useEffect(() => {
+    for (const k of [...stillKeys.current]) if (k !== key && k !== peekKey) stillKeys.current.delete(k);
+  });
 
   return (
     <>
       {/* Phase 10: no top header. Status + logout live on the Profiles page; settings in the last tab. */}
-      <div className="page-transition" data-direction={direction} key={routeTransitionKey(route)}>
-        <Suspense fallback={<PageLoading variant={route.name === 'library' ? 'list' : 'page'} />}>{page}</Suspense>
-      </div>
+      {layers.map((layer) => (
+        <PageLayer key={layer.key} under={layer.under} still={still.has(layer.key)} direction={still.has(layer.key) ? undefined : direction}>
+          <Suspense fallback={<PageLoading variant={layer.at.name === 'library' ? 'list' : 'page'} />}>{pageFor(layer.at)}</Suspense>
+        </PageLayer>
+      ))}
       <p className="visually-hidden" role="status" aria-live="polite" data-testid="route-announcer">
         {routeAnnouncement}
       </p>

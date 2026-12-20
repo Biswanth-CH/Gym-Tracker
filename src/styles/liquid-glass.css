@@ -4446,3 +4446,48 @@ html[data-enter='dissolve'] .podium * {
 .bottom-nav__inner.is-dragging .bottom-nav__pill {
   transition: scale 120ms linear;
 }
+
+/* =========================================================
+   Swipe back shows the real page beneath. It is drawn finished (no
+   entrance, no card cascade) and, when the swipe completes, becomes the
+   page as it is: nothing loads or animates a second time.
+   ========================================================= */
+.page-transition[data-still] > *,
+.page-transition[data-still] .page > *,
+.page-transition[data-still] .week-grid > *,
+.page-transition[data-still] .month-grid > *,
+.page-transition[data-still] .stat-grid > *,
+.page-transition[data-still] .profile-grid > *,
+.page-transition[data-still] .rank-list > *,
+.page-transition[data-still] .podium * {
+  animation: none !important;
+}
+
+.page-transition--under {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform-origin: 50% 40%;
+  will-change: transform, opacity;
+}
+
+/* While swiping, the page being pulled sits above the one beneath. */
+html[data-swipe-back] .page-transition:not(.page-transition--under) {
+  position: relative;
+  z-index: 1;
+}
+
+/* The page being pulled is a solid sheet, so the page beneath shows beside it, not through it. */
+html[data-swipe-back] .page-transition:not(.page-transition--under) {
+  min-height: 100dvh;
+  background:
+    radial-gradient(120% 70% at 50% -20%, rgba(var(--color-brand-rgb), 0.1), transparent 60%),
+    var(--color-bg);
+  box-shadow: -24px 0 48px rgba(0, 0, 0, 0.55);
+}
+
+html[data-section='hub'][data-swipe-back] .page-transition:not(.page-transition--under) {
+  background: #000;
+}

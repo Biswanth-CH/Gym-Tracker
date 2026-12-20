@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { haptic } from '../utils/haptics';
 import { currentMotionLevel } from '../utils/motion';
 import { HERO_SELECTOR } from '../utils/heroTransition';
-import { BACK_EVENT } from './useHashRoute';
+import { BACK_EVENT, PEEK_EVENT } from './useHashRoute';
 
 /** How close to the left edge a swipe-back has to start (px). */
 const EDGE = 28;
@@ -14,9 +14,10 @@ const HOLD_MS = 380;
 
 /**
  * Liquid Glass gestures, attached once at the app root:
- *  - Swipe from the left edge to go back (any page with a page beneath it): the page follows the
- *    finger, then either slides away (back) or springs home. A Back button is pressed when the page
- *    has one; a tab's first page goes to the tab's parent, exactly as tapping that tab would.
+ *  - Swipe from the left edge to go back (any page with a page beneath it): the page beneath is
+ *    drawn underneath, finished, and the current page follows the finger off it. Let go past the
+ *    threshold and the page beneath simply stays (it is not loaded or animated again); otherwise
+ *    the page springs home. A tab's first page goes back to the tab's parent.
  *  - Press and hold a card: it lifts towards you with a tick of haptics, the rest of the page
  *    dims; lift the finger to open it, slide away to cancel.
  */
@@ -28,6 +29,28 @@ export function useGestures(): void {
 
     const backButton = () => document.querySelector<HTMLButtonElement>('.page-transition .top-bar .back-button');
     const canGoBack = () => Boolean(backButton()) || root.dataset.canBack !== undefined;
+
+    const underPage = () => document.querySelector<HTMLElement>('.page-transition--under');
+
+    /** The pulled page slides right and fades; the page beneath comes forward from a little behind. */
+    const paintSwipe = (page: HTMLElement | null, progress: number, x: number) => {
+      if (page) {
+        page.style.transform = `translate3d(${x}px, 0, 0)`;
+        page.style.opacity = progress >= 1 ? '0.6' : '1';
+      }
+      const under = underPage();
+      if (under) {
+        under.style.transform = `translate3d(${(progress - 1) * 18}%, 0, 0) scale(${0.97 + progress * 0.03})`;
+        under.style.opacity = String(0.35 + progress * 0.65);
+      }
+    };
+
+    const clearStyles = (element: HTMLElement | null) => {
+      if (!element) return;
+      element.style.transition = '';
+      element.style.transform = '';
+      element.style.opacity = '';
+    };
 
     const clearHold = () => {
       if (!hold) return;
@@ -42,7 +65,7 @@ export function useGestures(): void {
       if (document.querySelector('.modal-backdrop')) return;
       // Edge swipe back.
       if (event.clientX <= EDGE && canGoBack()) {
-        edge = { id: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, active: false, page: document.querySelector('.page-transition') };
+        edge = { id: event.pointerId, x: event.clientX, y: event.clientY, t: event.timeStamp, active: false, page: document.querySelector('.page-transition:not(.page-transition--under)') };
         return;
       }
       // Press and hold a card.
@@ -78,15 +101,10 @@ export function useGestures(): void {
         if (dx < 8) return;
         edge.active = true;
         root.dataset.swipeBack = '';
+        window.dispatchEvent(new CustomEvent(PEEK_EVENT, { detail: 'start' }));
       }
-      const page = edge.page;
-      if (page) {
-        const x = Math.max(0, dx);
-        const progress = Math.min(1, x / window.innerWidth);
-        // Slide and dissolve together: the page fades and settles back a touch as it is pulled.
-        page.style.transform = `translate3d(${x}px, 0, 0) scale(${1 - progress * 0.05})`;
-        page.style.opacity = String(1 - progress * 0.85);
-      }
+      const x = Math.max(0, dx);
+      paintSwipe(edge.page, Math.min(1, x / window.innerWidth), x);
     };
 
     const onPointerUp = (event: PointerEvent) => {
@@ -106,44 +124,39 @@ export function useGestures(): void {
       const velocity = dx / Math.max(1, event.timeStamp - state.t);
       const page = state.page;
       const goBack = dx > BACK_DISTANCE || velocity > BACK_VELOCITY;
-      delete root.dataset.swipeBack;
+      const under = underPage();
+      const ease = 'cubic-bezier(0.25, 1, 0.4, 1)';
       if (!goBack) {
+        // Spring home; the page beneath goes back behind it, then is dropped.
+        for (const element of [page, under]) if (element) element.style.transition = `transform 340ms ${ease}, opacity 300ms ease`;
         if (page) {
-          page.style.transition = 'transform 340ms cubic-bezier(0.25, 1, 0.4, 1), opacity 300ms ease';
           page.style.transform = '';
           page.style.opacity = '';
-          window.setTimeout(() => {
-            page.style.transition = '';
-          }, 360);
         }
+        if (under) {
+          under.style.transform = 'translate3d(-18%, 0, 0) scale(0.97)';
+          under.style.opacity = '0.35';
+        }
+        window.setTimeout(() => {
+          clearStyles(page);
+          delete root.dataset.swipeBack;
+          window.dispatchEvent(new CustomEvent(PEEK_EVENT, { detail: 'end' }));
+        }, 360);
         return;
       }
       haptic('tap');
-      const leave = () => {
-        // The next page dissolves in (no slide), so the hand-off has no jump or replay.
-        root.dataset.enter = 'dissolve';
-        const button = backButton();
-        if (button) button.click();
-        else window.dispatchEvent(new Event(BACK_EVENT));
+      // Finish the move: the pulled page leaves, the page beneath settles into place.
+      for (const element of [page, under]) if (element) element.style.transition = `transform 220ms ${ease}, opacity 200ms ease`;
+      paintSwipe(page, 1, Math.min(window.innerWidth, Math.max(dx, 0) + window.innerWidth * 0.35));
+      window.setTimeout(() => {
+        // The page beneath is already the page: it becomes current without loading again.
+        window.dispatchEvent(new Event(BACK_EVENT));
         window.requestAnimationFrame(() => {
-          if (page && page.isConnected) {
-            page.style.transition = '';
-            page.style.transform = '';
-            page.style.opacity = '';
-          }
+          clearStyles(under ?? underPage());
+          clearStyles(page && page.isConnected ? page : null);
+          delete root.dataset.swipeBack;
         });
-        window.setTimeout(() => {
-          if (root.dataset.enter === 'dissolve') delete root.dataset.enter;
-        }, 420);
-      };
-      if (page) {
-        page.style.transition = 'transform 220ms cubic-bezier(0.25, 1, 0.4, 1), opacity 200ms ease';
-        page.style.transform = `translate3d(${Math.min(window.innerWidth, Math.max(dx, 0) + window.innerWidth * 0.35)}px, 0, 0) scale(0.95)`;
-        page.style.opacity = '0';
-        window.setTimeout(leave, 200);
-      } else {
-        leave();
-      }
+      }, 220);
     };
 
     const onPointerCancel = (event: PointerEvent) => {
@@ -152,10 +165,9 @@ export function useGestures(): void {
         const page = edge.page;
         edge = null;
         delete root.dataset.swipeBack;
-        if (page) {
-          page.style.transform = '';
-          page.style.opacity = '';
-        }
+        clearStyles(page);
+        clearStyles(underPage());
+        window.dispatchEvent(new CustomEvent(PEEK_EVENT, { detail: 'end' }));
       }
     };
 
