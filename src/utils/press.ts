@@ -31,11 +31,21 @@ export function pressDepth(width: number): number {
   return Math.min(0.985, Math.max(0.92, 1 - 7 / Math.max(1, width)));
 }
 
+/**
+ * A small button whose tap area (`::after`) is stretched over its card. Scaling it would make the
+ * button the box that tap area is measured from: it would shrink to the button in the middle of
+ * the tap, so the finger lifts off somewhere else and the tap is lost. The card moves instead.
+ */
+function isStretched(control: HTMLElement): boolean {
+  return getComputedStyle(control).position === 'static' && getComputedStyle(control, '::after').position === 'absolute';
+}
+
 function pressTarget(from: Element): HTMLElement | null {
   if (from.closest(OWN_MOTION)) return null;
   const control = from.closest<HTMLElement>(CONTROLS);
   if (!control || control.matches(':disabled, [aria-disabled="true"]')) return null;
   const card = control.closest<HTMLElement>(CARDS);
+  if (card && card !== control && isStretched(control)) return card;
   return card && control.offsetWidth >= card.offsetWidth * 0.8 && control.offsetHeight >= card.offsetHeight * 0.8 ? card : control;
 }
 
@@ -58,11 +68,12 @@ export function startPress(): () => void {
     if (!current.down && !quick) return;
     if (typeof current.target.animate !== 'function') return;
     const from = quick ? '1' : getComputedStyle(current.target).scale;
+    // Full size again before the browser looks for what was tapped, so a tap on the edge counts too.
     current.down?.cancel();
     const frames = quick
       ? [{ scale: '1' }, { scale: String(current.depth), offset: 0.35 }, { scale: String(1 + (1 - current.depth) * 0.25), offset: 0.75 }, { scale: '1' }]
       : [{ scale: from }, { scale: String(1 + (1 - current.depth) * 0.25), offset: 0.6 }, { scale: '1' }];
-    current.target.animate(frames, { duration: UP_MS, easing: EASE });
+    window.requestAnimationFrame(() => current.target.animate(frames, { duration: UP_MS, easing: EASE }));
   };
 
   const onDown = (event: PointerEvent) => {

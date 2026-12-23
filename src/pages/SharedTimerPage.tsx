@@ -3,6 +3,7 @@ import { RestTimerControls } from '../components/restTimer/RestTimerPanel';
 import { useRestTimer } from '../components/restTimer/RestTimerProvider';
 import { Stopwatch } from '../components/stopwatch/Stopwatch';
 import { DragSegmented } from '../components/ui/DragSegmented';
+import { TabHeader } from '../components/TabHeader';
 
 type Mode = 'rest' | 'stopwatch';
 
@@ -25,9 +26,7 @@ export function SharedTimerPage() {
 
   return (
     <div className="page shared-timer-page" data-testid="shared-timer">
-      <header className="dashboard-header">
-        <h1 className="page-title">Timer</h1>
-      </header>
+      <TabHeader title="Timer" />
       <DragSegmented
         className="shared-timer-page__modes"
         kind="tabs"

@@ -1610,7 +1610,7 @@ button.heatmap__cell:focus-visible {
 
 /* ---------- Shared ---------- */
 .eyebrow {
-  margin-bottom: var(--space-1);
+  margin-top: 4px; /* it stands below the title */
   color: var(--color-brand);
   font-size: var(--text-xs);
   font-weight: var(--weight-title);
@@ -3135,10 +3135,6 @@ code {
   margin-top: var(--space-4);
 }
 
-.plan-heading .page-title {
-  margin: 0;
-}
-
 .stretch-toggle-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3569,6 +3565,7 @@ code {
 
 .day-heading__workout {
   display: flex;
+  margin-top: var(--space-1);
   align-items: center;
   gap: var(--space-2);
   color: var(--accent, var(--color-brand));
@@ -5992,14 +5989,6 @@ html[data-motion='reduced'] *::after {
 }
 
 /* ---------- Library: search button that expands ---------- */
-.library-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-
 .library-header__search.is-active {
   color: var(--color-brand);
 }

@@ -887,6 +887,7 @@ canvas {
 
 /* ---------- Profile tab: compact header + grouped list ---------- */
 .profile-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -911,8 +912,32 @@ canvas {
 }
 
 .profile-head__name {
+  padding-right: 28px; /* the pencil */
   font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
+}
+
+/* The months start as far below the title as other pages do. */
+.dashboard-header + .monthly {
+  margin-top: 0;
+}
+
+/* A small pencil in the corner of the card, with a full tap area around it. */
+.profile-head__edit {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
 }
 
 .profile-head__month {
@@ -2009,7 +2034,6 @@ html[data-section='hub'] .button--primary {
 /* ---------- Leaderboard tab ---------- */
 .leaderboard-page__metrics {
   width: 100%;
-  margin-top: var(--space-2);
 }
 
 .leaderboard-page__metrics .segmented__option {
@@ -2235,14 +2259,8 @@ html[data-section='hub'] .button--primary {
 }
 
 /* ---------- Shared exercises and timer ---------- */
-.library-header {
-  flex-wrap: wrap;
-}
-
 .library-header__note {
-  flex-basis: 100%;
-  order: 3;
-  margin: 4px 0 0;
+  margin: -4px 0 12px;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
@@ -2322,7 +2340,6 @@ html[data-motion='off'] .rank-list > li {
 /* ---------- Timer tab: mode switch + stopwatch ---------- */
 .shared-timer-page__modes {
   width: 100%;
-  margin-top: var(--space-3);
 }
 
 .shared-timer-page__modes .segmented__option {

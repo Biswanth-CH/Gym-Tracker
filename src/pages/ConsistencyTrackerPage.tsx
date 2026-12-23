@@ -27,6 +27,7 @@ import {
 import { formatLongDate, formatWeekday, parseDateKey } from '../utils/dateUtils';
 import { weekDateKeys } from '../utils/progressSummary';
 import { DragSegmented } from '../components/ui/DragSegmented';
+import { TabHeader } from '../components/TabHeader';
 
 interface ConsistencyTrackerPageProps {
   profile: Profile;
@@ -94,9 +95,7 @@ export function ConsistencyTrackerPage({ profile, onOpenWeightData, onOpenMonthl
 
   return (
     <div className="page page--wide page--tracker">
-      <header className="dashboard-header">
-        <h1 className="page-title">Track</h1>
-      </header>
+      <TabHeader title="Track" />
 
       {loadError && (
         <p className="inline-alert" role="alert">

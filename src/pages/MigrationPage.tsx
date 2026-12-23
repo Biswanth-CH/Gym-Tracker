@@ -95,8 +95,8 @@ export function MigrationPage({ userId, cloudProfiles, onClose }: MigrationPageP
   return (
     <div className="page migration" data-testid="migration-page">
       <header className="dashboard-header">
-        <p className="eyebrow">One-time import</p>
         <h1 className="page-title">{plan?.cloudHasData ? 'Merge this device’s data' : 'Bring your data to the cloud'}</h1>
+        <p className="eyebrow">One-time import</p>
         <p className="page-subtitle">
           This browser has GymTrack data from before cloud sync. Import it into your account so it’s available on all your devices.
         </p>

@@ -3,6 +3,7 @@ import { BookOpen, CalendarDays, ChartNoAxesColumnIncreasing, Timer, Trophy, Use
 import type { Profile, Route } from '../types/gym';
 import { haptic } from '../utils/haptics';
 import { currentMotionLevel } from '../utils/motion';
+import { setNavTouched } from '../utils/navMotion';
 import { HUB_TABS, NAV_TABS, activeHubTab, activeNavTab, isHubRoute, nearestTabForOffset, pillOffsetAt, type HubTabId, type NavTabId } from '../utils/navTabs';
 import { scroller } from '../utils/scroller';
 import { ProfileAvatar } from './ProfileAvatar';
@@ -115,7 +116,10 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
   };
 
   /** The bar is a little bigger while a finger is on it. Straight to the DOM, like the pill. */
-  const setTouched = (touched: boolean) => barRef.current?.parentElement?.toggleAttribute('data-touched', touched);
+  const setTouched = (touched: boolean) => {
+    barRef.current?.parentElement?.toggleAttribute('data-touched', touched);
+    setNavTouched(touched);
+  };
 
   const watchTouch = (pointerId: number) => {
     releaseTouch.current?.();

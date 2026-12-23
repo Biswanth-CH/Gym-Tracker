@@ -5,6 +5,7 @@ import { Toast } from '../components/Toast';
 import { CalendarCheck } from 'lucide-react';
 import { CreateSplitChooser } from '../components/workout/CreateSplitChooser';
 import { WorkoutSplitSelector } from '../components/workout/WorkoutSplitSelector';
+import { TabHeader } from '../components/TabHeader';
 import { getTodayDayId } from '../constants/workoutSchedule';
 import { useToday } from '../hooks/useToday';
 import { useSplitBackgrounds } from '../hooks/useSplitBackgrounds';
@@ -154,8 +155,20 @@ export function ProfileDashboard({ profile, onSelectDay, onOpenToday, onOpenSett
 
   return (
     <div className="page page--wide plan-page">
-      <header className="dashboard-header">
-        {/* Identity on the left; today's data status on the right (opens the Today page). */}
+      {/* Today's data status at the right of the title. It opens the Today page. */}
+      <TabHeader title="Plan">
+        <button
+          type="button"
+          className={`today-log-button today-log-button--${todayStatus.tone}`}
+          onClick={onOpenToday}
+          aria-label={`${todayStatus.label} (${todayStatus.done} of ${todayStatus.total} logged). Open today’s attendance and weight`}
+          data-testid="today-log-button"
+          data-tone={todayStatus.tone}
+        >
+          <CalendarCheck size={16} aria-hidden="true" /> {todayStatus.label}
+        </button>
+      </TabHeader>
+      <div className="dashboard-header">
         <div className="dashboard-identity-row" data-testid="dashboard-identity-row">
           <button type="button" className="profile-identity profile-identity--button" onClick={onOpenSettings} aria-label={`${profile.name}: open profile settings`} data-testid="weekly-profile-settings">
             <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={48} />
@@ -163,19 +176,8 @@ export function ProfileDashboard({ profile, onSelectDay, onOpenToday, onOpenSett
               <span className="profile-identity__name">{profile.name}</span>
             </span>
           </button>
-          <button
-            type="button"
-            className={`today-log-button today-log-button--${todayStatus.tone}`}
-            onClick={onOpenToday}
-            aria-label={`${todayStatus.label} (${todayStatus.done} of ${todayStatus.total} logged). Open today’s attendance and weight`}
-            data-testid="today-log-button"
-            data-tone={todayStatus.tone}
-          >
-            <CalendarCheck size={16} aria-hidden="true" /> {todayStatus.label}
-          </button>
         </div>
         <div className="plan-heading">
-          <h1 className="page-title">Plan</h1>
           <WorkoutSplitSelector
             activeWorkoutSplit={activeWorkoutSplit}
             splitTemplates={accountWorkoutSplits}
@@ -203,7 +205,7 @@ export function ProfileDashboard({ profile, onSelectDay, onOpenToday, onOpenSett
             }}
           />
         </div>
-      </header>
+      </div>
 
       <ul className="week-grid" aria-label="Days of the week">
         {activeDays.map((day) => (

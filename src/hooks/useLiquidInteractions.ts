@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { HERO_SELECTOR, armHeroTransition } from '../utils/heroTransition';
 import { currentMotionLevel } from '../utils/motion';
 import { startPress } from '../utils/press';
-import { nextNavSize, type NavScroll } from '../utils/navSize';
+import { bounceNav, setNavSize } from '../utils/navMotion';
+import { navAt, nextNavScroll, sizeFor, type NavScroll } from '../utils/navSize';
 import { scroller } from '../utils/scroller';
 import { PAGE_EVENT } from './useHashRoute';
 
@@ -13,19 +14,18 @@ const PRESSABLE =
 /**
  * Liquid Glass interactions (one listener each, passive, rAF-throttled):
  *  - `html[data-scrolled]` once the page moves, so the floating chrome can deepen its glass;
- *  - `data-compact` on the bottom bar, so it shrinks while reading and grows back (utils/navSize);
+ *  - the bottom bar's size, which follows the page (utils/navSize) and is drawn by utils/navMotion;
  *  - `--lx` / `--ly` on a pressed surface, the point its light spot grows from.
  * Nothing here causes a React render.
  */
 export function useLiquidInteractions(): void {
   useEffect(() => {
     const root = document.documentElement;
-    let nav: NavScroll = { top: 0, turn: 0, compact: false };
+    let nav: NavScroll = navAt(0, 1, 0);
     let page: HTMLElement | null = null;
+    /** The page a finger or a wheel has moved. Going back to a saved place is not a scroll. */
+    let byHand: HTMLElement | null = null;
     let frame = 0;
-
-    /** Straight on the bar: a change on <html> would restyle the whole page. */
-    const showNavSize = () => document.querySelector('.bottom-nav')?.toggleAttribute('data-compact', nav.compact);
 
     const update = () => {
       frame = 0;
@@ -37,20 +37,36 @@ export function useLiquidInteractions(): void {
         if (scrolled) root.dataset.scrolled = '';
         else delete root.dataset.scrolled;
       }
-      // A new page starts with the full bar.
-      nav = element !== page ? { top, turn: top, compact: false } : nextNavSize(nav, top, element.scrollHeight - element.clientHeight, currentMotionLevel() !== 'full');
-      page = element;
-      showNavSize();
+      const end = element.scrollHeight - element.clientHeight;
+      const now = performance.now();
+      // A new page starts with the full bar, and reduced motion keeps it.
+      if (element !== page || element !== byHand || currentMotionLevel() !== 'full') {
+        nav = navAt(top, end, now);
+        page = element;
+        setNavSize(0);
+        return;
+      }
+      const next = nextNavScroll(nav, top, end, now);
+      nav = next.nav;
+      if (next.bounce === null) setNavSize(sizeFor(nav));
+      else bounceNav(next.bounce);
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
     };
-    /** Full size: the bar was touched, or another page opened. */
+    /** Full size: the bar was touched. */
     const growNav = () => {
-      const { scrollTop: top } = scroller();
-      nav = { top, turn: top, compact: false };
-      showNavSize();
+      const element = scroller();
+      nav = navAt(element.scrollTop, element.scrollHeight - element.clientHeight, performance.now());
+      setNavSize(0);
+    };
+    const onPage = () => {
+      byHand = null;
+      growNav();
       onScroll();
+    };
+    const onHand = () => {
+      byHand = scroller();
     };
 
     const onPointerDown = (event: PointerEvent) => {
@@ -74,14 +90,18 @@ export function useLiquidInteractions(): void {
     const stopPress = startPress();
     // Scroll events of an element don't bubble, so they are caught on the way down.
     document.addEventListener('scroll', onScroll, { passive: true, capture: true });
-    window.addEventListener(PAGE_EVENT, growNav);
+    document.addEventListener('touchstart', onHand, { passive: true, capture: true });
+    document.addEventListener('wheel', onHand, { passive: true, capture: true });
+    window.addEventListener(PAGE_EVENT, onPage);
     document.addEventListener('click', onClick, { capture: true });
     document.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true });
     update();
     return () => {
       stopPress();
       document.removeEventListener('scroll', onScroll, { capture: true });
-      window.removeEventListener(PAGE_EVENT, growNav);
+      document.removeEventListener('touchstart', onHand, { capture: true });
+      document.removeEventListener('wheel', onHand, { capture: true });
+      window.removeEventListener(PAGE_EVENT, onPage);
       document.removeEventListener('click', onClick, { capture: true });
       document.removeEventListener('pointerdown', onPointerDown, { capture: true });
       if (frame) window.cancelAnimationFrame(frame);

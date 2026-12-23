@@ -3,24 +3,58 @@ import { parseHash, routeToHash } from '../hooks/useHashRoute';
 import { keepSession } from '../lib/keepSession';
 import { withTimeout } from '../lib/withTimeout';
 import { nearestIndex } from './chartSlide';
-import { nextNavSize, type NavScroll } from './navSize';
+import { NAV_FEEL, navAt, nextNavScroll, sizeFor, stepSpring } from './navSize';
 import { typedNumber, typedNumberAt } from './typedNumber';
 
-describe('nextNavSize', () => {
+describe('the bottom bar follows the page', () => {
   const END = 2000;
-  const scroll = (tops: number[], still = false) =>
-    tops.reduce<NavScroll>((nav, top) => nextNavSize(nav, top, END, still), { top: 100, turn: 100, compact: false }).compact;
-  it('shrinks after 24 px down and grows after 12 px up', () => {
-    expect(scroll([110, 124])).toBe(false);
-    expect(scroll([110, 125])).toBe(true);
-    expect(scroll([200, 188])).toBe(true);
-    expect(scroll([200, 187])).toBe(false);
+  /** Scrolls through `tops`, one every 16 ms. */
+  const scroll = (tops: number[], from = 100, end = END) => {
+    let nav = navAt(from, end, 0);
+    let bounce: number | null = null;
+    tops.forEach((top, index) => {
+      const next = nextNavScroll(nav, top, end, (index + 1) * 16);
+      nav = next.nav;
+      bounce = next.bounce ?? bounce;
+    });
+    return { size: sizeFor(nav), bounce: bounce as number | null };
+  };
+  const steps = (from: number, to: number, by: number) => Array.from({ length: Math.ceil(Math.abs(to - from) / by) }, (_, i) => (to > from ? Math.min(to, from + by * (i + 1)) : Math.max(to, from - by * (i + 1))));
+  const half = 100 + NAV_FEEL.start + NAV_FEEL.range / 2;
+
+  it('starts after a little scrolling, stops partway and comes back the same way', () => {
+    expect(scroll([110, 124]).size).toBe(0);
+    expect(scroll(steps(100, half, 2)).size).toBeCloseTo(0.5, 2);
+    expect(scroll(steps(100, half, 30)).size).toBeCloseTo(0.5, 2);
+    expect(scroll(steps(100, 900, 20)).size).toBe(1);
+    expect(scroll([...steps(100, 900, 20), ...steps(900, 900 - NAV_FEEL.range / 2, 5)]).size).toBeCloseTo(0.5, 2);
   });
-  it('is full size at the top, at the end, after a jump and with reduced motion', () => {
-    expect(scroll([200, 20])).toBe(false);
-    expect(scroll([500, 1000, 1500, 1980])).toBe(false);
-    expect(scroll([200, 900])).toBe(false);
-    expect(scroll([200, 300], true)).toBe(false);
+  it('is full size at the top, after a jump and on a short page', () => {
+    expect(scroll([...steps(100, 600, 20), ...steps(600, 0, 20), -40, -10, 0]).size).toBe(0);
+    expect(scroll([...steps(100, 600, 20), 1500]).size).toBe(0);
+    expect(scroll(steps(0, 199, 10), 0, 200)).toEqual({ size: 0, bounce: null });
+  });
+  it('bounces at the end by the speed of the arrival, once', () => {
+    const soft = scroll(steps(1500, END, 4), 1500).bounce;
+    const middle = scroll(steps(1500, END, 24), 1500).bounce!;
+    expect(soft).toBe(0);
+    expect(middle).toBeGreaterThan(0.2);
+    expect(middle).toBeLessThan(0.9);
+    expect(scroll(steps(1100, END, 60), 1100).bounce).toBe(1);
+    // iOS runs past the end and comes back: no second bounce.
+    let nav = navAt(END, END, 0);
+    for (const [index, top] of [2040, 2060, 2030, 2000].entries()) {
+      const next = nextNavScroll(nav, top, END, (index + 1) * 16);
+      expect(next.bounce).toBeNull();
+      nav = next.nav;
+    }
+  });
+  it('comes to rest whatever the frame rate', () => {
+    for (const ms of [8, 16, 64]) {
+      let spring = { value: 1, speed: -9 };
+      for (let time = 0; time < 1600; time += ms) spring = stepSpring(spring, 0, 15, 0.55, ms);
+      expect(Math.abs(spring.value)).toBeLessThan(0.01);
+    }
   });
 });
 

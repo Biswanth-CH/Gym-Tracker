@@ -116,10 +116,10 @@ export function ExerciseFormVideosPage({ profile, group, region, exercise, onBac
       </nav>
 
       <header className="dashboard-header">
+        <h1 className="page-title">Form videos</h1>
         <p className="eyebrow">
           {group.name} · {region.name}
         </p>
-        <h1 className="page-title">Form videos</h1>
         <p className="form-videos__exercise" data-testid="form-videos-exercise">
           <strong>{exercise.name}</strong>
           <span className="muted"> · {getEquipmentNames(exercise.equipment).join(', ')}</span>

@@ -1,10 +1,8 @@
-import type { ReactNode } from 'react';
 import { Check, Circle, X as XIcon } from 'lucide-react';
 import type { AttendanceMap, AttendanceStatus, DateKey } from '../../types/gym';
 import { getDayState, isMarkableState, type TrackerContext } from '../../utils/consistencyUtils';
 import { attendanceHeading } from '../../utils/todayStatus';
 import { AnimatedCheck } from '../ui/AnimatedCheck';
-import { SaveMark } from '../ui/SaveButton';
 import { useAttendanceButtons } from '../../hooks/useAttendanceButtons';
 
 interface CompactAttendanceProps {
@@ -23,7 +21,7 @@ interface CompactAttendanceProps {
  */
 export function CompactAttendance({ attendance, context, onChoose, allowClear = false }: CompactAttendanceProps) {
   const { todayKey } = context;
-  const { press, stateOf } = useAttendanceButtons((choice) => onChoose(todayKey, choice));
+  const { press } = useAttendanceButtons((choice) => onChoose(todayKey, choice));
   const state = getDayState(todayKey, attendance, context);
   const status = attendance.get(todayKey);
 
@@ -35,8 +33,7 @@ export function CompactAttendance({ attendance, context, onChoose, allowClear = 
     );
   }
 
-  const choose = (next: AttendanceStatus, source: HTMLElement) => press(next, { party: next === status ? null : source });
-  const mark = (choice: AttendanceStatus | 'CLEAR', icon: ReactNode) => (stateOf(choice) === 'idle' ? icon : <SaveMark state={stateOf(choice)} />);
+  const choose = (next: AttendanceStatus, source: HTMLElement) => press(next, next === status ? null : source);
   const heading = attendanceHeading(status);
 
   return (
@@ -54,7 +51,7 @@ export function CompactAttendance({ attendance, context, onChoose, allowClear = 
           title="Went to Gym"
           onClick={(event) => choose('ATTENDED', event.currentTarget)}
         >
-          {mark('ATTENDED', status === 'ATTENDED' ? <AnimatedCheck /> : <Check size={16} aria-hidden="true" />)}
+          {status === 'ATTENDED' ? <AnimatedCheck /> : <Check size={16} aria-hidden="true" />}
         </button>
         <button
           type="button"
@@ -64,7 +61,7 @@ export function CompactAttendance({ attendance, context, onChoose, allowClear = 
           title="Did Not Go"
           onClick={(event) => choose('MISSED', event.currentTarget)}
         >
-          {mark('MISSED', <XIcon size={16} aria-hidden="true" />)}
+          <XIcon size={16} aria-hidden="true" />
         </button>
         {allowClear && (
           <button
@@ -72,10 +69,10 @@ export function CompactAttendance({ attendance, context, onChoose, allowClear = 
             className="icon-toggle icon-toggle--clear"
             aria-label="Clear Mark"
             title="Clear Mark"
-            disabled={!status && stateOf('CLEAR') === 'idle'}
-            onClick={() => press('CLEAR')}
+            disabled={!status}
+            onClick={() => press(null)}
           >
-            {mark('CLEAR', <Circle size={16} aria-hidden="true" />)}
+            <Circle size={16} aria-hidden="true" />
           </button>
         )}
       </div>

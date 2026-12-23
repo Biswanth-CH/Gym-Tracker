@@ -27,9 +27,10 @@ export function TodayLogPage({ profile, onBack }: TodayLogPageProps) {
         <BackButton label="Plan" onClick={onBack} />
       </nav>
       <header className="dashboard-header">
-        <p className="eyebrow">{profile.name}</p>
         <h1 className="page-title">Today’s data</h1>
-        <p className="today-page__date">{formatShortDate(context.todayKey)}</p>
+        <p className="today-page__date">
+          {profile.name} · {formatShortDate(context.todayKey)}
+        </p>
       </header>
       <section className="detail-card today-page__card" aria-label="Today's attendance">
         <CompactAttendance attendance={attendance} context={context} onChoose={choose} allowClear />

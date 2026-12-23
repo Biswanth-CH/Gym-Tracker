@@ -65,13 +65,13 @@ export function DayDetailsPage({ day, onBack, onSelectMuscleGroup }: DayDetailsP
       </nav>
 
       <header className="day-heading" aria-labelledby="day-heading">
+        <h1 id="day-heading" className="page-title">
+          {day.dayName}
+        </h1>
         <p className="day-heading__workout">
           {workoutName}
           {isToday && <span className="pill day-heading__today">Today</span>}
         </p>
-        <h1 id="day-heading" className="page-title">
-          {day.dayName}
-        </h1>
         <p className="day-heading__muscles" data-testid="day-muscles">
           {isRestDay ? REST_DAY_LABEL : muscleGroups.map((group) => group.name).join(' • ')}
         </p>

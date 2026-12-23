@@ -12,6 +12,7 @@ import { useLatest } from '../hooks/useLatest';
 import { useSettled } from '../hooks/useSettled';
 import { useToast } from '../hooks/useToast';
 import { Toast } from '../components/Toast';
+import { TabHeader } from '../components/TabHeader';
 import { errorMessage } from '../services/cloud/cloudErrors';
 import type { ExerciseCategory, LibraryExercise, MuscleGroup } from '../types/gym';
 import { haptic } from '../utils/haptics';
@@ -134,7 +135,7 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
             <BackButton label={backLabel} onClick={onBack} />
           </nav>
         )}
-        <header className="library-header">
+        <header className="dashboard-header">
           <h1 className="page-title">Favourites</h1>
         </header>
         {favorites.length === 0 ? (
@@ -156,9 +157,7 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
           <BackButton label={backLabel} onClick={onBack} />
         </nav>
       )}
-      <header className="library-header">
-        <h1 className="page-title">Exercises</h1>
-        {shared && <p className="library-header__note">Look up any exercise. Open a profile to track sets.</p>}
+      <TabHeader title="Exercises">
         <button
           type="button"
           className={`icon-button library-header__search${searchOpen ? ' is-active' : ''}`}
@@ -173,7 +172,8 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
         >
           {searchOpen ? <X size={20} aria-hidden="true" /> : <Search size={20} aria-hidden="true" />}
         </button>
-      </header>
+      </TabHeader>
+      {shared && <p className="library-header__note">Look up any exercise. Open a profile to track sets.</p>}
       <div className={`library-search${searchOpen ? ' is-open' : ''}`} data-testid="library-search-panel">
         <label className="split-search library-filters__search" htmlFor={searchId}>
           <Search size={16} aria-hidden="true" />

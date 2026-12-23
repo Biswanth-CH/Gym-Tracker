@@ -77,6 +77,16 @@ body {
   padding-bottom: calc(var(--nav-space) + 12px);
 }
 
+/* The title row of a tab. As high as the buttons that can stand in it, so every title is at one place. */
+.tab-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 12px;
+}
+
 /* A shade under the clock and the notch once the page has moved. */
 .app::before {
   content: '';
@@ -156,19 +166,9 @@ html[data-section='hub'][data-swipe-back] .page-transition:not(.page-transition-
   user-select: none;
   -webkit-user-select: none;
   transform-origin: 50% 100%;
-  transition: scale 280ms var(--ease), opacity 280ms var(--ease), transform 280ms var(--ease);
-  will-change: scale;
+  transition: opacity 280ms var(--ease), transform 280ms var(--ease);
+  will-change: scale, translate; /* both come from utils/navMotion.ts */
   view-transition-name: lg-nav; /* the bar stays put while pages change under it */
-}
-
-/* Reading down the page: a smaller bar. It grows back on the way up, at both ends, and when touched. */
-.bottom-nav[data-compact] .bottom-nav__inner {
-  scale: 0.82;
-}
-
-/* A finger on the bar: a little bigger, until it lifts. Small enough to stay inside the screen's edges. */
-.bottom-nav[data-touched] .bottom-nav__inner {
-  scale: 1.035;
 }
 
 html[data-intro='playing'] .bottom-nav__inner {
@@ -257,6 +257,7 @@ html[data-section='hub'] .bottom-nav__item.is-active {
 html[data-motion='reduced'] .bottom-nav__inner,
 html[data-motion='off'] .bottom-nav__inner {
   scale: none !important;
+  translate: none !important;
   transform: none !important;
 }
 

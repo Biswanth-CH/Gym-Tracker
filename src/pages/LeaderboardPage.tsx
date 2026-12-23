@@ -4,6 +4,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ProfileAvatar } from '../components/ProfileAvatar';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { DragSegmented } from '../components/ui/DragSegmented';
+import { TabHeader } from '../components/TabHeader';
 import { useProfileStreaks, type ProfileStreaks } from '../hooks/useProfileStreaks';
 import type { Profile } from '../types/gym';
 import { ordinal, rankByValue } from '../utils/leaderboard';
@@ -43,9 +44,7 @@ export function LeaderboardPage({ profiles, onOpenProfile }: LeaderboardPageProp
 
   return (
     <div className="page leaderboard-page" data-testid="leaderboard-page">
-      <header className="dashboard-header">
-        <h1 className="page-title">Leaderboard</h1>
-      </header>
+      <TabHeader title="Leaderboard" />
 
       {profiles.length === 0 ? (
         <EmptyState icon={<Users size={28} aria-hidden="true" />} title="No profiles yet" message="Add a profile on the Profiles tab to start the board." />

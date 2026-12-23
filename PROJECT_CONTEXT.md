@@ -484,6 +484,8 @@ Where this section and an older one differ (animation times, spacing, scrolling,
 - `#/profile/:id/overview/edit/look` opens Edit profile on Look.
 
 ### One look
+- Every tab starts with `TabHeader`: the title in a 44 px row, with its button at the right. The Profiles page has the logo instead. On pages with a back button the title comes right below it and small lines stand under the title, never above.
+- The Profile card shows the height in feet and inches only. The saved value stays in cm, and the form has both units. The pencil in its corner opens Edit profile on Body.
 - Icons: Lucide, one line thickness, no filled boxes. 20 px in rows, 16 px beside text, 24 px in the bar.
 - Cards: 16 px padding, 12 px to the next. Card titles use `.detail-card__title`, a value at the right goes in `.card-head`.
 - Done is `--color-done` and missed is `--color-danger` in every theme. The accent is for what can be tapped.
@@ -501,8 +503,9 @@ Where this section and an older one differ (animation times, spacing, scrolling,
 ### Scrolling and the bottom bar
 - The document never scrolls. `.page-transition` does. Use `utils/scroller.ts`, never `window.scrollY`.
 - `--nav-height`, `--nav-gap` and `--nav-space` in `styles/shell.css` are the only sizes for the bar. `--nav-gap` is 16 px on an iPhone with a home indicator and 8 px elsewhere. Pages end with `--nav-space` + 12 px, and pop-ups and fixed form buttons use it too.
-- With a finger on it the bar is 3.5% bigger (`data-touched`, set in `BottomNav`). It goes back when the finger lifts, slides off or the touch is cancelled. Not with reduced motion.
-- The bar shrinks and grows through `utils/navSize.ts`. Leaving a page keeps its scroll position for Back.
+- With a finger on it the bar is 3.5% bigger (`data-touched`, set in `BottomNav`). It goes back when the finger lifts, slides off or the touch is cancelled. That comes from `setNavTouched`. Not with reduced motion.
+- The bar's size follows a scroll by hand, pixel for pixel in both directions: nothing for the first 24 px, then 140 px down to 82%. Arriving at the end brings it back to full size with a bounce as strong as the arrival was fast. `utils/navSize.ts` works out the size and holds every value that decides the feel (`NAV_FEEL`), `utils/navMotion.ts` draws it with springs, and `useLiquidInteractions` feeds it. Page changes, saved positions and jumps don't count as scrolls. Don't put a CSS transition on the bar's `scale` or `translate`.
+- Leaving a page keeps its scroll position for Back.
 - `apple-mobile-web-app-status-bar-style` is `default` (WebKit bug 313800). iOS reads it only when the icon is added.
 
 ### Staying signed in, updates, offline
@@ -512,6 +515,7 @@ Where this section and an older one differ (animation times, spacing, scrolling,
 
 ### Forms
 - `useSave` + `SaveButton`: circle with spinner (at least 480 ms), then a check (560 ms), only after a real save. Blocks double taps.
+- Attendance buttons are the exception: mark, haptic and confetti or petals come on the tap, and the save runs behind them (`useAttendanceButtons`). A failed save puts the mark back and shows a message. The day dialog closes on the tap.
 - `useProblem` + `FieldError` + `utils/refuse.ts`: the form shakes once and the message stands next to its field.
 - `NumberInput` + `utils/typedNumber.ts` for weight, reps, sets, age and height.
 - `EmptyState` has `size: 'line'` for cards and `'section'`.
@@ -528,8 +532,8 @@ Where this section and an older one differ (animation times, spacing, scrolling,
 ### Animation rules
 - `--ease` or a spring, never linear. 200 to 300 ms. Lists come in 30 ms apart, six steps at most.
 - Exceptions: spinners, confetti, petals and the attendance reactions, the opening logo, the swipe hint, the timer ring, the rest-done pulse, the leaderboard crown, and anything dragged. A pill let go of after a drag still glides for 0.86 s. A tapped pill takes 0.3 s.
-- `utils/press.ts` is the one press listener for every button and link (100 ms down, 240 ms back). The bar, the switches with a pill, inputs and `[data-no-press]` move by themselves and are left out. Don't add `:active { transform: scale() }`. It also remembers the last tap, and `growFromTap` opens dialogs from there. `useLeaving` plays the way back.
+- `utils/press.ts` is the one press listener for every button and link (100 ms down, 240 ms back). The bar, the switches with a pill, inputs and `[data-no-press]` move by themselves and are left out. Don't add `:active { transform: scale() }`. A button whose tap area is stretched over a card must never be scaled itself: the tap area would shrink to the button and the tap would be lost, so the card is scaled (`isStretched`). It also remembers the last tap, and `growFromTap` opens dialogs from there. `useLeaving` plays the way back.
 - Reduced motion shows only fades (end of `styles/shell.css`). Add new entrance animations to that list.
 
 ### Checked
-219 unit tests. Browser scripts (not in this tree) ran against a local stand-in for Supabase at 320, 360, 375, 390, 412 and 430 px, and some widths between. The migration ran twice on a local PostgreSQL 16. Nothing ran against the live project, and nothing on a real iPhone.
+221 unit tests. Browser scripts (not in this tree) ran against a local stand-in for Supabase at 320, 360, 375, 390, 412 and 430 px, and some widths between. The migration ran twice on a local PostgreSQL 16. Nothing ran against the live project, and nothing on a real iPhone.

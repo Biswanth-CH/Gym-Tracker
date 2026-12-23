@@ -46,8 +46,8 @@ export function MuscleRegionPage({ profile, group, region, category, allowedExer
 
       <header className="region-header">
         <div className="region-header__text">
-          <p className="eyebrow">{group.name}</p>
           <h1 className="page-title">{region.name}</h1>
+          <p className="eyebrow">{group.name}</p>
           <p className="region-header__anatomical">{region.anatomicalName}</p>
           <div className="tabs region-header__tabs" role="tablist" aria-label="Exercise category">
             {TABS.map((tab) => (

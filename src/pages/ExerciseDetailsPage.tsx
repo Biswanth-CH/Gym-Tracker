@@ -154,11 +154,13 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
       </nav>
 
       <header className="exercise-header">
-        <p className="eyebrow">
-          {group.name} · {region.name}
-        </p>
         <div className="exercise-heading-row">
-          <h1 className="page-title">{exercise.name}</h1>
+          <div>
+            <h1 className="page-title">{exercise.name}</h1>
+            <p className="eyebrow">
+              {group.name} · {region.name}
+            </p>
+          </div>
           <div className="exercise-actions">
             <button
               type="button"

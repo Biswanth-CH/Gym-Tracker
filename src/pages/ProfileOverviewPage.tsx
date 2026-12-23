@@ -10,12 +10,13 @@ import { useToast } from '../hooks/useToast';
 import { errorMessage } from '../services/cloud/cloudErrors';
 import type { Profile } from '../types/gym';
 import { calculateCurrentStreak, calculateMonthStats, formatPercentage, getTrackedMonths } from '../utils/consistencyUtils';
-import { calculateBmi, formatFeetInches, formatHeightCm } from '../utils/profileDetails';
+import { calculateBmi, formatFeetInches } from '../utils/profileDetails';
 import { formatNumber } from '../utils/workoutUtils';
 import { DeviceSettingsCard } from '../components/AppStatusNotices';
 import { OverviewFacts, type OverviewFact } from '../components/OverviewFacts';
 import { getGenderLabel } from '../constants/profileOptions';
 import { SettingsCard, SettingsRow } from '../components/ui/SettingsRow';
+import { TabHeader } from '../components/TabHeader';
 import { DEFAULT_PROFILE_THEME, getProfileTheme } from '../constants/profileThemes';
 import { useProfileLocks } from '../hooks/useProfileLocks';
 
@@ -37,8 +38,8 @@ interface ProfileOverviewPageProps {
   onSwitchProfile: () => void;
 }
 
-/** Longer names don't fit beside the picture on a small phone. */
-const LONG_NAME = 14;
+/** Longer names don't fit between the picture and the pencil on a small phone. */
+const LONG_NAME = 12;
 
 /** Profile Settings for the active profile: details, key stats, summaries, body weight, device and account actions. */
 export function ProfileOverviewPage({
@@ -86,8 +87,7 @@ export function ProfileOverviewPage({
     { label: 'Weight', value: latestWeight && latestWeightLabel, onAdd: onOpenWeightData, testId: 'overview-weight' },
     {
       label: 'Height',
-      value: profile.heightCm !== null && formatHeightCm(profile.heightCm),
-      note: profile.heightCm !== null && formatFeetInches(profile.heightCm),
+      value: profile.heightCm !== null && formatFeetInches(profile.heightCm),
       onAdd: onOpenBody,
       testId: 'overview-height',
     },
@@ -97,13 +97,14 @@ export function ProfileOverviewPage({
 
   return (
     <div className="page profile-overview" data-testid="profile-overview">
+      <TabHeader title="Profile" />
       <SettingsCard label="You">
         <div className={`profile-head${profile.name.length > LONG_NAME ? ' is-long' : ''}`}>
           <button type="button" className="profile-head__avatar" onClick={onOpenEdit} aria-label="Edit profile picture and details">
             <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={76} />
           </button>
           <div className="profile-head__text">
-            <h1 className="page-title profile-head__name">{profile.name}</h1>
+            <h2 className="profile-head__name">{profile.name}</h2>
             {profile.gender !== 'PREFER_NOT_TO_SAY' && (
               <p className="profile-head__gender" data-testid="overview-gender">
                 {getGenderLabel(profile.gender)}
@@ -116,6 +117,9 @@ export function ProfileOverviewPage({
               </span>
             </p>
           </div>
+          <button type="button" className="profile-head__edit" onClick={onOpenBody} aria-label="Edit age and height" data-testid="overview-edit-body">
+            <Pencil size={16} aria-hidden="true" />
+          </button>
         </div>
         <OverviewFacts items={facts} />
       </SettingsCard>
