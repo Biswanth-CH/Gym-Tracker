@@ -71,8 +71,8 @@ describe('Phase 7 additions', () => {
   it('T-Bar Row has Wide Grip and Short Grip variations with distinct back mapping', () => {
     const wide = EXERCISES_BY_ID.get('plate-loaded-t-bar-row-wide-grip')!;
     const short = EXERCISES_BY_ID.get('plate-loaded-t-bar-row-short-grip')!;
-    expect(wide.name).toBe('T-Bar Row – Wide Grip');
-    expect(short.name).toBe('T-Bar Row – Short Grip');
+    expect(wide.name).toBe('T-Bar Row, Wide Grip');
+    expect(short.name).toBe('T-Bar Row, Short Grip');
     expect(wide.targets[0].regionId).toBe('mid-back');
     expect(short.targets.map((target) => target.regionId)).toEqual(['lats', 'mid-back']);
     for (const exercise of [wide, short]) {

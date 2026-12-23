@@ -1,5 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { KeyRound, Loader2 } from 'lucide-react';
+import { FieldError } from '../ui/FieldError';
+import { useProblem } from '../../hooks/useProblem';
 import { useAuth } from '../../auth/AuthProvider';
 import { PasswordField } from '../../pages/AuthPage';
 import { confirmAccountPassword } from '../../services/cloud/authService';
@@ -22,24 +24,25 @@ export function ForgotPinPanel({ profileId, profileName, onReset, onCancel }: Fo
   const passwordId = useId();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const problem = useProblem<'password'>();
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy || !password) return;
+    if (busy) return;
+    if (!password) return problem.show('password', 'Enter your account password.');
     setBusy(true);
-    setError(null);
+    problem.clear();
     try {
       await confirmAccountPassword(user?.email ?? '', password);
       setPassword('');
       const result = await profilePinService.resetProfilePinAfterReauthentication(profileId);
       if (!result.ok) {
-        setError(describePinFailure(result));
+        problem.show('password', describePinFailure(result));
         return;
       }
       onReset();
     } catch (resetError) {
-      setError(errorMessage(resetError, 'Could not reset the PIN.'));
+      problem.show('password', errorMessage(resetError, 'Could not reset the PIN.'));
     } finally {
       setBusy(false);
     }
@@ -49,20 +52,16 @@ export function ForgotPinPanel({ profileId, profileName, onReset, onCancel }: Fo
     <form className="form forgot-pin" onSubmit={submit} noValidate data-testid="forgot-pin">
       <p className="detail-card__text">
         Enter the password of <strong>{user?.email}</strong> to remove the PIN from <strong>{profileName}</strong>. You can set a new PIN afterwards
-        in Edit Profile.
+        under Security.
       </p>
-      <PasswordField id={passwordId} label="Account password" value={password} onChange={setPassword} autoComplete="current-password" testId="forgot-pin-password" />
-      {error && (
-        <p className="field__error" role="alert">
-          {error}
-        </p>
-      )}
+      <PasswordField id={passwordId} label="Account password" value={password} onChange={setPassword} autoComplete="current-password" testId="forgot-pin-password" invalid={problem.input('password')} />
+      <FieldError problem={problem} at="password" />
       <div className="modal__actions">
         <button type="button" className="button button--ghost" onClick={onCancel} disabled={busy}>
           Cancel
         </button>
-        <button type="submit" className="button button--primary" disabled={busy || !password} data-testid="forgot-pin-submit">
-          {busy ? <Loader2 size={18} className="spin" aria-hidden="true" /> : <KeyRound size={18} aria-hidden="true" />} Remove PIN
+        <button type="submit" className="button button--primary" disabled={busy} data-testid="forgot-pin-submit">
+          {busy ? <Loader2 size={16} className="spin" aria-hidden="true" /> : <KeyRound size={16} aria-hidden="true" />} Remove PIN
         </button>
       </div>
     </form>

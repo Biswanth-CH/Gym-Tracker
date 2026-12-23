@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
 import { Toast } from '../components/Toast';
 import { MonthlyStatistics } from '../components/consistency/MonthlyStatistics';
 import { useAttendanceTracker } from '../hooks/useAttendanceTracker';
-import { useCloudSlice } from '../hooks/useCloud';
 import { useToast } from '../hooks/useToast';
 import type { Profile } from '../types/gym';
-import { calculateMonthStats, calculateRangeStats, getTrackedMonths } from '../utils/consistencyUtils';
+import { calculateMonthStats, calculateRangeStats, getTrackedMonths, formatPercentage } from '../utils/consistencyUtils';
 
 interface MonthlyStatisticsPageProps {
   profile: Profile;
@@ -23,7 +21,6 @@ const TRACKED_MONTH_COUNT = 12;
  */
 export function MonthlyStatisticsPage({ profile, backLabel, onBack }: MonthlyStatisticsPageProps) {
   const { toast, showToast } = useToast();
-  const phase = useCloudSlice((snapshot) => snapshot.phase);
   const { todayKey, attendance, context } = useAttendanceTracker(profile, showToast);
   const months = useMemo(() => getTrackedMonths(todayKey, TRACKED_MONTH_COUNT), [todayKey]);
   const [selectedMonthKey, setSelectedMonthKey] = useState(months[months.length - 1].key);
@@ -41,13 +38,13 @@ export function MonthlyStatisticsPage({ profile, backLabel, onBack }: MonthlySta
       <nav className="top-bar" aria-label="Page navigation">
         <BackButton label={backLabel} onClick={onBack} />
       </nav>
-      {phase === 'loading' ? (
-        <p className="loading-label" role="status">
-          <Loader2 size={16} className="spin" aria-hidden="true" /> Loading statistics…
+      <header className="dashboard-header">
+        <h1 className="page-title">Monthly statistics</h1>
+        <p className="page-subtitle" data-testid="year-summary">
+          Last 12 months: {yearStats.visits} of {yearStats.validDays} gym days · <strong>{formatPercentage(yearStats.percentage)}</strong>
         </p>
-      ) : (
-        <MonthlyStatistics rows={[...monthlyRows].reverse()} yearStats={yearStats} selectedMonthKey={selectedMonthKey} onSelectMonth={setSelectedMonthKey} />
-      )}
+      </header>
+      <MonthlyStatistics rows={[...monthlyRows].reverse()} selectedMonthKey={selectedMonthKey} onSelectMonth={setSelectedMonthKey} />
       <Toast toast={toast} />
     </div>
   );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isDayId } from '../constants/workoutSchedule';
 import type { ExerciseCategory, Route } from '../types/gym';
+import { rememberScroll, rememberedScroll } from '../utils/scroller';
 import { parentRoute, routeChain, routeKey } from '../utils/routeParent';
 
 /**
@@ -9,11 +10,13 @@ import { parentRoute, routeChain, routeKey } from '../utils/routeParent';
  * the browser / phone back button.
  *
  *   #/
+ *   #/new-profile                (Add profile)
  *   #/leaderboard | #/exercises[/<exercise>] | #/timer   (shared Profiles section)
  *   #/profile/<id>
  *   #/profile/<id>/today         (today's attendance + weight)
  *   #/profile/<id>/consistency
  *   #/profile/<id>/overview
+ *   #/profile/<id>/overview/(edit[/look]|security|feedback)
  *   #/profile/<id>/(overview|consistency)/(weight-data|monthly-statistics)
  *   …/exercise/<exercise>/form   (form reference videos; day and library routes)
  *   #/profile/<id>/library/favorites   (favourite exercises, full page)
@@ -40,6 +43,7 @@ export function parseHash(hash: string): Route {
     });
 
   if (s[0] === 'leaderboard') return { name: 'leaderboard' };
+  if (s[0] === 'new-profile') return { name: 'profile-new' };
   if (s[0] === 'timer') return { name: 'shared-timer' };
   if (s[0] === 'exercises') return s[1] ? { name: 'shared-exercise', exerciseId: s[1] } : { name: 'shared-exercises' };
   if (s[0] !== 'profile' || !s[1]) return { name: 'profiles' };
@@ -50,7 +54,9 @@ export function parseHash(hash: string): Route {
     const from = s[2];
     if (s[3] === 'weight-data') return { name: 'weight-data', profileId, from };
     if (s[3] === 'monthly-statistics') return { name: 'monthly-statistics', profileId, from };
-    if (s[3] === 'edit' && from === 'overview') return { name: 'profile-edit', profileId };
+    if (s[3] === 'edit' && from === 'overview') return { name: 'profile-edit', profileId, ...(s[4] === 'look' || s[4] === 'body' ? { step: s[4] } : {}) };
+    if (s[3] === 'security' && from === 'overview') return { name: 'security', profileId };
+    if (s[3] === 'feedback' && from === 'overview') return { name: 'feedback', profileId };
     return from === 'consistency' ? { name: 'consistency', profileId } : { name: 'overview', profileId };
   }
   if (s[2] === 'library') {
@@ -97,6 +103,8 @@ export function routeToHash(route: Route): string {
   switch (route.name) {
     case 'profiles':
       return '#/';
+    case 'profile-new':
+      return '#/new-profile';
     case 'leaderboard':
       return '#/leaderboard';
     case 'shared-timer':
@@ -114,7 +122,11 @@ export function routeToHash(route: Route): string {
     case 'overview':
       return `#/profile/${enc(route.profileId)}/overview`;
     case 'profile-edit':
-      return `#/profile/${enc(route.profileId)}/overview/edit`;
+      return `#/profile/${enc(route.profileId)}/overview/edit${route.step ? `/${route.step}` : ''}`;
+    case 'security':
+      return `#/profile/${enc(route.profileId)}/overview/security`;
+    case 'feedback':
+      return `#/profile/${enc(route.profileId)}/overview/feedback`;
     case 'library':
       return `#/profile/${enc(route.profileId)}/library`;
     case 'library-favorites':
@@ -161,6 +173,8 @@ export interface HashRouteControls {
   below: () => Route | null;
   /** How the current page arrived. 'restore' = swipe back or the phone's Back: don't animate it in again. */
   arrival: Arrival;
+  /** Where the page should be scrolled to: as it was left when going back, else the top. null keeps it as it is. */
+  scrollTop: number | null;
 }
 
 /*
@@ -197,11 +211,15 @@ export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions
   const travelling = useRef(false);
   const arrival = useRef<Arrival>('nav');
 
-  const show = useCallback((next: Route, keepScroll: boolean, how: Arrival = 'nav') => {
+  const scrollTop = useRef<number | null>(null);
+
+  const show = useCallback((next: Route, scroll: 'keep' | 'top' | 'back', how: Arrival = 'nav') => {
+    rememberScroll(routeToHash(current.current));
+    scrollTop.current = scroll === 'keep' ? null : scroll === 'back' ? rememberedScroll(routeToHash(next)) : 0;
     current.current = next;
     arrival.current = how;
     setRoute(next);
-    if (!keepScroll) window.scrollTo({ top: 0 });
+    window.dispatchEvent(new Event(PAGE_EVENT));
   }, []);
 
   /** Bring history in line with `planned`: step back to the shared page, then replace / push. */
@@ -248,6 +266,7 @@ export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions
       }
       const landed = parseHash(window.location.hash);
       const entry = readEntry();
+      const back = entry !== null && entry.gt < planned.current.length - 1;
       if (entry) {
         planned.current = entry.chain;
       } else {
@@ -256,7 +275,7 @@ export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions
         window.history.replaceState({ gt: planned.current.length - 1, chain: planned.current } satisfies Entry, '', window.location.href);
       }
       // The phone's own Back already animated: the page just appears, without its entrance.
-      if (routeToHash(landed) !== routeToHash(current.current)) show(landed, false, 'restore');
+      if (routeToHash(landed) !== routeToHash(current.current)) show(landed, back ? 'back' : 'top', 'restore');
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -270,9 +289,10 @@ export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions
       // Keep the exact pages already underneath (e.g. the Alternatives tab of a region).
       const kept = planned.current;
       for (let i = 0; i < wanted.length - 1 && i < kept.length && keyOf(kept[i]) === keyOf(wanted[i]); i += 1) wanted[i] = kept[i];
+      const back = wanted.length < kept.length && keyOf(kept[wanted.length - 1]) === keyOf(hash);
       planned.current = wanted;
       if (!travelling.current) sync();
-      show(next, Boolean(options.replace), options.restore ? 'restore' : 'nav');
+      show(next, options.replace ? 'keep' : back ? 'back' : 'top', options.restore ? 'restore' : 'nav');
     },
     [show, sync],
   );
@@ -292,10 +312,12 @@ export function useHashRoute(): [Route, (route: Route, options?: NavigateOptions
     return () => window.removeEventListener(BACK_EVENT, onBack);
   }, [navigate, below]);
 
-  return [route, navigate, { below, arrival: arrival.current }];
+  return [route, navigate, { below, arrival: arrival.current, scrollTop: scrollTop.current }];
 }
 
 /** Dispatched on window to go to the page beneath the current one. */
 export const BACK_EVENT = 'gymtrack:back';
 /** Dispatched on window while a swipe back runs: detail 'start' draws the page beneath, 'end' drops it. */
 export const PEEK_EVENT = 'gymtrack:peek';
+/** Dispatched on window when another page opens. */
+export const PAGE_EVENT = 'gymtrack:page';

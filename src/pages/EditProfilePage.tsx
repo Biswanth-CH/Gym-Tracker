@@ -6,6 +6,8 @@ import { haptic } from '../utils/haptics';
 
 interface EditProfilePageProps {
   profile: Profile;
+  /** Opens the form on this step. */
+  step?: 'body' | 'look';
   /** Back to Profile settings (after Save, Cancel or the back button). */
   onDone: () => void;
   onSave: (input: ProfileInput) => Promise<void>;
@@ -13,19 +15,19 @@ interface EditProfilePageProps {
 }
 
 /** Edit profile as a full page (same steps and fields as before, no pop-up). */
-export function EditProfilePage({ profile, onDone, onSave, onDelete }: EditProfilePageProps) {
+export function EditProfilePage({ profile, step, onDone, onSave, onDelete }: EditProfilePageProps) {
   const single = useMemo(() => [profile], [profile]);
   const streaks = useProfileStreaks(single);
   return (
     <div className="page edit-profile-page" data-testid="edit-profile-page">
       <ProfileModal
         isOpen
-        presentation="page"
         profile={profile}
+        firstStep={step}
         streakDays={streaks.get(profile.id)?.currentStreak ?? 0}
         onClose={onDone}
-        onSave={async (input) => {
-          await onSave(input);
+        onSave={onSave}
+        onSaved={() => {
           haptic('success');
           onDone();
         }}

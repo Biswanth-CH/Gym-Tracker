@@ -41,7 +41,7 @@ export function SharedExercisePage({ exercise, onBack }: SharedExercisePageProps
           <h1 className="page-title">{exercise.name}</h1>
           <div className="exercise-actions">
             <button type="button" className="button button--ghost button--compact" onClick={restTimer.open} data-testid="open-rest-timer">
-              <Timer size={14} aria-hidden="true" /> Rest timer
+              <Timer size={16} aria-hidden="true" /> Rest timer
             </button>
           </div>
         </div>
@@ -59,7 +59,7 @@ export function SharedExercisePage({ exercise, onBack }: SharedExercisePageProps
           </p>
           <MuscleAnatomyDiagram muscleGroupId={group.id} regionId={region.id} size="sm" />
           <button type="button" className="button button--ghost button--compact target-visual__view" onClick={() => setShowTargets(true)} data-testid="view-target-muscles">
-            <Eye size={14} aria-hidden="true" /> View
+            <Eye size={16} aria-hidden="true" /> View
           </button>
         </section>
       )}

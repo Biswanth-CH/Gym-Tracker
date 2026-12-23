@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { BookOpen, CalendarDays, ChartNoAxesColumnIncreasing, Timer, Trophy, Users } from 'lucide-react';
 import type { Profile, Route } from '../types/gym';
 import { haptic } from '../utils/haptics';
+import { currentMotionLevel } from '../utils/motion';
 import { HUB_TABS, NAV_TABS, activeHubTab, activeNavTab, isHubRoute, nearestTabForOffset, pillOffsetAt, type HubTabId, type NavTabId } from '../utils/navTabs';
+import { scroller } from '../utils/scroller';
 import { ProfileAvatar } from './ProfileAvatar';
 
 interface BottomNavProps {
@@ -36,7 +38,10 @@ const ICON = {
 } as const;
 
 /** Inner padding of the bar (px) — the pill's track starts and ends this far inside the bar. */
-const TRACK_INSET = 5;
+const TRACK_INSET = 4;
+
+/** How far a finger may slide past the bar (px) and still count as on it. */
+const TOUCH_SLACK = 16;
 
 interface DragState {
   pointerId: number;
@@ -67,6 +72,7 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
   // After the finger lifts, the pill glides home slowly instead of snapping.
   const [settling, setSettling] = useState(false);
   const settleTimer = useRef(0);
+  const releaseTouch = useRef<() => void>();
   const hub = isHubRoute(route);
   const tabs: readonly AnyTab[] = hub ? HUB_TABS : NAV_TABS;
   const count = tabs.length;
@@ -76,47 +82,62 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
   const [pendingIndex, setPendingIndex] = useState<number | null>(null);
   useEffect(() => setPendingIndex(null), [activeIndex]);
 
-  // Droplet stretch when the pill travels after a tap (a drag already moved it with the finger).
-  const [moving, setMoving] = useState<'left' | 'right' | null>(null);
-  const lastIndex = useRef(activeIndex);
-  const fromDrag = useRef(false);
-  useEffect(() => {
-    if (lastIndex.current === activeIndex) return undefined;
-    const direction = activeIndex > lastIndex.current ? 'right' : 'left';
-    lastIndex.current = activeIndex;
-    if (fromDrag.current) {
-      fromDrag.current = false;
-      return undefined;
-    }
-    setMoving(direction);
-    const timer = window.setTimeout(() => setMoving(null), 460);
-    return () => window.clearTimeout(timer);
-  }, [activeIndex]);
-
   useEffect(
     () => () => {
       window.cancelAnimationFrame(frame.current);
       window.clearTimeout(settleTimer.current);
+      releaseTouch.current?.();
     },
     [],
   );
 
-  if (!hub && !profile) return null;
-
   const shownIndex = hoverIndex ?? pendingIndex ?? activeIndex;
+  // Which way the pill travels. Its front edge goes first, so it has to be known in the same render.
+  const travel = useRef<{ index: number; direction: 'left' | 'right' }>({ index: shownIndex, direction: 'right' });
+  if (travel.current.index !== shownIndex) travel.current = { index: shownIndex, direction: shownIndex > travel.current.index ? 'right' : 'left' };
+
+  if (!hub && !profile) return null;
 
   const select = (tab: AnyTab) => {
     if (tab !== active) haptic('tap');
-    else window.scrollTo({ top: 0, behavior: 'smooth' }); // tapping the open tab returns to the top
+    else scroller().scrollTo({ top: 0, behavior: currentMotionLevel() === 'full' ? 'smooth' : 'auto' }); // tapping the open tab returns to the top
     if (hub) onSelectHub(tab as HubTabId);
     else onSelect(tab as NavTabId);
   };
 
+  /** The track in the bar's own pixels. `at` turns a place on the screen into one on the bar, which grows under a finger. */
   const track = () => {
     const bar = barRef.current;
     if (!bar) return null;
     const rect = bar.getBoundingClientRect();
-    return { left: rect.left + TRACK_INSET, width: rect.width - TRACK_INSET * 2 };
+    const at = (clientX: number) => ((clientX - rect.left) * bar.offsetWidth) / rect.width;
+    return { left: TRACK_INSET, width: bar.offsetWidth - TRACK_INSET * 2, at };
+  };
+
+  /** The bar is a little bigger while a finger is on it. Straight to the DOM, like the pill. */
+  const setTouched = (touched: boolean) => barRef.current?.parentElement?.toggleAttribute('data-touched', touched);
+
+  const watchTouch = (pointerId: number) => {
+    releaseTouch.current?.();
+    setTouched(true);
+    // On the window: a finger that slides off the bar, or that the browser takes for scrolling, lets go of it too.
+    const onMove = (event: PointerEvent) => {
+      const rect = barRef.current?.getBoundingClientRect();
+      if (event.pointerId === pointerId && rect) setTouched(event.clientY > rect.top - TOUCH_SLACK && event.clientX > rect.left - TOUCH_SLACK && event.clientX < rect.right + TOUCH_SLACK);
+    };
+    const onEnd = (event: PointerEvent) => {
+      if (event.pointerId === pointerId) releaseTouch.current?.();
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    releaseTouch.current = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+      releaseTouch.current = undefined;
+      setTouched(false);
+    };
   };
 
   /** Paint the pill at `offset` px with a speed-based stretch — straight to the DOM, once per frame. */
@@ -125,13 +146,19 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
     const state = drag.current;
     const pill = pillRef.current;
     if (!state || !pill) return;
-    const stretch = Math.min(0.28, Math.abs(state.velocity) * 0.18);
-    pill.style.transform = `translate3d(${state.offset}px, 0, 0)`;
-    pill.style.scale = `${1.06 + stretch} ${1.1 - stretch * 0.45}`;
+    const bounds = track();
+    if (!bounds) return;
+    // Both edges move: the one ahead runs on a little with the speed of the finger.
+    const lead = Math.min(20, Math.abs(state.velocity) * 12);
+    const left = state.offset - (state.velocity < 0 ? lead : 0);
+    const right = bounds.width - state.offset - bounds.width / count - (state.velocity > 0 ? lead : 0);
+    pill.style.left = `${TRACK_INSET + Math.max(0, left)}px`;
+    pill.style.right = `${TRACK_INSET + Math.max(0, right)}px`;
   };
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    watchTouch(event.pointerId);
     drag.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -168,7 +195,7 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
     state.velocity = state.velocity * 0.6 + ((event.clientX - state.lastX) / dt) * 0.4; // px per ms, smoothed
     state.lastX = event.clientX;
     state.lastT = event.timeStamp;
-    state.offset = pillOffsetAt(event.clientX, bounds.left, bounds.width, count);
+    state.offset = pillOffsetAt(bounds.at(event.clientX), bounds.left, bounds.width, count);
     const index = nearestTabForOffset(state.offset, bounds.width, count);
     if (hovered.current !== index) {
       hovered.current = index;
@@ -192,8 +219,8 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
     const pill = pillRef.current;
     // Hand the pill back to CSS: it springs from where the finger left it to its tab.
     if (pill) {
-      pill.style.transform = '';
-      pill.style.scale = '';
+      pill.style.left = '';
+      pill.style.right = '';
     }
     if (state?.dragging) {
       window.clearTimeout(settleTimer.current);
@@ -212,7 +239,6 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
     const bounds = track();
     const target = bounds ? nearestTabForOffset(state.offset, bounds.width, count) : activeIndex;
     if (target !== activeIndex) {
-      fromDrag.current = true;
       setPendingIndex(target);
       select(tabs[target]);
     }
@@ -221,7 +247,7 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
   return (
     <nav className={`bottom-nav${hub ? ' bottom-nav--hub' : ''}`} aria-label="Primary" data-testid="bottom-nav">
       <div
-        className={`bottom-nav__inner${dragging ? ' is-dragging' : ''}${settling ? ' is-settling' : ''}${moving ? ` is-moving is-moving--${moving}` : ''}`}
+        className={`bottom-nav__inner${dragging ? ' is-dragging' : ''}${settling ? ' is-settling' : ''} is-moving--${travel.current.direction}`}
         ref={barRef}
         style={{ ['--active-index' as string]: shownIndex, ['--tab-count' as string]: count }}
         onPointerDown={onPointerDown}
@@ -266,7 +292,7 @@ export function BottomNav({ route, profile, onSelect, onSelectHub }: BottomNavPr
               onClick={() => select(tab)}
               data-testid={`nav-${tab}`}
             >
-              <Icon size={22} aria-hidden="true" />
+              <Icon size={24} aria-hidden="true" />
               <span className="bottom-nav__label">{LABEL[tab]}</span>
             </button>
           );

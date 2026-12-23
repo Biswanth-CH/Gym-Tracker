@@ -31,8 +31,14 @@ export function isStoragePathReferenced(path: string): boolean {
   );
 }
 
+/** Every table that can point at a picture is in the store. Until then "unused" is only a guess. */
+export function allReferencesKnown(): Promise<boolean> {
+  return cloudStore.ensure(['gym_profiles', 'profile_card_backgrounds', 'account_split_day_backgrounds', 'account_background_images']);
+}
+
 /** Deletes the files nobody references. Best effort: a failed cleanup only leaves an unused private file. */
 export async function deleteFilesIfUnreferenced(paths: readonly string[]): Promise<void> {
+  if (!(await allReferencesKnown())) return;
   const unused = [...new Set(paths)].filter((path) => path && !isStoragePathReferenced(path));
   if (unused.length > 0) await removeProfilePhotos(unused).catch(() => undefined);
 }

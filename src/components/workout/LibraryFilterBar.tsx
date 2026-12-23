@@ -51,7 +51,7 @@ export function LibraryFilterBar({ filters, onChange, showFavorites }: LibraryFi
     <li key={key}>
       <button type="button" role="radio" aria-checked={selected} className={`filter-option${selected ? ' is-selected' : ''}`} onClick={onPick} data-testid={`filter-option-${key}`}>
         <span>{label}</span>
-        {selected && <Check size={18} aria-hidden="true" />}
+        {selected && <Check size={20} aria-hidden="true" />}
       </button>
     </li>
   );

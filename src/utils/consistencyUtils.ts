@@ -179,7 +179,7 @@ export function calculateLongestStreak(attendance: AttendanceMap, context: Track
 
 /** Rounded whole-number percentage for display, e.g. 70.59 → "71%". */
 export function formatPercentage(percentage: number | null): string {
-  return percentage === null ? '—' : `${Math.round(percentage)}%`;
+  return percentage === null ? '-' : `${Math.round(percentage)}%`;
 }
 
 /* ---------- Calendar grid ---------- */

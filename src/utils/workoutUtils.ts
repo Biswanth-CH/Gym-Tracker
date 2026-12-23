@@ -63,11 +63,11 @@ export function weightFieldLabel(exercise: LibraryExercise): string | null {
 /** Human summary of one set, e.g. "40 kg × 12", "BW × 15", "Assist 30 kg × 8", "45 s". */
 export function formatSet(set: Pick<WorkoutSet, 'weight' | 'weightUnit' | 'repetitions'>, exercise: LibraryExercise): string {
   const amount =
-    set.repetitions === null ? '—' : exercise.measure === 'SECONDS' ? `${set.repetitions} s` : `${set.repetitions}`;
+    set.repetitions === null ? '-' : exercise.measure === 'SECONDS' ? `${set.repetitions} s` : `${set.repetitions}`;
   const weight = set.weight ?? 0;
   switch (exercise.loadType) {
     case 'WEIGHTED':
-      return `${set.weight === null ? '—' : formatWeight(weight, set.weightUnit)} × ${amount}`;
+      return `${set.weight === null ? '-' : formatWeight(weight, set.weightUnit)} × ${amount}`;
     case 'BODYWEIGHT':
       return weight > 0 ? `BW + ${formatWeight(weight, set.weightUnit)} × ${amount}` : `BW × ${amount}`;
     case 'ASSISTED':

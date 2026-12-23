@@ -1,0 +1,488 @@
+/* Saving, what is wrong in a form, empty places, hints and the weight chart's marker. */
+
+/* ---------- Save button ---------- */
+.save-slot {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.save-button.save-button {
+  position: relative;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  transition: width 300ms var(--ease);
+}
+
+.save-button:not([data-state='idle']) {
+  width: 44px;
+  flex: none;
+}
+
+.save-button__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  white-space: nowrap;
+  transition: opacity 200ms var(--ease);
+}
+
+[data-state='saving'] > .save-button__label,
+[data-state='saved'] > .save-button__label {
+  opacity: 0;
+}
+
+.save-button__ring,
+.save-button__check {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.save-button__ring {
+  width: 24px;
+  height: 24px;
+  border: 3px solid color-mix(in srgb, currentcolor 30%, transparent);
+  border-top-color: currentcolor;
+  border-radius: 50%;
+  animation: save-turn 700ms linear infinite;
+}
+
+.save-button__check {
+  animation: save-check 300ms var(--ease) backwards;
+}
+
+.save-button__check path {
+  stroke-dasharray: 26;
+  animation: save-draw 300ms var(--ease) 60ms backwards;
+}
+
+@keyframes save-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes save-check {
+  from {
+    scale: 0.4;
+  }
+}
+
+@keyframes save-draw {
+  from {
+    stroke-dashoffset: 26;
+  }
+}
+
+@keyframes save-breathe {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* Attendance: the same, in the buttons it already had. */
+.chip-slot {
+  display: flex;
+  justify-content: center;
+}
+
+.chip-slot > .chip-button {
+  position: relative;
+  flex: none;
+  justify-content: center;
+  transition: width 300ms var(--ease);
+}
+
+.chip-slot > .chip-button:not([data-state='idle']) {
+  height: 44px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.icon-toggle,
+.attendance-option__icon {
+  position: relative;
+}
+
+.icon-toggle .save-button__ring,
+.attendance-option__icon .save-button__ring {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---------- What is wrong, next to the field ---------- */
+.field__error {
+  scroll-margin: 96px 0 112px;
+}
+
+.field__input[aria-invalid='true'],
+.set-row__input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 1px var(--color-danger);
+}
+
+/* ---------- Nothing here yet ---------- */
+.empty-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.empty-line__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--color-brand);
+}
+
+.empty-line__title {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.empty-line > .button {
+  flex: none;
+}
+
+/* ---------- Hints ---------- */
+.gesture-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+/* ---------- Weight chart: a finger can slide over it ---------- */
+.weight-chart {
+  position: relative;
+}
+
+.weight-chart__plot {
+  border-radius: 12px;
+  cursor: crosshair;
+  /* Up and down still scrolls the page, sideways picks a day. */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.weight-chart__dot {
+  pointer-events: none;
+}
+
+.weight-chart__guide {
+  stroke: var(--color-brand);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+.weight-chart__marker-dot {
+  fill: var(--color-brand);
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.weight-chart__marker,
+.weight-chart__marker-dot {
+  transition: transform 260ms var(--ease);
+}
+
+.weight-chart__plot.is-sliding .weight-chart__marker,
+.weight-chart__plot.is-sliding .weight-chart__marker-dot {
+  transition: none;
+}
+
+.weight-chart__caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+}
+
+.weight-chart__caption .weight-chart__tooltip {
+  margin: 0;
+}
+
+/* ---------- New profile: fill the other two tabs too ---------- */
+.profile-nudge {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.profile-nudge__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.profile-nudge__text {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.profile-nudge__text > span {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---------- Reduced motion: only fades ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .save-button.save-button,
+  .chip-slot > .chip-button,
+  .save-button__label {
+    transition: none;
+  }
+
+  .save-button__check,
+  .save-button__check path {
+    animation: none;
+  }
+
+  html :is(.save-button__ring.save-button__ring, .spin.spin, .spinner.spinner) {
+    animation: save-breathe 1400ms ease-in-out infinite !important;
+  }
+}
+
+html:is([data-motion='off'], [data-motion='reduced']) :is(.save-button__ring.save-button__ring, .spin.spin, .spinner.spinner) {
+  animation: save-breathe 1400ms ease-in-out infinite !important;
+}
+
+.set-row > .field__error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.chip-button > .save-button__label {
+  padding: 0;
+}
+
+/* The narrowest phones: today's date above its two buttons, and the weight range above Log. */
+@media (max-width: 360px) {
+  .day-card .day-card__text .day-card__day {
+    font-size: var(--text-sm);
+  letter-spacing: var(--tracking-title);
+    white-space: nowrap;
+  }
+
+  .weight-calendar__cell .weight-calendar__value {
+    font-size: var(--text-tiny);
+  letter-spacing: var(--tracking-title);
+  }
+
+  .progress-summary__today .today-log,
+  .weight-card__toolbar.weight-card__toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .progress-summary__today .today-log__actions {
+    flex: 1 1 100%;
+  }
+
+  .chip-slot {
+    flex: 1;
+  }
+
+  .weight-card__toolbar > .segmented,
+  .weight-card__toolbar > .weight-card__log {
+    flex: 1 1 100%;
+  }
+}
+
+.split-day > .field__error {
+  margin: 0 16px 12px;
+}
+
+.pr-form__row {
+  align-items: start;
+}
+
+/* ---------- Feedback ---------- */
+.feedback-stars {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.feedback-star {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-subtle);
+}
+
+.feedback-star svg {
+  transition: fill 200ms var(--ease), color 200ms var(--ease);
+}
+
+.feedback-star.is-on {
+  color: #ffc53d;
+}
+
+.feedback-star.is-on svg {
+  fill: currentcolor;
+}
+
+.feedback-form {
+  display: grid;
+  gap: 16px;
+}
+
+.feedback-form .field {
+  margin: 0;
+}
+
+.feedback-form .field__error {
+  text-align: center;
+}
+
+.feedback-form .field .field__error {
+  text-align: left;
+}
+
+.feedback-form__note {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}
+
+.exercise-card .exercise-card__equipment {
+  overflow: visible;
+  white-space: normal;
+}
+
+/* ---------- At least 44 px to tap ----------
+   Small controls keep their size, and take taps from a little around them. */
+:where(.button, .chip-button, .icon-button, .segmented__option, .tabs__tab, .info-carousel__dot) {
+  position: relative;
+}
+
+:is(.button, .chip-button, .icon-button, .segmented__option, .tabs__tab, .info-carousel__dot)::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  content: '';
+  translate: -50% -50%;
+}
+
+/* ---------- Long names wrap onto a second line instead of being cut ---------- */
+.profile-tile .profile-tile__name-text,
+.podium__name,
+.rank-row__name,
+.hub-leader__text,
+.profile-identity .profile-identity__name,
+.dashboard-identity-row .profile-identity__name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.hub-leader .hub-leader__text {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.hub-header {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The streak has its own corner, so the names of two tiles stand at the same height. */
+.profile-tile .profile-tile__name .profile-tile__streak {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  left: auto;
+  margin: 0;
+}
+
+.profile-tile .profile-tile__name-text {
+  text-align: left;
+}
+
+/* Icons never shrink beside a long text. */
+.lucide {
+  flex: none;
+}
+
+/* A long name gets the whole width of the card, above the picture. */
+.profile-head.is-long {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 16px;
+}
+
+.profile-head.is-long .profile-head__text {
+  display: contents;
+}
+
+.profile-head.is-long .profile-head__name {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin-bottom: 8px;
+  font-size: var(--text-xl);
+}
+
+.profile-head.is-long .profile-head__avatar {
+  grid-row: 2 / span 2;
+}
+
+/* The three tiles of the month: icon above its label when there is no room for both. */
+@media (max-width: 359px) {
+  .summary-tile dt {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .summary-tile__unit {
+    font-size: var(--text-tiny);
+  }
+
+  /* Text first where three filters or two long tabs share the width. */
+  .filter-button > svg:first-child,
+  .region-header__tabs .tabs__tab > svg {
+    display: none;
+  }
+}

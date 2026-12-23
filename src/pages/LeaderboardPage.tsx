@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronRight, Crown, Users } from 'lucide-react';
+import { ChevronRight, Crown, Flame, Users } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { ProfileAvatar } from '../components/ProfileAvatar';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
@@ -59,14 +59,14 @@ export function LeaderboardPage({ profiles, onOpenProfile }: LeaderboardPageProp
             onChange={setMetricId}
           />
 
-          {!anyScore && <p className="leaderboard-page__empty">Nobody is on the board yet. Mark a gym day to get going.</p>}
+          {!anyScore && <EmptyState size="line" icon={<Flame size={16} />} title="Mark a gym day to start" />}
 
           {podiumOrder.length > 0 && (
             <ol className={`podium podium--${podiumOrder.length}`} key={metricId} aria-label="Top three">
               {podiumOrder.map(({ profile, rank, stats: s }) => (
                 <li key={profile.id} className={`podium__place podium__place--${rank === 1 && metric.read(s) > 0 ? 'first' : rank === 2 ? 'second' : 'third'}`}>
                   <button type="button" className="podium__who" onClick={() => onOpenProfile(profile)} aria-label={`${ordinal(rank)}: ${profile.name}, ${metric.show(s)} ${metric.unit}`}>
-                    {rank === 1 && metric.read(s) > 0 && <Crown size={18} className="podium__crown" aria-hidden="true" />}
+                    {rank === 1 && metric.read(s) > 0 && <Crown size={20} className="podium__crown" aria-hidden="true" />}
                     <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={rank === 1 ? 64 : 52} />
                     <span className="podium__name">{profile.name}</span>
                     <span className="podium__value">
@@ -83,9 +83,9 @@ export function LeaderboardPage({ profiles, onOpenProfile }: LeaderboardPageProp
           )}
 
           {rest.length > 0 && (
-            <ol className="rank-list" start={podium.length + 1} key={`list-${metricId}`} style={{ ['--lead' as string]: podium.length > 0 ? '620ms' : '80ms' }}>
+            <ol className="rank-list" start={podium.length + 1} key={`list-${metricId}`} style={{ ['--lead' as string]: podium.length > 0 ? '90ms' : '0ms' }}>
               {rest.map(({ profile, rank, stats: s }, index) => (
-                <li key={profile.id} style={{ ['--i' as string]: index }}>
+                <li key={profile.id} style={{ ['--i' as string]: Math.min(index, 5) }}>
                   <button type="button" className="rank-row" onClick={() => onOpenProfile(profile)} data-testid="rank-row">
                     <span className="rank-row__rank">{rank}</span>
                     <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={36} />

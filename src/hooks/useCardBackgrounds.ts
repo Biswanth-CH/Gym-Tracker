@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
-import { toCardBackground } from '../services/cloud/rows';
+import { toCardBackground } from '../services/cloud/profileRows';
 import type { CardBackground, CardBackgroundKey } from '../types/gym';
-import { useCloudSlice } from './useCloud';
+import { useCloudSlice } from './useCloudStore';
 
 /** Every card background of the signed-in account, looked up by profile + card. */
 export function useCardBackgrounds() {

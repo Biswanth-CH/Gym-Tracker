@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { CalendarCheck2, ChevronRight, Dumbbell, Trophy } from 'lucide-react';
 import { getExerciseImages } from '../../constants/exerciseMedia';
 import { getEquipmentNames } from '../../constants/gymEquipment';
@@ -10,7 +10,7 @@ const DIFFICULTY_LABEL = { BEGINNER: 'Beginner', INTERMEDIATE: 'Intermediate', A
 export function formatRecommendation(exercise: LibraryExercise): string {
   const { min, max } = exercise.recommendedRepRange;
   const unit = exercise.measure === 'SECONDS' ? 's' : '';
-  return `${exercise.recommendedSets} × ${min}–${max}${unit}`;
+  return `${exercise.recommendedSets} × ${min}-${max}${unit}`;
 }
 
 interface ExerciseCardProps {
@@ -20,7 +20,7 @@ interface ExerciseCardProps {
   onSelect: (exercise: LibraryExercise) => void;
 }
 
-export function ExerciseCard({ exercise, record, selectedToday = false, onSelect }: ExerciseCardProps) {
+export const ExerciseCard = memo(function ExerciseCard({ exercise, record, selectedToday = false, onSelect }: ExerciseCardProps) {
   const images = getExerciseImages(exercise.media);
   const thumbnail = images[images.length - 1];
   const [imageFailed, setImageFailed] = useState(false);
@@ -29,7 +29,7 @@ export function ExerciseCard({ exercise, record, selectedToday = false, onSelect
     <button type="button" className="exercise-card" onClick={() => onSelect(exercise)} data-exercise={exercise.id}>
       <span className="exercise-card__thumb">
         {thumbnail && !imageFailed ? (
-          <img src={thumbnail.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+          <img src={thumbnail.url} alt="" width={72} height={72} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
         ) : (
           <Dumbbell size={24} aria-hidden="true" />
         )}
@@ -45,20 +45,20 @@ export function ExerciseCard({ exercise, record, selectedToday = false, onSelect
           <span className="exercise-card__last">
             {selectedToday && (
               <span className="exercise-card__today">
-                <CalendarCheck2 size={13} aria-hidden="true" /> Today
+                <CalendarCheck2 size={16} aria-hidden="true" /> Today
               </span>
             )}
             {record && (
               <span>
-                <Trophy size={13} aria-hidden="true" /> PR {formatSet({ weight: record.weight, weightUnit: record.unit, repetitions: record.reps }, exercise)}
+                <Trophy size={16} aria-hidden="true" /> PR {formatSet({ weight: record.weight, weightUnit: record.unit, repetitions: record.reps }, exercise)}
               </span>
             )}
           </span>
         )}
       </span>
-      <ChevronRight size={18} className="exercise-card__chevron" aria-hidden="true" />
+      <ChevronRight size={20} className="exercise-card__chevron" aria-hidden="true" />
     </button>
   );
-}
+});
 
 export { DIFFICULTY_LABEL };

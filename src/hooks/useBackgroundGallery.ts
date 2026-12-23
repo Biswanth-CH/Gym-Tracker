@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { toBackgroundImage } from '../services/cloud/rows';
+import { toBackgroundImage } from '../services/cloud/profileRows';
 import type { BackgroundImage } from '../types/gym';
 import { groupGalleryImages, type GalleryGroup } from '../utils/backgroundGallery';
-import { useCloudSlice } from './useCloud';
+import { useCloudSlice } from './useCloudStore';
 
 /** The account's shared background gallery, grouped by the uploading profile (Phase 8b). */
 export function useBackgroundGallery(): { images: BackgroundImage[]; groups: GalleryGroup[] } {

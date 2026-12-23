@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, Copy, Loader2, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarPlus, Check, ChevronDown, Copy, Loader2, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { errorMessage } from '../../services/cloud/cloudErrors';
 import type { ActiveWorkoutSplit, CustomDayPlan, WorkoutSplitTemplate } from '../../types/gym';
 import { BUILT_IN_PPL_NAME, activeSplitName, countTrainingDays, defaultCustomSchedule } from '../../utils/workoutPlan';
+import { refuse } from '../../utils/refuse';
+import { EmptyState } from '../EmptyState';
 import { Modal } from '../Modal';
 import { SwipeRow } from '../ui/SwipeRow';
 
@@ -98,10 +100,15 @@ export function WorkoutSplitSelector({
       await action();
       if (closeAfter) setIsOpen(false);
     } catch (actionError) {
-      setError(errorMessage(actionError, 'Something went wrong. Please try again.'));
+      setError(refuse(errorMessage(actionError, 'Something went wrong. Please try again.')));
     } finally {
       setBusyKey(null);
     }
+  };
+
+  const startCreate = () => {
+    setIsOpen(false);
+    onCreateWorkoutSplit();
   };
 
   const deleteWarning = (template: WorkoutSplitTemplate, isActiveHere: boolean): string => {
@@ -163,7 +170,7 @@ export function WorkoutSplitSelector({
           </div>
         ) : (
           <>
-            <p className="split-list__hint">Swipe a split left for more actions.</p>
+            <p className="gesture-hint split-list__hint">Swipe left on the split for more actions</p>
             <ul className="split-list" data-testid="split-list">
               <SwipeRow
                 rowId="ppl"
@@ -177,7 +184,7 @@ export function WorkoutSplitSelector({
                     id: 'duplicate',
                     label: `Duplicate ${BUILT_IN_PPL_NAME} as a custom split`,
                     text: 'Duplicate',
-                    icon: <Copy size={18} aria-hidden="true" />,
+                    icon: <Copy size={20} aria-hidden="true" />,
                     tone: 'accent',
                     disabled: busyKey !== null,
                     onSelect: () => void run('duplicate:ppl', () => onDuplicateWorkoutSplit(BUILT_IN_PPL_NAME, PPL_DAYS), false),
@@ -193,7 +200,7 @@ export function WorkoutSplitSelector({
                 >
                   <span className="split-option__name">{BUILT_IN_PPL_NAME}</span>
                   <span className="split-option__meta">
-                    <Lock size={12} aria-hidden="true" /> {trainingDaysLabel(PPL_DAYS)}
+                    <Lock size={16} aria-hidden="true" /> {trainingDaysLabel(PPL_DAYS)}
                   </span>
                 </button>
                 <span className="split-option__status">
@@ -213,7 +220,7 @@ export function WorkoutSplitSelector({
                       id: 'save',
                       label: `Save ${activeWorkoutSplit.splitName} as a split`,
                       text: 'Save',
-                      icon: <Pencil size={18} aria-hidden="true" />,
+                      icon: <Pencil size={20} aria-hidden="true" />,
                       tone: 'accent',
                       onSelect: () => {
                         setIsOpen(false);
@@ -249,7 +256,7 @@ export function WorkoutSplitSelector({
                         id: 'edit',
                         label: `Edit ${template.splitName}`,
                         text: 'Edit',
-                        icon: <Pencil size={18} aria-hidden="true" />,
+                        icon: <Pencil size={20} aria-hidden="true" />,
                         disabled: busyKey !== null,
                         testId: 'split-edit',
                         onSelect: () => {
@@ -261,7 +268,7 @@ export function WorkoutSplitSelector({
                         id: 'duplicate',
                         label: `Duplicate ${template.splitName}`,
                         text: 'Duplicate',
-                        icon: <Copy size={18} aria-hidden="true" />,
+                        icon: <Copy size={20} aria-hidden="true" />,
                         tone: 'accent',
                         disabled: busyKey !== null,
                         testId: 'split-duplicate',
@@ -271,7 +278,7 @@ export function WorkoutSplitSelector({
                         id: 'delete',
                         label: `Delete ${template.splitName}`,
                         text: 'Delete',
-                        icon: <Trash2 size={18} aria-hidden="true" />,
+                        icon: <Trash2 size={20} aria-hidden="true" />,
                         tone: 'danger',
                         disabled: busyKey !== null,
                         testId: 'split-delete',
@@ -300,7 +307,16 @@ export function WorkoutSplitSelector({
               })}
             </ul>
             {splitTemplates.length === 0 && activeWorkoutSplit.kind !== 'LEGACY_CUSTOM' && (
-              <p className="split-list__empty">No saved splits yet. Create one, or duplicate Push Pull Legs and change it.</p>
+              <EmptyState
+                size="line"
+                icon={<CalendarPlus size={16} />}
+                title="No splits yet"
+                action={
+                  <button type="button" className="button button--ghost button--compact" onClick={startCreate}>
+                    <Plus size={16} aria-hidden="true" /> Add
+                  </button>
+                }
+              />
             )}
             {error && (
               <p className="field__error" role="alert">
@@ -311,13 +327,10 @@ export function WorkoutSplitSelector({
               <button
                 type="button"
                 className="button button--primary split-list__create-button"
-                onClick={() => {
-                  setIsOpen(false);
-                  onCreateWorkoutSplit();
-                }}
+                onClick={startCreate}
                 data-testid="split-create"
               >
-                <Plus size={18} aria-hidden="true" /> Create Split
+                <Plus size={16} aria-hidden="true" /> Create Split
               </button>
             </div>
           </>
@@ -330,7 +343,7 @@ export function WorkoutSplitSelector({
 function ActiveBadge() {
   return (
     <span className="split-option__active">
-      <Check size={12} aria-hidden="true" /> Active
+      <Check size={16} aria-hidden="true" /> Active
     </span>
   );
 }

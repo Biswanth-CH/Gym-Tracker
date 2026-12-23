@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Scale } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Scale } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
 import { EmptyState } from '../components/EmptyState';
 import { Toast } from '../components/Toast';
 import { WeightLogModal } from '../components/consistency/BodyWeightSection';
 import { useBodyWeight } from '../hooks/useBodyWeight';
-import { useCloudSlice } from '../hooks/useCloud';
 import { useToast } from '../hooks/useToast';
 import { useToday } from '../hooks/useToday';
 import { useWeightUnitPreference } from '../hooks/useWeightUnitPreference';
@@ -30,7 +29,6 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
  */
 export function WeightDataPage({ profile, backLabel, onBack }: WeightDataPageProps) {
   const todayKey = useToday();
-  const phase = useCloudSlice((snapshot) => snapshot.phase);
   const { entries, byDate, save, remove } = useBodyWeight(profile.id);
   const [unit, setUnit] = useWeightUnitPreference();
   const { toast, showToast } = useToast();
@@ -53,7 +51,7 @@ export function WeightDataPage({ profile, backLabel, onBack }: WeightDataPagePro
         <BackButton label={backLabel} onClick={onBack} />
       </nav>
       <header className="dashboard-header">
-        <h1 className="page-title">Weight Data</h1>
+        <h1 className="page-title">Weight history</h1>
         <p className="page-subtitle">Tap a day to add, edit or delete its weight.</p>
       </header>
 
@@ -95,56 +93,48 @@ export function WeightDataPage({ profile, backLabel, onBack }: WeightDataPagePro
           />
         </div>
 
-        {phase === 'loading' ? (
-          <p className="loading-label" role="status">
-            <Loader2 size={16} className="spin" aria-hidden="true" /> Loading weights…
-          </p>
-        ) : (
-          <>
-            <div className="weight-calendar__grid" role="grid" aria-label={`Body weight in ${formatMonthYear(visibleMonth.year, visibleMonth.month)} (${unitLabel(unit)})`}>
-              <div className="weight-calendar__row weight-calendar__row--head" role="row">
-                {WEEKDAYS.map((weekday) => (
-                  <span key={weekday} className="weight-calendar__weekday" role="columnheader">
-                    {weekday}
-                  </span>
-                ))}
-              </div>
-              {weeks.map((week, weekIndex) => (
-                <div key={weekIndex} className="weight-calendar__row" role="row">
-                  {week.map((dateKey, dayIndex) => {
-                    if (!dateKey) return <span key={`pad-${dayIndex}`} className="weight-calendar__cell weight-calendar__cell--pad" role="gridcell" aria-hidden="true" />;
-                    const entry = byDate.get(dateKey);
-                    const isFuture = dateKey > todayKey;
-                    const dayNumber = parseDateKey(dateKey).getDate();
-                    const valueText = entry ? formatWeightCell(entry.weightKg, unit) : null;
-                    return (
-                      <button
-                        key={dateKey}
-                        type="button"
-                        role="gridcell"
-                        className={`weight-calendar__cell${entry ? ' has-weight' : ''}${dateKey === todayKey ? ' is-today' : ''}`}
-                        disabled={isFuture}
-                        onClick={() => setSelectedDate(dateKey)}
-                        aria-label={`${formatLongDate(dateKey)}: ${valueText ? `${valueText} ${unitLabel(unit)}` : 'no weight'}`}
-                        data-testid={`weight-cell-${dateKey}`}
-                      >
-                        <span className="weight-calendar__day">{dayNumber}</span>
-                        {valueText && <span className="weight-calendar__value">{valueText}</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
+        <div className="weight-calendar__grid" role="grid" aria-label={`Body weight in ${formatMonthYear(visibleMonth.year, visibleMonth.month)} (${unitLabel(unit)})`}>
+          <div className="weight-calendar__row weight-calendar__row--head" role="row">
+            {WEEKDAYS.map((weekday) => (
+              <span key={weekday} className="weight-calendar__weekday" role="columnheader">
+                {weekday}
+              </span>
+            ))}
+          </div>
+          {weeks.map((week, weekIndex) => (
+            <div key={weekIndex} className="weight-calendar__row" role="row">
+              {week.map((dateKey, dayIndex) => {
+                if (!dateKey) return <span key={`pad-${dayIndex}`} className="weight-calendar__cell weight-calendar__cell--pad" role="gridcell" aria-hidden="true" />;
+                const entry = byDate.get(dateKey);
+                const isFuture = dateKey > todayKey;
+                const dayNumber = parseDateKey(dateKey).getDate();
+                const valueText = entry ? formatWeightCell(entry.weightKg, unit) : null;
+                return (
+                  <button
+                    key={dateKey}
+                    type="button"
+                    role="gridcell"
+                    className={`weight-calendar__cell${entry ? ' has-weight' : ''}${dateKey === todayKey ? ' is-today' : ''}`}
+                    disabled={isFuture}
+                    onClick={() => setSelectedDate(dateKey)}
+                    aria-label={`${formatLongDate(dateKey)}: ${valueText ? `${valueText} ${unitLabel(unit)}` : 'no weight'}`}
+                    data-testid={`weight-cell-${dateKey}`}
+                  >
+                    <span className="weight-calendar__day">{dayNumber}</span>
+                    {valueText && <span className="weight-calendar__value">{valueText}</span>}
+                  </button>
+                );
+              })}
             </div>
-            <p className="weight-calendar__caption" data-testid="weight-month-count">
-              {monthEntryCount === 0 ? 'No weights logged this month.' : `${monthEntryCount} ${monthEntryCount === 1 ? 'day' : 'days'} logged · values in ${unitLabel(unit)}`}
-            </p>
-          </>
-        )}
+          ))}
+        </div>
+        <p className="weight-calendar__caption" data-testid="weight-month-count">
+          {monthEntryCount === 0 ? 'No weights logged this month.' : `${monthEntryCount} ${monthEntryCount === 1 ? 'day' : 'days'} logged · values in ${unitLabel(unit)}`}
+        </p>
       </section>
 
-      {phase !== 'loading' && entries.length === 0 && (
-        <EmptyState icon={<Scale size={28} aria-hidden="true" />} title="No body weight yet" message="Tap today in the calendar, or use Log Today’s Weight on the profile, to start your history." />
+      {entries.length === 0 && (
+        <EmptyState icon={<Scale size={28} aria-hidden="true" />} title="No body weight yet" message="Tap a day in the calendar to add one." />
       )}
 
       <WeightLogModal
@@ -155,8 +145,8 @@ export function WeightDataPage({ profile, backLabel, onBack }: WeightDataPagePro
         onUnit={setUnit}
         existing={byDate}
         onClose={() => setSelectedDate(null)}
-        onSave={async (date, weight, nextUnit) => {
-          await save(date, weight, nextUnit);
+        onSave={save}
+        onSaved={() => {
           showToast('Body weight saved');
           setSelectedDate(null);
         }}
@@ -167,7 +157,6 @@ export function WeightDataPage({ profile, backLabel, onBack }: WeightDataPagePro
           showToast('Body weight deleted', 'info');
           setSelectedDate(null);
         }}
-        onToast={showToast}
       />
       <Toast toast={toast} />
     </div>

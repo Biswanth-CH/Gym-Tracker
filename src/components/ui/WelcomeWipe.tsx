@@ -48,7 +48,7 @@ export function WelcomeWipe() {
     <div key={run} className={`welcome-wipe welcome-wipe--${currentMotionLevel()}`} aria-hidden="true" data-testid="welcome-wipe">
       <div className="welcome-wipe__mark">
         <span className="welcome-wipe__logo">
-          <Dumbbell size={26} strokeWidth={2.6} />
+          <Dumbbell size={26} />
         </span>
         <span className="welcome-wipe__name">
           Gym<span>Track</span>

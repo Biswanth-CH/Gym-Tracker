@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
-import { toSplitBackground } from '../services/cloud/rows';
+import { toSplitBackground } from '../services/cloud/profileRows';
 import type { DayId, SplitDayBackground } from '../types/gym';
-import { useCloudSlice } from './useCloud';
+import { useCloudSlice } from './useCloudStore';
 
 /** Weekly card backgrounds of the account's shared splits (Phase 8), by split + weekday. */
 export function useSplitBackgrounds() {

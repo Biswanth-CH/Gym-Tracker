@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { RouteDirection } from '../utils/routeMotion';
+import { restoreScroll } from '../utils/scroller';
 
 interface PageLayerProps {
   /** Drawn beneath the current page while a swipe back is in progress. */
@@ -7,6 +8,10 @@ interface PageLayerProps {
   /** Shown already finished: no page entrance and no card cascade (a return the user watched happen). */
   still: boolean;
   direction?: RouteDirection;
+  /** Changes when another page is shown in this layer. */
+  page: string;
+  /** Where to scroll to when it does. null leaves the scroll position alone. */
+  scrollTop: number | null;
   children: ReactNode;
 }
 
@@ -33,7 +38,7 @@ function settle(root: HTMLElement): void {
  * the user has already watched the move: it appears exactly as it was left, with no entrance and no
  * card cascade, including content that arrives a moment later.
  */
-export function PageLayer({ under, still, direction, children }: PageLayerProps) {
+export function PageLayer({ under, still, direction, page, scrollTop, children }: PageLayerProps) {
   const ref = useRef<HTMLDivElement>(null);
   // Decided once, when the page first mounts.
   const stillAtMount = useRef(still);
@@ -50,6 +55,13 @@ export function PageLayer({ under, still, direction, children }: PageLayerProps)
       window.clearTimeout(stop);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (!ref.current || scrollTop === null) return undefined;
+    return restoreScroll(ref.current, scrollTop);
+    // Only when the page changes: the position belongs to that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page]);
 
   // A page that is not (or no longer) beneath another never keeps swipe styles: it sits at rest.
   useLayoutEffect(() => {

@@ -11,6 +11,7 @@ import { CloudError, ensureOk, isMissingColumnError, toCloudError } from './clou
 import { removeFilesOfDeletedProfile } from './imageReferences';
 import { dataUrlToBlob, removeProfilePhotos, uploadProfilePhoto } from './profilePhotoService';
 import type { ProfileRow } from './rows';
+import { columnsOf } from './tables';
 
 /** Profiles owned by the signed-in account (`gym_profiles`). */
 
@@ -73,15 +74,15 @@ export async function createProfile(userId: string, input: ProfileInput, existin
       tracking_start_date: input.trackingStartDate,
       ...profileDetailChanges(input),
     })
-    .select('*');
+    .select(columnsOf('gym_profiles'));
   if (result.error) duplicateNameGuard(result.error);
-  let row = (result.data as ProfileRow[])[0];
+  let row = (result.data as unknown as ProfileRow[])[0];
   cloudStore.applyUpserts('gym_profiles', [row]);
 
   if (input.photo.kind === 'replace') {
     try {
       const path = await uploadProfilePhoto(userId, row.id, dataUrlToBlob(input.photo.dataUrl));
-      row = (ensureOk(await supabase.from('gym_profiles').update({ photo_path: path }).eq('id', row.id).select('*'), 'Could not save the profile picture.') as ProfileRow[])[0];
+      row = (ensureOk(await supabase.from('gym_profiles').update({ photo_path: path }).eq('id', row.id).select(columnsOf('gym_profiles')), 'Could not save the profile picture.') as ProfileRow[])[0];
       cloudStore.applyUpserts('gym_profiles', [row]);
     } catch (error) {
       throw new CloudError(`Profile created, but the picture could not be uploaded: ${toCloudError(error).message}`, 'unknown');
@@ -108,12 +109,12 @@ export async function updateProfile(userId: string, profile: Profile, input: Pro
     changes.photo_path = null;
   }
 
-  const result = await supabase.from('gym_profiles').update(changes).eq('id', profile.id).select('*');
+  const result = await supabase.from('gym_profiles').update(changes).eq('id', profile.id).select(columnsOf('gym_profiles'));
   if (result.error) {
     if (uploadedPath) await removeProfilePhotos([uploadedPath]).catch(() => undefined);
     duplicateNameGuard(result.error);
   }
-  const row = (result.data as ProfileRow[])[0];
+  const row = (result.data as unknown as ProfileRow[])[0];
   if (!row) throw new CloudError('This profile no longer exists.', 'unknown');
   cloudStore.applyUpserts('gym_profiles', [row]);
 

@@ -22,7 +22,7 @@ export function StretchCard({ stretch }: { stretch: Stretch }) {
           <img
             key={current.url}
             src={current.url}
-            alt={`${stretch.name} — ${current.label.toLowerCase()}`}
+            alt={`${stretch.name}, ${current.label.toLowerCase()}`}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
@@ -49,7 +49,7 @@ export function StretchCard({ stretch }: { stretch: Stretch }) {
       <div className="stretch-card__body">
         <div className="stretch-card__badges">
           <span className={`pill stretch-pill stretch-pill--${isWarmup ? 'warmup' : 'cooldown'}`}>
-            {isWarmup ? <Flame size={12} aria-hidden="true" /> : <Snowflake size={12} aria-hidden="true" />}
+            {isWarmup ? <Flame size={16} aria-hidden="true" /> : <Snowflake size={16} aria-hidden="true" />}
             {isWarmup ? 'Warm-up' : 'Cooldown'} · {STYLE_LABEL[stretch.style]}
           </span>
           {stretch.optional && <span className="pill">Optional</span>}
@@ -57,7 +57,7 @@ export function StretchCard({ stretch }: { stretch: Stretch }) {
         <h3 className="stretch-card__name">{stretch.name}</h3>
         <p className="stretch-card__target">{stretch.target}</p>
         <p className="stretch-card__dose">
-          <Timer size={14} aria-hidden="true" /> {stretch.dose}
+          <Timer size={16} aria-hidden="true" /> {stretch.dose}
         </p>
         <ol className="stretch-card__steps">
           {stretch.instructions.map((step) => (

@@ -159,11 +159,11 @@ export function RestTimerControls({ live, onHide }: { live: boolean; onHide?: ()
         {(state.status === 'running' || state.status === 'paused') && (
         <div className="rest-timer__adjust" role="group" aria-label="Adjust time">
           <button type="button" className="icon-button" onClick={() => adjust(-15_000)} aria-label="15 seconds less" data-testid="rest-minus">
-            <Minus size={18} aria-hidden="true" />
+            <Minus size={20} aria-hidden="true" />
           </button>
           <span className="rest-timer__adjust-label">15 s</span>
           <button type="button" className="icon-button" onClick={() => adjust(15_000)} aria-label="15 seconds more" data-testid="rest-plus">
-            <Plus size={18} aria-hidden="true" />
+            <Plus size={20} aria-hidden="true" />
           </button>
         </div>
         )}
@@ -171,22 +171,22 @@ export function RestTimerControls({ live, onHide }: { live: boolean; onHide?: ()
         <div className="modal__actions rest-timer__actions">
           {state.status === 'running' && (
             <button type="button" className="button button--primary" onClick={pause} data-testid="rest-pause">
-              <Pause size={18} aria-hidden="true" /> Pause
+              <Pause size={16} aria-hidden="true" /> Pause
             </button>
           )}
           {state.status === 'paused' && (
             <button type="button" className="button button--primary" onClick={resume} data-testid="rest-resume">
-              <Play size={18} aria-hidden="true" /> Resume
+              <Play size={16} aria-hidden="true" /> Resume
             </button>
           )}
           {(state.status === 'idle' || state.status === 'done') && (
             <button type="button" className="button button--primary" onClick={start} data-testid="rest-start">
-              {state.status === 'done' ? <TimerReset size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />} {state.status === 'done' ? 'Start again' : 'Start'}
+              {state.status === 'done' ? <TimerReset size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />} {state.status === 'done' ? 'Start again' : 'Start'}
             </button>
           )}
           {state.status !== 'idle' && (
             <button type="button" className="button button--ghost" onClick={reset} data-testid="rest-reset">
-              <RotateCcw size={18} aria-hidden="true" /> Reset
+              <RotateCcw size={16} aria-hidden="true" /> Reset
             </button>
           )}
           {onHide && (
@@ -198,7 +198,7 @@ export function RestTimerControls({ live, onHide }: { live: boolean; onHide?: ()
         {state.status === 'running' && <p className="rest-timer__hint">The timer keeps running if you close this or switch pages.</p>}
         {state.status !== 'idle' && (
           <button type="button" className="link-button rest-timer__dismiss" onClick={dismiss} data-testid="rest-dismiss">
-            <X size={14} aria-hidden="true" /> Dismiss timer
+            <X size={16} aria-hidden="true" /> Dismiss timer
           </button>
         )}
       </div>

@@ -1,0 +1,6 @@
+import{c as s}from"./index-CVrU7LjX.js";/**
+ * @license lucide-react v0.460.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const k=s("Crown",[["path",{d:"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z",key:"1vdc57"}],["path",{d:"M5 21h14",key:"11awu3"}]]);function o(a){const n=a.map((e,r)=>({entry:e,index:r})).sort((e,r)=>r.entry.currentStreak-e.entry.currentStreak||e.index-r.index).map(({entry:e})=>e);let c=null,u=0;return n.map(e=>{const r=e.currentStreak===c?u:u+1;return c=e.currentStreak,u=r,{...e,rank:r,isLeader:r===1&&e.currentStreak>0}})}function v(a){const n=a%100;if(n>=11&&n<=13)return`${a}th`;switch(a%10){case 1:return`${a}st`;case 2:return`${a}nd`;case 3:return`${a}rd`;default:return`${a}th`}}function m(a,n){const c=a.map((r,t)=>({entry:r,index:t,value:n(r)})).sort((r,t)=>t.value-r.value||r.index-t.index);let u=null,e=0;return c.map(({entry:r,value:t})=>{const l=t===u?e:e+1;return u=t,e=l,{entry:r,rank:l,value:t}})}export{k as C,o as a,v as o,m as r};

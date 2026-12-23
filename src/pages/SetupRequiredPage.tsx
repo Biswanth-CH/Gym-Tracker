@@ -6,7 +6,7 @@ export function SetupRequiredPage({ problems }: { problems: string[] }) {
     <div className="page auth-page">
       <div className="brand auth-brand">
         <span className="brand__mark" aria-hidden="true">
-          <Dumbbell size={22} strokeWidth={2.4} />
+          <Dumbbell size={22} />
         </span>
         <div className="brand__text">
           <h1 className="brand__name">

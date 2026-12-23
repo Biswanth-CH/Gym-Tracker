@@ -4,6 +4,7 @@ import type { ExerciseFormVideo, ExerciseFormVideoInput } from '../../types/gym'
 import { isFormVideoPlatform, parseVideoUrl, validateVideoName } from '../../utils/formVideoLinks';
 import { CloudError, ensureOk, toCloudError } from './cloudErrors';
 import type { FormVideoRow, HiddenFormVideoRow } from './rows';
+import { columnsOf } from './tables';
 
 /**
  * Form-reference videos (Phase 8): SHARED by every signed-in account, per exercise
@@ -46,23 +47,23 @@ export const formVideoService = {
   async add(exerciseId: string, input: ExerciseFormVideoInput): Promise<void> {
     const values = validateFormVideoInput(input);
     // created_by defaults to auth.uid() in the database (and RLS requires exactly that).
-    const result = await getSupabase().from('exercise_form_videos').insert({ exercise_id: exerciseId, ...values }).select('*');
+    const result = await getSupabase().from('exercise_form_videos').insert({ exercise_id: exerciseId, ...values }).select(columnsOf('exercise_form_videos'));
     if (result.error) {
       if (isDuplicateError(result.error)) throw new CloudError('This link is already shared for this variation.', 'conflict');
       throw writeError(result.error, 'Could not save the video.');
     }
-    cloudStore.applyUpserts('exercise_form_videos', result.data as FormVideoRow[]);
+    cloudStore.applyUpserts('exercise_form_videos', result.data as unknown as FormVideoRow[]);
   },
 
   /** Updates the shared video for everyone (only its creator may; RLS enforces it). */
   async update(video: ExerciseFormVideo, input: ExerciseFormVideoInput): Promise<void> {
     const values = validateFormVideoInput(input);
-    const result = await getSupabase().from('exercise_form_videos').update(values).eq('id', video.id).select('*');
+    const result = await getSupabase().from('exercise_form_videos').update(values).eq('id', video.id).select(columnsOf('exercise_form_videos'));
     if (result.error) {
       if (isDuplicateError(result.error)) throw new CloudError('This link is already shared for this variation.', 'conflict');
       throw writeError(result.error, 'Could not update the video.');
     }
-    const rows = result.data as FormVideoRow[];
+    const rows = result.data as unknown as FormVideoRow[];
     if (rows.length === 0) throw new CloudError('Only the account that added this video can edit it, or it no longer exists.', 'permission');
     cloudStore.applyUpserts('exercise_form_videos', rows);
   },
@@ -82,9 +83,9 @@ export const formVideoService = {
       .from('profile_hidden_form_videos')
       // ON CONFLICT DO NOTHING: hiding twice is harmless (and needs no UPDATE right).
       .upsert({ profile_id: profileId, video_id: videoId }, { onConflict: 'profile_id,video_id', ignoreDuplicates: true })
-      .select('*');
+      .select(columnsOf('profile_hidden_form_videos'));
     if (result.error) throw writeError(result.error, 'Could not hide the video.');
-    const rows = result.data as HiddenFormVideoRow[];
+    const rows = result.data as unknown as HiddenFormVideoRow[];
     if (rows.length > 0) cloudStore.applyUpserts('profile_hidden_form_videos', rows);
     else cloudStore.refreshTable('profile_hidden_form_videos');
   },

@@ -62,23 +62,21 @@ export function isoToLocalDateKey(iso: string): DateKey | null {
   return Number.isNaN(date.getTime()) ? null : toDateKey(date);
 }
 
-export function formatLongDate(key: DateKey): string {
-  return parseDateKey(key).toLocaleDateString(undefined, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-}
+/** Building a formatter is slow, so each one is built once. The device's own language is used. */
+const LONG_DATE = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const SHORT_DATE = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const DAY_NO_YEAR = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const DAY_MONTH = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+const MONTHS = { short: new Intl.DateTimeFormat(undefined, { month: 'short' }), long: new Intl.DateTimeFormat(undefined, { month: 'long' }) };
+const MONTH_YEAR = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 
-export function formatShortDate(key: DateKey): string {
-  return parseDateKey(key).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-export function formatMonth(year: number, month: number, style: 'short' | 'long' = 'long'): string {
-  return new Date(year, month, 1).toLocaleDateString(undefined, { month: style });
-}
-
-export function formatMonthYear(year: number, month: number): string {
-  return new Date(year, month, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-}
+export const formatLongDate = (key: DateKey): string => LONG_DATE.format(parseDateKey(key));
+export const formatShortDate = (key: DateKey): string => SHORT_DATE.format(parseDateKey(key));
+/** "Tue, Dec 23" */
+export const formatDayNoYear = (key: DateKey): string => DAY_NO_YEAR.format(parseDateKey(key));
+/** "Dec 23" */
+export const formatDayMonth = (key: DateKey): string => DAY_MONTH.format(parseDateKey(key));
+export const formatWeekday = (key: DateKey): string => WEEKDAY.format(parseDateKey(key));
+export const formatMonth = (year: number, month: number, style: 'short' | 'long' = 'long'): string => MONTHS[style].format(new Date(year, month, 1));
+export const formatMonthYear = (year: number, month: number): string => MONTH_YEAR.format(new Date(year, month, 1));

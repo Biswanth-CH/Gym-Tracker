@@ -3,6 +3,7 @@ import { RotateCw } from 'lucide-react';
 import { cloudStore } from '../../store/cloudStore';
 import { haptic } from '../../utils/haptics';
 import { currentMotionLevel } from '../../utils/motion';
+import { scroller } from '../../utils/scroller';
 import { PULL_TRIGGER, pullDistance, pullProgress } from '../../utils/pullToRefresh';
 
 /** Shortest time the spinner shows, so a fast refresh still reads as one. */
@@ -40,7 +41,7 @@ export function PullToRefresh() {
 
     const onStart = (event: TouchEvent) => {
       if (refreshingRef.current || event.touches.length !== 1) return;
-      if (window.scrollY > 0 || document.querySelector('.modal-backdrop')) return;
+      if (scroller().scrollTop > 0 || document.querySelector('.modal-backdrop')) return;
       if (document.documentElement.dataset.intro === 'playing') return;
       const target = event.target as Element | null;
       if (target?.closest('.bottom-nav, input, textarea, select, [data-no-pull]') || insideScrolledArea(target)) return;
@@ -54,7 +55,7 @@ export function PullToRefresh() {
       if (!pulling) {
         // Wait for a clear downward pull; sideways or upward movement is someone else's gesture.
         if (Math.abs(dx) > 12 && Math.abs(dx) > dy) return reset();
-        if (dy < -4 || window.scrollY > 0) return reset();
+        if (dy < -4 || scroller().scrollTop > 0) return reset();
         if (dy < 10) return;
         pulling = true;
       }

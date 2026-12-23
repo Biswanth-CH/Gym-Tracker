@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown, ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Image as ImageIcon, ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import { ACCEPTED_IMAGE_TYPES } from '../../constants/profileOptions';
 import { useBackgroundGallery } from '../../hooks/useBackgroundGallery';
-import { useCloudSlice } from '../../hooks/useCloud';
+import { useCloudSlice } from '../../hooks/useCloudStore';
 import { backgroundGalleryService, canDeleteBackgroundImage } from '../../services/cloud/backgroundGalleryService';
+import { EmptyState } from '../EmptyState';
+import { refuse } from '../../utils/refuse';
 import { errorMessage } from '../../services/cloud/cloudErrors';
 import { backgroundUsage } from '../../services/cloud/imageReferences';
 import type { BackgroundImage } from '../../types/gym';
@@ -60,7 +62,7 @@ export function BackgroundGallery({ actingProfileId, selectedPath, onSelect, onD
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
-    if (!userId) return setError('You are signed out. Please sign in again.');
+    if (!userId) return setError(refuse('You are signed out. Please sign in again.'));
     setError(null);
     setNotice(null);
     setUploading(true);
@@ -72,7 +74,7 @@ export function BackgroundGallery({ actingProfileId, selectedPath, onSelect, onD
       onSelect({ storagePath: row.storage_path, imageUrl: URL.createObjectURL(blob) });
       setNotice('Uploaded and selected.');
     } catch (uploadError) {
-      setError(errorMessage(uploadError, 'This image could not be uploaded.'));
+      setError(refuse(errorMessage(uploadError, 'This image could not be uploaded.')));
     } finally {
       setUploading(false);
     }
@@ -90,11 +92,11 @@ export function BackgroundGallery({ actingProfileId, selectedPath, onSelect, onD
       setNotice(
         fileDeleted
           ? 'Background deleted. Cards that used it are back to their default look.'
-          : 'Background removed from every card and the gallery. The file itself couldn’t be deleted right now; GymTrack will retry automatically.',
+          : 'Background removed. The file is deleted later.',
       );
     } catch (deleteError) {
       // The database change is all-or-nothing: on an error nothing was changed or deleted.
-      setError(errorMessage(deleteError, 'Could not delete the image. Nothing was changed.'));
+      setError(refuse(errorMessage(deleteError, 'Could not delete the image. Nothing was changed.')));
     } finally {
       setDeleting(false);
     }
@@ -167,9 +169,7 @@ export function BackgroundGallery({ actingProfileId, selectedPath, onSelect, onD
 
       <div className="bg-gallery__groups">
         {groups.length === 0 && (
-          <p className="bg-gallery__empty bg-gallery__empty--all" data-testid="gallery-empty">
-            No backgrounds uploaded yet. Upload one to get started.
-          </p>
+          <EmptyState size="line" icon={<ImageIcon size={16} />} title="No backgrounds yet" testId="gallery-empty" />
         )}
         {groups.map((group) => {
           const key = groupKey(group.profileId);
@@ -199,7 +199,7 @@ export function BackgroundGallery({ actingProfileId, selectedPath, onSelect, onD
                             {image.imageUrl ? <img src={image.imageUrl} alt="" loading="lazy" decoding="async" /> : <span className="bg-gallery__thumb-placeholder" aria-hidden="true" />}
                             {isSelected && (
                               <span className="bg-gallery__selected" aria-hidden="true">
-                                <Check size={14} />
+                                <Check size={16} />
                               </span>
                             )}
                           </button>
@@ -217,7 +217,7 @@ export function BackgroundGallery({ actingProfileId, selectedPath, onSelect, onD
                               title="Delete"
                               data-testid="gallery-image-delete"
                             >
-                              <Trash2 size={14} aria-hidden="true" />
+                              <Trash2 size={16} aria-hidden="true" />
                             </button>
                           )}
                         </li>

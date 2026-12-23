@@ -33,7 +33,7 @@ export function DayCard({ day, isToday, onSelect, background = null, isPreview =
         <span className="day-card__category">{categoryLabel}</span>
       </span>
       <span className="day-card__chevron" aria-hidden="true">
-        <ChevronRight size={18} />
+        <ChevronRight size={20} />
       </span>
     </>
   );

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { DayCard } from '../components/DayCard';
 import { ProfileAvatar } from '../components/ProfileAvatar';
 import { Toast } from '../components/Toast';
@@ -8,6 +8,7 @@ import { WorkoutSplitSelector } from '../components/workout/WorkoutSplitSelector
 import { getTodayDayId } from '../constants/workoutSchedule';
 import { useToday } from '../hooks/useToday';
 import { useSplitBackgrounds } from '../hooks/useSplitBackgrounds';
+import { scroller } from '../utils/scroller';
 import { parseDateKey } from '../utils/dateUtils';
 import { useAttendanceTracker } from '../hooks/useAttendanceTracker';
 import { useBodyWeight } from '../hooks/useBodyWeight';
@@ -74,9 +75,11 @@ export function ProfileDashboard({ profile, onSelectDay, onOpenToday, onOpenSett
   } = useWorkoutPlan(profile.id);
   const [splitEditor, setSplitEditor] = useState<SplitEditorState>({ isOpen: false });
   const [choosingCreate, setChoosingCreate] = useState(false);
+  const editorWasOpen = useRef(false);
   // The split page starts at its top, and closing it lands back at the top of Plan.
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    if (editorWasOpen.current !== splitEditor.isOpen) scroller().scrollTo({ top: 0 });
+    editorWasOpen.current = splitEditor.isOpen;
   }, [splitEditor.isOpen]);
 
   // Phase 8: day backgrounds belong to the ACTIVE shared split (same for every profile using it).

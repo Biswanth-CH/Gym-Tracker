@@ -4,6 +4,7 @@ import type { CardBackground, CardBackgroundKey, CardBackgroundSettings } from '
 import { normalizeBackgroundSettings } from '../../utils/cardBackground';
 import { CloudError, ensureOk, isMissingColumnError, toCloudError } from './cloudErrors';
 import type { CardBackgroundRow } from './rows';
+import { columnsOf } from './tables';
 
 /**
  * Profile-card backgrounds: settings in `profile_card_backgrounds` (card_key 'profile'); the image
@@ -48,13 +49,13 @@ export const cardBackgroundService = {
     };
     // zoom_percent exists after the Phase 8 migration; it is only sent when it is not the default.
     if (values.zoomPercent !== 100 || (existing && existing.zoomPercent !== 100)) row.zoom_percent = values.zoomPercent;
-    const result = await getSupabase().from('profile_card_backgrounds').upsert(row, { onConflict: 'profile_id,card_key' }).select('*');
+    const result = await getSupabase().from('profile_card_backgrounds').upsert(row, { onConflict: 'profile_id,card_key' }).select(columnsOf('profile_card_backgrounds'));
     if (result.error) {
       if (isMissingTableError(result.error)) throw new CloudError(MIGRATION_HINT, 'validation');
       if (isMissingColumnError(result.error)) throw new CloudError(ZOOM_MIGRATION_HINT, 'validation');
       throw toCloudError(result.error, 'Could not save the card background.');
     }
-    cloudStore.applyUpserts('profile_card_backgrounds', result.data as CardBackgroundRow[]);
+    cloudStore.applyUpserts('profile_card_backgrounds', result.data as unknown as CardBackgroundRow[]);
   },
 
   /** Removes the background from the card (the card returns to its normal design). The image stays in the gallery. */

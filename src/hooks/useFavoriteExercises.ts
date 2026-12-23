@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { favoriteExerciseService } from '../services/cloud/favoriteExerciseService';
-import { useCloudSlice } from './useCloud';
+import { useCloudSlice } from './useCloudStore';
 
 /** A profile's favourite exercise ids (synced, newest first) and a toggle. */
 export function useFavoriteExercises(profileId: string) {

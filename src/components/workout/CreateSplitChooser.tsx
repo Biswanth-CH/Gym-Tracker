@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ChevronRight, Copy, FilePlus2 } from 'lucide-react';
+import { CalendarPlus, ChevronRight, Copy, FilePlus2 } from 'lucide-react';
 import type { WorkoutSplitTemplate } from '../../types/gym';
 import { countTrainingDays } from '../../utils/workoutPlan';
+import { EmptyState } from '../EmptyState';
 import { Modal } from '../Modal';
 
 interface CreateSplitChooserProps {
@@ -43,7 +44,7 @@ export function CreateSplitChooser({ isOpen, splits, onClose, onCreateFromScratc
                 <span className="create-split-option__title">Create from Scratch</span>
                 <span className="create-split-option__hint">Seven empty days to fill in</span>
               </span>
-              <ChevronRight size={18} aria-hidden="true" />
+              <ChevronRight size={20} aria-hidden="true" />
             </button>
           </li>
           <li>
@@ -53,13 +54,13 @@ export function CreateSplitChooser({ isOpen, splits, onClose, onCreateFromScratc
                 <span className="create-split-option__title">Duplicate Existing Split</span>
                 <span className="create-split-option__hint">Copy days, selections and backgrounds</span>
               </span>
-              <ChevronRight size={18} aria-hidden="true" />
+              <ChevronRight size={20} aria-hidden="true" />
             </button>
           </li>
         </ul>
       ) : splits.length === 0 ? (
         <div className="create-split-empty" data-testid="create-split-empty">
-          <p>You have no saved splits yet. Create one from scratch, or duplicate Push Pull Legs from the split list.</p>
+          <EmptyState size="line" icon={<CalendarPlus size={16} />} title="No splits yet" />
           <div className="modal__actions">
             <button type="button" className="button button--ghost" onClick={() => setStep('choose')}>
               Back

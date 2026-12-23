@@ -19,7 +19,7 @@ interface DragSegmentedProps<T extends string> {
 }
 
 /** Inner padding of the track (px), matching `.segmented` padding. */
-const INSET = 3;
+const INSET = 4;
 
 interface DragState {
   pointerId: number;
@@ -64,7 +64,7 @@ export function DragSegmented<T extends string>({ options, value, onChange, labe
       return undefined;
     }
     setMoving(direction);
-    const timer = window.setTimeout(() => setMoving(null), 460);
+    const timer = window.setTimeout(() => setMoving(null), 300);
     return () => window.clearTimeout(timer);
   }, [activeIndex]);
 

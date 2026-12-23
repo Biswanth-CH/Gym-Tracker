@@ -18,7 +18,7 @@ export function parseAgeInput(raw: string): ParsedDetail {
   if (!/^\d+$/.test(text)) return { ok: false, error: 'Age must be a whole number of years.' };
   const age = Number(text);
   if (age < MIN_AGE_YEARS || age > MAX_AGE_YEARS) {
-    return { ok: false, error: `Age must be between ${MIN_AGE_YEARS} and ${MAX_AGE_YEARS}.` };
+    return { ok: false, error: `Age must be ${MIN_AGE_YEARS} to ${MAX_AGE_YEARS}.` };
   }
   return { ok: true, value: age };
 }
@@ -30,7 +30,7 @@ export function parseHeightInput(raw: string): ParsedDetail {
   if (!/^\d+(\.\d)?$/.test(text)) return { ok: false, error: 'Enter height in cm (one decimal at most), or in ft and in.' };
   const height = Number(text);
   if (height < MIN_HEIGHT_CM || height > MAX_HEIGHT_CM) {
-    return { ok: false, error: `Height must be between ${MIN_HEIGHT_CM} and ${MAX_HEIGHT_CM} cm.` };
+    return { ok: false, error: `Height must be ${MIN_HEIGHT_CM} to ${MAX_HEIGHT_CM} cm.` };
   }
   return { ok: true, value: height };
 }
@@ -41,7 +41,7 @@ export function validateProfileDetails(ageYears: number | null, heightCm: number
     return `Age must be a whole number between ${MIN_AGE_YEARS} and ${MAX_AGE_YEARS}.`;
   }
   if (heightCm !== null && (!Number.isFinite(heightCm) || heightCm < MIN_HEIGHT_CM || heightCm > MAX_HEIGHT_CM)) {
-    return `Height must be between ${MIN_HEIGHT_CM} and ${MAX_HEIGHT_CM} cm.`;
+    return `Height must be ${MIN_HEIGHT_CM} to ${MAX_HEIGHT_CM} cm.`;
   }
   return null;
 }

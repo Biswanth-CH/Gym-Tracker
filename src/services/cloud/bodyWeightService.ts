@@ -17,9 +17,9 @@ export function canonicalWeightKg(weight: number, unit: WeightUnit): number {
 export function validateBodyWeight(date: DateKey, weight: number | null, unit: WeightUnit): string | null {
   if (!isValidDateKey(date)) return 'Choose a valid date.';
   if (date > toDateKey(new Date())) return 'Body weight can’t be logged for a future date.';
-  if (weight === null || !Number.isFinite(weight) || weight <= 0) return 'Enter a weight greater than zero.';
+  if (weight === null || !Number.isFinite(weight) || weight <= 0) return 'Enter a weight.';
   const kg = canonicalWeightKg(weight, unit);
-  if (kg <= 0 || kg > MAX_BODY_WEIGHT_KG) return `Weight must be between 0 and ${MAX_BODY_WEIGHT_KG} kg.`;
+  if (kg <= 0 || kg > MAX_BODY_WEIGHT_KG) return `Weight must be 0 to ${MAX_BODY_WEIGHT_KG} kg.`;
   return null;
 }
 

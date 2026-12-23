@@ -12,6 +12,7 @@ import { getProfiles as getLocalProfiles } from '../profileStorageService';
 import { getAllLogsForProfile } from '../workoutStorageService';
 import { CloudError, ensureOk, toCloudError } from './cloudErrors';
 import { dataUrlToBlob, uploadProfilePhoto } from './profilePhotoService';
+import { setMigrationMarker } from './migrationMarker';
 import type { ProfileRow } from './rows';
 
 /**
@@ -28,7 +29,6 @@ import type { ProfileRow } from './rows';
  */
 
 export const LOCAL_BACKUP_KEY = 'gym-tracker-backup-before-cloud';
-const MARKER_PREFIX = 'gym-tracker-cloud-migration:';
 const IMPORT_NOTE = 'Imported from this device’s GymTrack history';
 const BATCH = 500;
 
@@ -87,12 +87,6 @@ export interface VerificationReport {
   keptCloudValues: number;
 }
 
-export interface MigrationMarker {
-  status: 'completed' | 'dismissed';
-  at: string;
-  report?: VerificationReport;
-}
-
 /* ---------------- Local snapshot ---------------- */
 
 const RAW_KEYS = [STORAGE_KEYS.profiles, STORAGE_KEYS.attendance, STORAGE_KEYS.workoutLogs, STORAGE_KEYS.exercisePreferences];
@@ -102,14 +96,6 @@ function readRaw(key: string): string | null {
     return window.localStorage.getItem(key);
   } catch {
     return null;
-  }
-}
-
-export function hasLocalProfiles(): boolean {
-  try {
-    return getLocalProfiles().length > 0;
-  } catch {
-    return false;
   }
 }
 
@@ -180,33 +166,6 @@ export function readLocalSnapshot(): LocalSnapshot | null {
     snapshot.records[profile.id] = records;
   }
   return snapshot;
-}
-
-/* ---------------- Markers (per account, per device) ---------------- */
-
-export function getMigrationMarker(userId: string): MigrationMarker | null {
-  try {
-    const raw = window.localStorage.getItem(MARKER_PREFIX + userId);
-    return raw ? (JSON.parse(raw) as MigrationMarker) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function setMigrationMarker(userId: string, marker: MigrationMarker): void {
-  try {
-    window.localStorage.setItem(MARKER_PREFIX + userId, JSON.stringify(marker));
-  } catch {
-    // Non-fatal: the import is idempotent, so offering it again is harmless.
-  }
-}
-
-export function clearMigrationMarker(userId: string): void {
-  try {
-    window.localStorage.removeItem(MARKER_PREFIX + userId);
-  } catch {
-    // ignore
-  }
 }
 
 /* ---------------- Plan ---------------- */

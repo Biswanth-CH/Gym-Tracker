@@ -1,7 +1,11 @@
+import type { ReactNode } from 'react';
 import { Check, CalendarDays, Dumbbell, Eraser, Info, X as XIcon } from 'lucide-react';
 import type { AttendanceStatus, DateKey } from '../../types/gym';
 import { formatLongDate } from '../../utils/dateUtils';
+import { useAttendanceButtons } from '../../hooks/useAttendanceButtons';
+import { EmptyState } from '../EmptyState';
 import { Modal } from '../Modal';
+import { SaveMark } from '../ui/SaveButton';
 
 export interface DayExerciseItem {
   id: string;
@@ -19,8 +23,8 @@ interface AttendanceModalProps {
   /** Exercise variations selected on this date; omit to hide the section. */
   exercises?: DayExerciseItem[];
   onClose: () => void;
-  /** `null` clears the mark. */
-  onChoose: (status: AttendanceStatus | null) => void;
+  /** `null` clears the mark. Resolves true once saved: the dialog then closes. */
+  onChoose: (status: AttendanceStatus | null) => Promise<boolean>;
 }
 
 const STATUS_TEXT: Record<AttendanceStatus | 'NONE', string> = {
@@ -31,6 +35,8 @@ const STATUS_TEXT: Record<AttendanceStatus | 'NONE', string> = {
 
 export function AttendanceModal({ dateKey, status, isToday, canMark = true, markNote, exercises, onClose, onChoose }: AttendanceModalProps) {
   const currentKey = status ?? 'NONE';
+  const { press, stateOf } = useAttendanceButtons(onChoose);
+  const mark = (choice: AttendanceStatus | 'CLEAR', icon: ReactNode) => (stateOf(choice) === 'idle' ? icon : <SaveMark state={stateOf(choice)} />);
 
   return (
     <Modal
@@ -62,7 +68,7 @@ export function AttendanceModal({ dateKey, status, isToday, canMark = true, mark
               ))}
             </ul>
           ) : (
-            <p className="day-exercises__empty">No exercise variations were recorded for this day.</p>
+            <EmptyState size="line" icon={<Dumbbell size={16} />} title="No exercises that day" />
           )}
         </section>
       )}
@@ -72,29 +78,29 @@ export function AttendanceModal({ dateKey, status, isToday, canMark = true, mark
           <button
             type="button"
             className={`attendance-option attendance-option--attended${status === 'ATTENDED' ? ' is-active' : ''}`}
-            onClick={() => onChoose('ATTENDED')}
+            onClick={() => press('ATTENDED', { done: onClose })}
             aria-pressed={status === 'ATTENDED'}
             data-autofocus
           >
             <span className="attendance-option__icon">
-              <Check size={20} aria-hidden="true" />
+              {mark('ATTENDED', <Check size={20} aria-hidden="true" />)}
             </span>
             Went to Gym
           </button>
           <button
             type="button"
             className={`attendance-option attendance-option--missed${status === 'MISSED' ? ' is-active' : ''}`}
-            onClick={() => onChoose('MISSED')}
+            onClick={() => press('MISSED', { done: onClose })}
             aria-pressed={status === 'MISSED'}
           >
             <span className="attendance-option__icon">
-              <XIcon size={20} aria-hidden="true" />
+              {mark('MISSED', <XIcon size={20} aria-hidden="true" />)}
             </span>
             Did Not Go
           </button>
-          <button type="button" className="attendance-option attendance-option--clear" onClick={() => onChoose(null)} disabled={status === undefined}>
+          <button type="button" className="attendance-option attendance-option--clear" onClick={() => press('CLEAR', { done: onClose })} disabled={status === undefined && stateOf('CLEAR') === 'idle'}>
             <span className="attendance-option__icon">
-              <Eraser size={20} aria-hidden="true" />
+              {mark('CLEAR', <Eraser size={20} aria-hidden="true" />)}
             </span>
             Clear Mark
           </button>

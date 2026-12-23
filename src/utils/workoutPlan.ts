@@ -100,21 +100,26 @@ export function parseCustomSchedule(value: unknown): CustomDayPlan[] | null {
   return WEEKLY_SCHEDULE.map((day) => byId.get(day.id)!);
 }
 
-export function validateCustomSchedule(splitName: string, days: readonly CustomDayPlan[]): string | null {
+/** The first thing wrong with a split, and where: its name, one of its days, or the whole form. */
+export function findScheduleProblem(splitName: string, days: readonly CustomDayPlan[]): { at: 'name' | 'form' | DayId; message: string } | null {
   const name = splitName.trim();
-  if (name.length === 0) return 'Enter a name for this split.';
-  if (name.length > SPLIT_NAME_MAX_LENGTH) return `Split name can be at most ${SPLIT_NAME_MAX_LENGTH} characters.`;
-  if (days.length !== WEEKLY_SCHEDULE.length) return 'The split needs all seven days.';
-  for (const expected of WEEKLY_SCHEDULE) {
-    const day = days.find((candidate) => candidate.dayId === expected.id);
-    if (!day) return `Missing ${expected.dayName}.`;
+  if (name.length === 0) return { at: 'name', message: 'Enter a name for this split.' };
+  if (name.length > SPLIT_NAME_MAX_LENGTH) return { at: 'name', message: `Split name can be at most ${SPLIT_NAME_MAX_LENGTH} characters.` };
+  if (days.length !== WEEKLY_SCHEDULE.length) return { at: 'form', message: 'The split needs all seven days.' };
+  for (const { id, dayName } of WEEKLY_SCHEDULE) {
+    const day = days.find((candidate) => candidate.dayId === id);
+    if (!day) return { at: 'form', message: `Missing ${dayName}.` };
     if (day.isRest) continue;
-    if (day.workoutName.trim().length === 0) return `${expected.dayName} needs a workout name.`;
-    if (day.workoutName.trim().length > SPLIT_NAME_MAX_LENGTH) return `${expected.dayName}'s workout name is too long.`;
-    if (day.muscleGroupIds.length === 0) return `${expected.dayName} needs at least one muscle group, or mark it as rest.`;
-    if (!day.muscleGroupIds.every(isMuscleGroupId)) return `${expected.dayName} has an unknown muscle group.`;
+    if (day.workoutName.trim().length === 0) return { at: id, message: `${dayName} needs a workout name.` };
+    if (day.workoutName.trim().length > SPLIT_NAME_MAX_LENGTH) return { at: id, message: `${dayName}'s workout name is too long.` };
+    if (day.muscleGroupIds.length === 0) return { at: id, message: `${dayName} needs at least one muscle group, or mark it as rest.` };
+    if (!day.muscleGroupIds.every(isMuscleGroupId)) return { at: id, message: `${dayName} has an unknown muscle group.` };
   }
   return null;
+}
+
+export function validateCustomSchedule(splitName: string, days: readonly CustomDayPlan[]): string | null {
+  return findScheduleProblem(splitName, days)?.message ?? null;
 }
 
 /* ---------- Phase 5: many saved splits per profile ---------- */

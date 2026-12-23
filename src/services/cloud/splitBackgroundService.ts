@@ -5,6 +5,7 @@ import { planBackgroundChanges, type SplitBackgroundDrafts } from '../../utils/s
 import { CloudError, ensureOk, toCloudError } from './cloudErrors';
 import { isMissingTableError } from './cardBackgroundService';
 import { toSplitBackground, type SplitBackgroundRow } from './rows';
+import { columnsOf } from './tables';
 
 /**
  * Weekly day-card backgrounds of a SHARED split (`account_split_day_backgrounds`, Phase 8):
@@ -47,9 +48,9 @@ export const splitBackgroundService = {
         focal_x: settings.focalX,
         focal_y: settings.focalY,
       }));
-      const result = await getSupabase().from('account_split_day_backgrounds').upsert(rows, { onConflict: 'split_id,day_id' }).select('*');
+      const result = await getSupabase().from('account_split_day_backgrounds').upsert(rows, { onConflict: 'split_id,day_id' }).select(columnsOf('account_split_day_backgrounds'));
       if (result.error) throw writeError(result.error, 'Could not save the split backgrounds.');
-      cloudStore.applyUpserts('account_split_day_backgrounds', result.data as SplitBackgroundRow[]);
+      cloudStore.applyUpserts('account_split_day_backgrounds', result.data as unknown as SplitBackgroundRow[]);
     }
     if (plan.deleteIds.length > 0) {
       const result = await getSupabase().from('account_split_day_backgrounds').delete().in('id', plan.deleteIds);
@@ -74,8 +75,8 @@ export const splitBackgroundService = {
         focal_y,
       }));
     if (rows.length === 0) return;
-    const result = await getSupabase().from('account_split_day_backgrounds').upsert(rows, { onConflict: 'split_id,day_id' }).select('*');
-    cloudStore.applyUpserts('account_split_day_backgrounds', ensureOk(result, 'Could not copy the split backgrounds.') as SplitBackgroundRow[]);
+    const result = await getSupabase().from('account_split_day_backgrounds').upsert(rows, { onConflict: 'split_id,day_id' }).select(columnsOf('account_split_day_backgrounds'));
+    cloudStore.applyUpserts('account_split_day_backgrounds', ensureOk(result, 'Could not copy the split backgrounds.') as unknown as SplitBackgroundRow[]);
   },
 
   /** After a split was deleted (rows cascade in the database): forget them locally. Images stay in the gallery. */

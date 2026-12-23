@@ -21,7 +21,7 @@ interface DayDetailsPageProps {
 }
 
 const RECOVERY_TIPS = [
-  { icon: BedDouble, label: 'Sleep 7–9 hours' },
+  { icon: BedDouble, label: 'Sleep 7-9 hours' },
   { icon: Droplets, label: 'Stay hydrated' },
   { icon: StretchHorizontal, label: 'Light stretching' },
 ] as const;
@@ -99,7 +99,7 @@ export function DayDetailsPage({ day, onBack, onSelectMuscleGroup }: DayDetailsP
             {RECOVERY_TIPS.map(({ icon: Icon, label }) => (
               <li key={label} className="tip-list__item" data-category="rest">
                 <span className="category-icon">
-                  <Icon size={18} aria-hidden="true" />
+                  <Icon size={20} aria-hidden="true" />
                 </span>
                 {label}
               </li>

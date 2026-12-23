@@ -14,7 +14,7 @@ interface TodayWeightProps {
 }
 
 /**
- * Today page: "Eeroju weight entha?" + Log today’s weight, or — once logged — a green
+ * Today page: "Eeroju weight entha?" + Log today’s weight, or, once logged, a green
  * "Eeroju weight" with today's value. Tapping the value edits it or deletes it (with a
  * confirmation). Reuses the existing weight dialog, validation, kg/lb conversion and the
  * one-entry-per-profile-per-date upsert, so the body-weight graph updates at once.
@@ -43,7 +43,7 @@ export function TodayWeight({ profileId, todayKey, onToast }: TodayWeightProps) 
         </button>
       ) : (
         <button type="button" className="button button--ghost button--compact today-weight__log" onClick={() => setIsOpen(true)} data-testid="log-today-weight">
-          <Plus size={14} aria-hidden="true" /> Log today’s weight
+          <Plus size={16} aria-hidden="true" /> Log today’s weight
         </button>
       )}
       <WeightLogModal
@@ -54,8 +54,8 @@ export function TodayWeight({ profileId, todayKey, onToast }: TodayWeightProps) 
         onUnit={setUnit}
         existing={byDate}
         onClose={() => setIsOpen(false)}
-        onSave={async (date, weight, nextUnit) => {
-          await save(date, weight, nextUnit);
+        onSave={save}
+        onSaved={() => {
           onToast('Body weight saved');
           setIsOpen(false);
         }}
@@ -66,7 +66,6 @@ export function TodayWeight({ profileId, todayKey, onToast }: TodayWeightProps) 
           onToast('Today’s weight cleared', 'info');
           setIsOpen(false);
         }}
-        onToast={onToast}
       />
     </section>
   );

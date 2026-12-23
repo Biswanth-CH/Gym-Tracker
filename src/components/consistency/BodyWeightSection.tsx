@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useWeightUnitPreference } from '../../hooks/useWeightUnitPreference';
 import { BarChart3, CalendarDays, Plus, Scale } from 'lucide-react';
+import { useCloudSlice } from '../../hooks/useCloudStore';
+import { cloudStore } from '../../store/cloudStore';
 import { useBodyWeight } from '../../hooks/useBodyWeight';
 import { errorMessage } from '../../services/cloud/cloudErrors';
 import { validateBodyWeight } from '../../services/cloud/bodyWeightService';
@@ -18,7 +20,13 @@ import { convertWeight, formatNumber, parseNumberInput } from '../../utils/worko
 import { Modal } from '../Modal';
 import { BodyWeightChart } from './BodyWeightChart';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
+import { useProblem } from '../../hooks/useProblem';
+import { useSave } from '../../hooks/useSave';
+import { refuse } from '../../utils/refuse';
 import { DragSegmented } from '../ui/DragSegmented';
+import { FieldError } from '../ui/FieldError';
+import { NumberInput } from '../ui/NumberInput';
+import { SaveButton } from '../ui/SaveButton';
 
 interface BodyWeightSectionProps {
   profile: Profile;
@@ -54,17 +62,27 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
     return typeof next === 'string' ? null : next;
   }, [mode, todayKey, appliedCustom]);
 
+  // A year is compared with the year before, and a custom range can start anywhere: both need every weight.
+  const needsAll = mode === 'year' || mode === 'custom';
+  const hasAll = useCloudSlice((snapshot) => snapshot.loaded.has('body_weight_entries:all'));
+  const incomplete = needsAll && !hasAll;
+  useEffect(() => {
+    if (incomplete) void cloudStore.ensure(['body_weight_entries:all']);
+  }, [incomplete]);
+
   const points = useMemo(() => entries.map((entry) => ({ date: entry.date, weightKg: entry.weightKg })), [entries]);
-  const comparison = window ? compareWeightPeriods(points, window) : null;
+  const comparison = window && !incomplete ? compareWeightPeriods(points, window) : null;
   const visible = window ? pointsInWindow(points, window.start, window.end) : [];
   const summary = comparison
     ? formatWeightComparison(comparison, unit, PERIOD_LABEL[mode])
-    : rangeError ?? 'Choose a start and end date, then tap Apply.';
+    : window && incomplete
+      ? 'Loading older weights…'
+      : rangeError ?? 'Choose a start and end date, then tap Apply.';
 
   const applyCustom = () => {
     const next = customWindow(customStart, customEnd, todayKey);
     if (typeof next === 'string') {
-      setRangeError(next);
+      setRangeError(refuse(next));
       return;
     }
     setRangeError(null);
@@ -133,7 +151,7 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
       {comparison && comparison.tone !== 'insufficient' && (
         <p className="weight-card__averages">
           Current average <AnimatedNumber value={formatAverage(comparison.currentAverageKg, unit)} /> · Previous average{' '}
-          <AnimatedNumber value={formatAverage(comparison.previousAverageKg, unit)} /> · {unit === 'KG' ? 'kg' : 'lb'}
+          <AnimatedNumber value={formatAverage(comparison.previousAverageKg, unit)} />
         </p>
       )}
       {window && (
@@ -145,11 +163,11 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
 
       <div className="weight-card__views" data-testid="weight-view-buttons">
         <button type="button" className="button button--ghost" onClick={onOpenWeightData} data-testid="open-weight-data">
-          <CalendarDays size={18} aria-hidden="true" /> Weight Data
+          <CalendarDays size={16} aria-hidden="true" /> Weight history
         </button>
         {onOpenMonthlyStatistics && (
           <button type="button" className="button button--ghost" onClick={onOpenMonthlyStatistics} data-testid="open-monthly-statistics">
-            <BarChart3 size={18} aria-hidden="true" /> Monthly Statistics
+            <BarChart3 size={16} aria-hidden="true" /> Monthly statistics
           </button>
         )}
       </div>
@@ -161,12 +179,11 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
         onUnit={setUnit}
         existing={byDate}
         onClose={() => setLogging(false)}
-        onSave={async (date, weight, nextUnit) => {
-          await save(date, weight, nextUnit);
+        onSave={save}
+        onSaved={() => {
           onToast('Body weight saved');
           setLogging(false);
         }}
-        onToast={onToast}
       />
     </section>
   );
@@ -182,8 +199,8 @@ export function WeightLogModal({
   existing,
   onClose,
   onSave,
+  onSaved,
   onDelete,
-  onToast,
 }: {
   isOpen: boolean;
   todayKey: DateKey;
@@ -196,12 +213,15 @@ export function WeightLogModal({
   existing: Map<DateKey, { weightKg: number }>;
   onClose: () => void;
   onSave: (date: DateKey, weight: number, unit: WeightUnit) => Promise<void>;
-  onToast: (message: string, tone?: 'success' | 'error' | 'info') => void;
+  /** Once saved: closes the dialog. */
+  onSaved: () => void;
 }) {
   const [date, setDate] = useState(todayKey);
   const [text, setText] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const problem = useProblem<'date' | 'weight' | 'form'>();
+  const { state: saveState, busy, run } = useSave();
+  const [deleting, setDeleting] = useState(false);
+  const saving = busy || deleting;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const openKey = isOpen ? 'open' : 'closed';
@@ -214,8 +234,7 @@ export function WeightLogModal({
       setDate(startDate);
       setConfirmingDelete(false);
       setText(current ? formatNumber(convertWeight(current.weightKg, 'KG', unit)) : '');
-      setError(null);
-      setSaving(false);
+      problem.clear();
     }
   }
 
@@ -223,7 +242,7 @@ export function WeightLogModal({
     setDate(next);
     const found = existing.get(next);
     setText(found ? formatNumber(convertWeight(found.weightKg, 'KG', unit)) : '');
-    setError(null);
+    problem.clear();
   };
 
   const changeUnit = (next: WeightUnit) => {
@@ -235,32 +254,47 @@ export function WeightLogModal({
 
   const submit = async () => {
     const parsed = parseNumberInput(text);
-    const problem = validateBodyWeight(date, parsed, unit);
-    if (problem || parsed === null) {
-      setError(problem ?? 'Enter a weight greater than zero.');
-      return;
-    }
-    setSaving(true);
+    if (saving) return;
+    const wrongWeight = validateBodyWeight(todayKey, parsed, unit);
+    if (wrongWeight || parsed === null) return problem.show('weight', wrongWeight ?? 'Enter a weight.');
+    const wrongDate = validateBodyWeight(date, parsed, unit);
+    if (wrongDate) return problem.show('date', wrongDate);
+    problem.clear();
     try {
-      await onSave(date, parsed, unit);
+      await run(() => onSave(date, parsed, unit), onSaved);
     } catch (saveError) {
-      setError(errorMessage(saveError, 'Could not save body weight.'));
-      onToast(errorMessage(saveError, 'Could not save body weight.'), 'error');
-    } finally {
-      setSaving(false);
+      problem.show('form', errorMessage(saveError, 'Could not save body weight.'));
     }
   };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={existing.has(date) ? 'Edit body weight' : 'Log body weight'} placement="top">
-      <div className="form">
+      <form
+        className="form"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
         <label className="field">
           <span className="field__label">Date</span>
-          <input className="field__input" type="date" max={todayKey} value={date} onChange={(event) => changeDate(event.target.value)} />
+          <input className="field__input" type="date" max={todayKey} value={date} onChange={(event) => changeDate(event.target.value)} {...problem.input('date')} />
+          <FieldError problem={problem} at="date" />
         </label>
         <label className="field">
           <span className="field__label">Weight</span>
-          <input className="field__input" inputMode="decimal" value={text} onChange={(event) => setText(event.target.value)} data-testid="weight-input" />
+          <NumberInput
+            decimals
+            value={text}
+            onChange={(next) => {
+              setText(next);
+              problem.clear();
+            }}
+            {...problem.input('weight')}
+            data-testid="weight-input"
+          />
+          <FieldError problem={problem} at="weight" />
         </label>
         <DragSegmented
           label="Weight unit"
@@ -272,11 +306,7 @@ export function WeightLogModal({
           onChange={changeUnit}
         />
         {existing.has(date) && <p className="photo-picker__hint">A weight is already saved for this date. Saving updates that entry only.</p>}
-        {error && (
-          <p className="field__error" role="alert">
-            {error}
-          </p>
-        )}
+        <FieldError problem={problem} at="form" />
         {confirmingDelete ? (
           <div className="weight-delete-confirm" role="alert" data-testid="weight-delete-confirm">
             <p>Delete the weight saved for this date? This can’t be undone.</p>
@@ -291,13 +321,13 @@ export function WeightLogModal({
                 data-testid="weight-delete-confirm-button"
                 onClick={async () => {
                   if (!onDelete) return;
-                  setSaving(true);
+                  setDeleting(true);
                   try {
                     await onDelete(date);
                   } catch (deleteError) {
-                    setError(errorMessage(deleteError, 'Could not delete the body weight.'));
+                    problem.show('form', errorMessage(deleteError, 'Could not delete the body weight.'));
                   } finally {
-                    setSaving(false);
+                    setDeleting(false);
                     setConfirmingDelete(false);
                   }
                 }}
@@ -316,12 +346,10 @@ export function WeightLogModal({
             <button type="button" className="button button--ghost" onClick={onClose} disabled={saving}>
               Cancel
             </button>
-            <button type="button" className="button button--primary" onClick={() => void submit()} disabled={saving} data-testid="weight-save">
-              {saving ? 'Saving…' : 'Save'}
-            </button>
+            <SaveButton state={saveState} testId="weight-save" />
           </div>
         )}
-      </div>
+      </form>
     </Modal>
   );
 }

@@ -3,7 +3,7 @@ import { formVideoService } from '../services/cloud/formVideoService';
 import { toFormVideo } from '../services/cloud/rows';
 import type { ExerciseFormVideo, ExerciseFormVideoInput } from '../types/gym';
 import { splitVisibleVideos } from '../utils/formVideoVisibility';
-import { useCloudSlice } from './useCloud';
+import { useCloudSlice, useLoaded } from './useCloudStore';
 
 /**
  * Shared form-reference videos of one exercise variation (Phase 8: every account sees them),
@@ -14,7 +14,7 @@ export function useFormVideos(profileId: string, exerciseId: string) {
   const rows = useCloudSlice((snapshot) => snapshot.formVideos);
   const hiddenRows = useCloudSlice((snapshot) => snapshot.hiddenFormVideos);
   const userId = useCloudSlice((snapshot) => snapshot.userId);
-  const phase = useCloudSlice((snapshot) => snapshot.phase);
+  const loaded = useLoaded('exercise_form_videos', 'profile_hidden_form_videos');
 
   const { visible, hidden } = useMemo(() => {
     const all = rows
@@ -32,5 +32,5 @@ export function useFormVideos(profileId: string, exerciseId: string) {
   const hideVideo = useCallback((videoId: string) => formVideoService.hide(profileId, videoId), [profileId]);
   const unhideVideo = useCallback((videoId: string) => formVideoService.unhide(profileId, videoId), [profileId]);
 
-  return { videos: visible, hiddenVideos: hidden, isLoading: phase === 'loading', canModify, addVideo, updateVideo, deleteVideo, hideVideo, unhideVideo };
+  return { videos: visible, hiddenVideos: hidden, isLoading: !loaded, canModify, addVideo, updateVideo, deleteVideo, hideVideo, unhideVideo };
 }

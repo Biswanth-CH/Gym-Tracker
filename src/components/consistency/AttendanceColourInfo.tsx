@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Info, X } from 'lucide-react';
+import { useLeaving } from '../../hooks/useLeaving';
 import { DAY_STATE_LABELS, LEGEND_ORDER, WORKOUT_DOT_LABEL } from './attendanceLabels';
 
 /** The attendance colour legend (same states and labels as before Phase 7). */
@@ -23,6 +24,7 @@ export function AttendanceLegend() {
 /** Small "i" button that shows the legend in a popover (closes on ✕, Escape or a click outside). */
 export function AttendanceColourInfo() {
   const [isOpen, setIsOpen] = useState(false);
+  const leaving = useLeaving(isOpen);
   const panelId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -59,10 +61,10 @@ export function AttendanceColourInfo() {
         onClick={() => setIsOpen((open) => !open)}
         data-testid="colour-info-button"
       >
-        <Info size={18} aria-hidden="true" />
+        <Info size={20} aria-hidden="true" />
       </button>
-      {isOpen && (
-        <div id={panelId} className="colour-info__panel" role="dialog" aria-label="Attendance colours" data-testid="colour-info-panel">
+      {(isOpen || leaving) && (
+        <div id={panelId} className={`colour-info__panel${isOpen ? '' : ' is-closing'}`} aria-hidden={!isOpen || undefined} role="dialog" aria-label="Attendance colours" data-testid="colour-info-panel">
           <div className="colour-info__header">
             <strong>What the colours mean</strong>
             <button type="button" className="icon-button colour-info__close" aria-label="Close colour info" onClick={() => setIsOpen(false)} data-testid="colour-info-close">

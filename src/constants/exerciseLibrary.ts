@@ -176,7 +176,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     targets: [t('chest', 'middle-chest')], equipment: ['chest-shoulder-machine'],
     primary: ['Pectoralis major'], secondary: ['Anterior deltoid', 'Triceps'], media: img('chest-press-machine'),
     steps: [
-      'Set the combined machine to the chest-press position; handles should be at mid-chest height.',
+      'Set the combined machine to the chest-press position. Handles should be at mid-chest height.',
       'Sit tall with your back against the pad and grip the handles.',
       'Press forward until the arms are almost straight.',
       'Return slowly until you feel a stretch in the chest.',
@@ -227,7 +227,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     steps: [
       'Lie on a flat bench with your eyes under the bar and feet flat on the floor.',
       'Grip slightly wider than shoulder width and pull your shoulder blades together.',
-      'Lower the bar to mid-chest with elbows angled about 45–70° from the body.',
+      'Lower the bar to mid-chest with elbows angled about 45-70° from the body.',
       'Press up and slightly back over the shoulders.',
     ],
     mistakes: ['Bouncing the bar off the chest.', 'Lifting the hips off the bench.', 'Flaring the elbows to 90°.'],
@@ -295,11 +295,11 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     mistakes: ['Hunching the upper back to finish the rep.', 'Turning it into a pushdown by bending the elbows.'],
   }),
   ex({
-    id: 'machine-chest-press-raised-seat', name: 'Chest Press — Raised Seat (Machine)', category: 'MACHINE',
+    id: 'machine-chest-press-raised-seat', name: 'Chest Press, Raised Seat (Machine)', category: 'MACHINE',
     targets: [t('chest', 'lower-chest')], equipment: ['chest-shoulder-machine'],
     primary: ['Pectoralis major (lower sternocostal fibres)'], secondary: ['Triceps', 'Anterior deltoid'],
     media: img('chest-press-machine', 2, 'Illustration shows the standard machine chest press.'),
-    setupNote: 'The combined machine has no true decline setting. Raising the seat so the handles start at lower-chest height gives a slightly downward pressing path; the change in emphasis is modest.',
+    setupNote: 'The combined machine has no true decline setting. Raising the seat so the handles start at lower-chest height gives a slightly downward pressing path. The change in emphasis is modest.',
     steps: [
       'Set the combined machine to chest-press and raise the seat until the handles line up with your lower chest.',
       'Sit tall with your back on the pad.',
@@ -348,7 +348,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     mistakes: ['Not setting safety stops.', 'Bench position that puts the bar over the neck.'],
   }),
   ex({
-    id: 'assisted-dip-chest', name: 'Assisted Dip — Chest Lean', category: 'ALTERNATIVE',
+    id: 'assisted-dip-chest', name: 'Assisted Dip, Chest Lean', category: 'ALTERNATIVE',
     targets: [t('chest', 'lower-chest')], equipment: ['assisted-pullup-dip'],
     primary: ['Pectoralis major (lower sternocostal fibres)'], secondary: ['Triceps', 'Anterior deltoid'],
     load: 'ASSISTED', media: img('assisted-dips'),
@@ -381,7 +381,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     targets: [t('shoulders', 'front-delts')], equipment: ['chest-shoulder-machine'],
     primary: ['Anterior deltoid'], secondary: ['Lateral deltoid', 'Triceps', 'Upper trapezius'], media: img('machine-shoulder-press'),
     steps: [
-      'Set the combined machine to its shoulder-press position; handles should start at about shoulder height.',
+      'Set the combined machine to its shoulder-press position. Handles should start at about shoulder height.',
       'Sit with your back against the pad and grip the handles.',
       'Press overhead until the arms are nearly straight.',
       'Lower slowly back to shoulder level.',
@@ -470,7 +470,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
       'Set a single handle on the low pulley and stand side-on to the stack.',
       'Hold the handle with the far hand, arm slightly bent across your body.',
       'Raise the arm out to the side to about shoulder height.',
-      'Lower slowly; switch sides after the set.',
+      'Lower slowly. Switch sides after the set.',
     ],
     mistakes: ['Leading with the hand higher than the elbow.', 'Shrugging the shoulder up.'],
   }),
@@ -507,7 +507,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
       'Hold a fixed upright (e.g. the Smith machine frame) with one hand and lean away from it.',
       'Hold a dumbbell in the free hand in front of your thigh.',
       'Raise the arm out to the side to shoulder height.',
-      'Lower slowly; switch sides.',
+      'Lower slowly. Switch sides.',
     ],
     mistakes: ['Holding something that can move.', 'Turning the movement into a swing.'],
   }),
@@ -713,7 +713,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     mistakes: ['Using too much weight so the wrists bend back.', 'Elbows moving forward.'],
   }),
   ex({
-    id: 'assisted-dip-triceps', name: 'Assisted Dip — Upright (Triceps)', category: 'MACHINE',
+    id: 'assisted-dip-triceps', name: 'Assisted Dip, Upright (Triceps)', category: 'MACHINE',
     targets: [t('triceps', 'triceps-lateral-head'), t('triceps', 'triceps-medial-head')], equipment: ['assisted-pullup-dip'],
     primary: ['Triceps'], secondary: ['Pectoralis major', 'Anterior deltoid'], load: 'ASSISTED', media: img('assisted-dips'),
     steps: [
@@ -831,7 +831,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     primary: ['Biceps brachii (long head emphasis)'], secondary: ['Short head', 'Brachialis'], difficulty: 'INTERMEDIATE', reps: [10, 12],
     media: img('incline-db-curl'),
     steps: [
-      'Set the bench to about 45–60° and lie back with arms hanging straight down.',
+      'Set the bench to about 45-60° and lie back with arms hanging straight down.',
       'Keep the upper arms still and palms forward.',
       'Curl the dumbbells up.',
       'Lower slowly into the stretch.',
@@ -870,7 +870,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
       'Rest one upper arm on the preacher pad holding a dumbbell palm up.',
       'Keep the elbow fixed on the pad.',
       'Curl the dumbbell up.',
-      'Lower slowly; switch arms.',
+      'Lower slowly. Switch arms.',
     ],
     mistakes: ['Letting the wrist curl inward excessively.', 'Bouncing at the bottom.'],
   }),
@@ -1174,7 +1174,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     primary: ['Erector spinae (lower-back spinal erectors)'], secondary: ['Gluteus maximus', 'Hamstrings'],
     load: 'BODYWEIGHT', reps: [10, 15], media: img('back-extension'),
     setupNote:
-      'Set the pad just below the hip crease so the hips can hinge freely. Glutes and hamstrings always help — the lower back is emphasised, not isolated. Hold a plate to the chest only once bodyweight reps are easy.',
+      'Set the pad just below the hip crease so the hips can hinge freely. Glutes and hamstrings always help. The lower back is emphasised, not isolated. Hold a plate to the chest only once bodyweight reps are easy.',
     steps: [
       'Lock your heels under the foot pads and rest the front of your hips on the pad.',
       'Cross your arms on your chest and keep your spine neutral.',
@@ -1190,10 +1190,10 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     ],
   }),
   ex({
-    id: 'plate-loaded-cross-lat-pulldown-overhand-grip', name: 'Cross Lat Pulldown – Overhand Grip', category: 'MACHINE',
+    id: 'plate-loaded-cross-lat-pulldown-overhand-grip', name: 'Cross Lat Pulldown, Overhand Grip', category: 'MACHINE',
     targets: [t('back', 'lats')], equipment: ['plate-loaded-back-machine'],
     primary: ['Latissimus dorsi'], secondary: ['Teres major', 'Rear deltoid', 'Rhomboids', 'Biceps'],
-    media: img('lat-pulldown', 2, 'Standard lat pulldown shown; the plate-loaded machine moves each arm on its own arc.'),
+    media: img('lat-pulldown', 2, 'Standard lat pulldown shown. The plate-loaded machine moves each arm on its own arc.'),
     setupNote: 'Overhand (palms-forward) handles. Each arm moves independently, so keep both sides even.',
     steps: [
       'Adjust the thigh pad so your legs are locked in, then load equal plates on both sides.',
@@ -1205,10 +1205,10 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     mistakes: ['Leaning far back and turning it into a row.', 'Letting the weight yank the arms up.', 'Pulling with one side more than the other.'],
   }),
   ex({
-    id: 'plate-loaded-cross-lat-pulldown-neutral-grip', name: 'Cross Lat Pulldown – Neutral Grip', category: 'MACHINE',
+    id: 'plate-loaded-cross-lat-pulldown-neutral-grip', name: 'Cross Lat Pulldown, Neutral Grip', category: 'MACHINE',
     targets: [t('back', 'lats')], equipment: ['plate-loaded-back-machine'],
     primary: ['Latissimus dorsi'], secondary: ['Biceps', 'Brachialis', 'Teres major'],
-    media: img('lat-pulldown', 2, 'Standard lat pulldown shown; the plate-loaded machine moves each arm on its own arc.'),
+    media: img('lat-pulldown', 2, 'Standard lat pulldown shown. The plate-loaded machine moves each arm on its own arc.'),
     setupNote: 'Neutral (palms-facing) handles. The elbows naturally stay closer to the body than with the overhand grip.',
     steps: [
       'Adjust the thigh pad so your legs are locked in, then load equal plates on both sides.',
@@ -1220,10 +1220,10 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     mistakes: ['Curling the handles down with the biceps.', 'Shrugging the shoulders up at the top.', 'Cutting the range short.'],
   }),
   ex({
-    id: 'plate-loaded-t-bar-row-wide-grip', name: 'T-Bar Row – Wide Grip', category: 'MACHINE',
+    id: 'plate-loaded-t-bar-row-wide-grip', name: 'T-Bar Row, Wide Grip', category: 'MACHINE',
     targets: [t('back', 'mid-back')], equipment: ['plate-loaded-back-machine'],
     primary: ['Rhomboids', 'Middle trapezius'], secondary: ['Rear deltoid', 'Latissimus dorsi', 'Biceps', 'Erector spinae'],
-    difficulty: 'INTERMEDIATE', media: img('t-bar-row', 2, 'Free-standing T-bar row shown; on the machine the bar path is fixed.'),
+    difficulty: 'INTERMEDIATE', media: img('t-bar-row', 2, 'Free-standing T-bar row shown. On the machine the bar path is fixed.'),
     setupNote: 'Wide handles: elbows travel out to the sides, which emphasises the mid back and rear delts.',
     steps: [
       'Stand on the platform (or chest on the pad if your machine has one) with a flat back.',
@@ -1235,10 +1235,10 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     mistakes: ['Rounding the lower back.', 'Jerking the weight with the hips.', 'Shrugging instead of squeezing the shoulder blades.'],
   }),
   ex({
-    id: 'plate-loaded-t-bar-row-short-grip', name: 'T-Bar Row – Short Grip', category: 'MACHINE',
+    id: 'plate-loaded-t-bar-row-short-grip', name: 'T-Bar Row, Short Grip', category: 'MACHINE',
     targets: [t('back', 'lats'), t('back', 'mid-back')], equipment: ['plate-loaded-back-machine'],
     primary: ['Latissimus dorsi', 'Rhomboids'], secondary: ['Middle trapezius', 'Biceps', 'Rear deltoid', 'Erector spinae'],
-    difficulty: 'INTERMEDIATE', media: img('t-bar-row', 2, 'Free-standing T-bar row shown; on the machine the bar path is fixed.'),
+    difficulty: 'INTERMEDIATE', media: img('t-bar-row', 2, 'Free-standing T-bar row shown. On the machine the bar path is fixed.'),
     setupNote: 'Short (close) handles: elbows stay near the body, which emphasises the lats along with the mid back.',
     steps: [
       'Stand on the platform (or chest on the pad if your machine has one) with a flat back.',
@@ -1252,10 +1252,10 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
 
   /* ================= FOREARMS ================= */
   ex({
-    id: 'forearm-machine-wrist-flexion', media: { customId: 'forearm-machine-wrist-flexion', poseCount: 2 }, name: 'Forearm Machine — Wrist Flexion', category: 'MACHINE',
+    id: 'forearm-machine-wrist-flexion', media: { customId: 'forearm-machine-wrist-flexion', poseCount: 2 }, name: 'Forearm Machine, Wrist Flexion', category: 'MACHINE',
     targets: [t('forearms', 'forearm-flexors')], equipment: ['forearm-machine'],
     primary: ['Wrist & finger flexors'], secondary: [], reps: [12, 20],
-    setupNote: 'Forearm machines differ between brands — follow the placard on your machine.',
+    setupNote: 'Forearm machines differ between brands. Follow the placard on your machine.',
     steps: [
       'Sit at the forearm machine with forearms supported and palms facing up.',
       'Grip the handle with the wrists just past the pad.',
@@ -1265,17 +1265,17 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     mistakes: ['Lifting the forearms off the pad.', 'Using bouncy, partial reps.'],
   }),
   ex({
-    id: 'forearm-machine-wrist-extension', media: { customId: 'forearm-machine-wrist-extension', poseCount: 2 }, name: 'Forearm Machine — Wrist Extension', category: 'MACHINE',
+    id: 'forearm-machine-wrist-extension', media: { customId: 'forearm-machine-wrist-extension', poseCount: 2 }, name: 'Forearm Machine, Wrist Extension', category: 'MACHINE',
     targets: [t('forearms', 'forearm-extensors')], equipment: ['forearm-machine'],
     primary: ['Wrist & finger extensors'], secondary: [], reps: [12, 20],
-    setupNote: 'Forearm machines differ between brands — follow the placard on your machine.',
+    setupNote: 'Forearm machines differ between brands. Follow the placard on your machine.',
     steps: [
       'Sit at the forearm machine with forearms supported and palms facing down.',
       'Grip the handle with the wrists just past the pad.',
       'Lift the backs of the hands up by extending the wrists.',
       'Lower slowly.',
     ],
-    mistakes: ['Going too heavy — extensors are usually weaker than flexors.', 'Moving the elbows.'],
+    mistakes: ['Going too heavy. Extensors are usually weaker than flexors.', 'Moving the elbows.'],
   }),
   ex({
     id: 'cable-wrist-curl', name: 'Cable Wrist Curl', category: 'MACHINE',
@@ -1391,7 +1391,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     id: 'barbell-back-squat', name: 'Barbell Back Squat', category: 'ALTERNATIVE',
     targets: [t('legs', 'quadriceps')], equipment: ['barbell'],
     primary: ['Quadriceps', 'Gluteus maximus'], secondary: ['Adductors', 'Erector spinae'], difficulty: 'ADVANCED', reps: [5, 8],
-    setupNote: 'Needs a squat rack or stands to load the bar safely; no rack is listed in the inventory. If unavailable, use the Smith machine squat.',
+    setupNote: 'Needs a squat rack or stands to load the bar safely. No rack is listed in the inventory. If unavailable, use the Smith machine squat.',
     media: img('squat'),
     steps: [
       'Unrack the bar onto your upper back and step back.',
@@ -1457,7 +1457,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
     id: 'hip-abduction', name: 'Hip Abduction (Machine)', category: 'MACHINE',
     targets: [t('legs', 'glutes')], equipment: ['hip-abductor'],
     primary: ['Gluteus medius', 'Gluteus minimus'], secondary: ['Tensor fasciae latae', 'Upper gluteus maximus'], reps: [12, 20], media: img('hip-abduction'),
-    setupNote: 'Hip abduction moves the legs apart — the outer-hip glutes (medius and minimus) do most of the work. For the inner thigh, see Adductors.',
+    setupNote: 'Hip abduction moves the legs apart. The outer-hip glutes (medius and minimus) do most of the work. For the inner thigh, see Adductors.',
     steps: [
       'Sit in the machine with the pads against the outside of your knees.',
       'Sit tall and hold the handles.',
@@ -1486,7 +1486,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
       'Attach an ankle strap to the low pulley and face the machine.',
       'Hold the frame and hinge slightly forward.',
       'Kick the strapped leg back, squeezing the glute.',
-      'Return slowly; switch legs.',
+      'Return slowly. Switch legs.',
     ],
     mistakes: ['Arching the lower back to lift the leg higher.', 'Swinging.'],
   }),
@@ -1562,7 +1562,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
       'Push the platform with your toes, pointing the feet.',
       'Lower the heels slowly into a stretch.',
     ],
-    mistakes: ['Feet slipping off the platform — keep the balls of the feet secure.', 'Bending the knees.'],
+    mistakes: ['Feet slipping off the platform. Keep the balls of the feet secure.', 'Bending the knees.'],
   }),
   ex({
     id: 'standing-dumbbell-calf-raise', name: 'Standing Dumbbell Calf Raise', category: 'ALTERNATIVE',
@@ -1596,7 +1596,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
       'Stand on one foot, holding something stable for balance.',
       'Lower the heel.',
       'Rise onto the toes as high as possible.',
-      'Lower slowly; switch legs.',
+      'Lower slowly. Switch legs.',
     ],
     mistakes: ['Leaning on the support to help.', 'Partial reps.'],
   }),
@@ -1637,7 +1637,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
       'Attach an ankle strap to the low pulley and stand side-on with the strapped leg nearest the stack.',
       'Hold the frame for balance and let the leg drift out to a comfortable stretch.',
       'Sweep the leg across in front of the standing leg.',
-      'Return slowly; switch legs.',
+      'Return slowly. Switch legs.',
     ],
     mistakes: ['Leaning the torso to move the leg.', 'Swinging the leg with momentum.'],
   }),
@@ -1662,7 +1662,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
       'Loop a band around one ankle and anchor it to the side at ankle height.',
       'Stand tall with a slight stretch on the band.',
       'Pull the banded leg across in front of the standing leg.',
-      'Return slowly; switch legs.',
+      'Return slowly. Switch legs.',
     ],
     mistakes: ['Anchor point that can slip.', 'Leaning the torso instead of moving the leg.'],
   }),
@@ -1776,7 +1776,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
       'Set a handle at chest height and stand side-on to the stack.',
       'Hold the handle at your chest with both hands.',
       'Press the handle straight out, resisting the pull to rotate.',
-      'Bring it back to your chest; switch sides.',
+      'Bring it back to your chest. Switch sides.',
     ],
     mistakes: ['Letting the torso twist.', 'Standing too close to feel tension.'],
   }),
@@ -1788,7 +1788,7 @@ export const EXERCISE_LIBRARY: readonly LibraryExercise[] = [
       'Set a handle on the high pulley and stand side-on with feet wide.',
       'Hold the handle with both hands above the near shoulder.',
       'Rotate and pull diagonally down across your body to the opposite hip.',
-      'Return slowly; switch sides.',
+      'Return slowly. Switch sides.',
     ],
     mistakes: ['Pulling with the arms only.', 'Twisting the knees instead of the trunk.'],
   }),

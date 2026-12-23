@@ -50,7 +50,7 @@ export function CardStack({ cards, initialOpenId, ariaLabel }: CardStackProps) {
               >
                 {card.icon}
                 <span className="card-stack__title">{card.title}</span>
-                <ChevronDown size={18} className="card-stack__chevron" aria-hidden="true" />
+                <ChevronDown size={20} className="card-stack__chevron" aria-hidden="true" />
               </button>
             </h2>
             <div className="card-stack__body" id={`${baseId}-${card.id}`} role="region" aria-label={card.title} hidden={!isOpen}>

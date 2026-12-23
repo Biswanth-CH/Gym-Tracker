@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MUSCLE_GROUPS } from '../constants/muscleGroups';
 import { parseHash, routeToHash } from '../hooks/useHashRoute';
-import { RECOVERY_LINK_INVALID_MESSAGE, readAuthRedirect } from '../services/cloud/authService';
+import { RECOVERY_LINK_INVALID_MESSAGE, readAuthRedirect } from '../services/cloud/authRules';
 import { toProfile, type ProfileRow } from '../services/cloud/rows';
 import { calculateBmi, formatBmi, formatHeightCm, parseAgeInput, parseHeightInput, validateProfileDetails } from './profileDetails';
 import { stretchesForMuscleGroups } from './stretchPlan';

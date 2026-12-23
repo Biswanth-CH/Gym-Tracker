@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronRight, Dumbbell, Search, Star, X } from 'lucide-react';
 import { getExerciseImages } from '../constants/exerciseMedia';
 import { BackButton } from '../components/BackButton';
@@ -8,6 +8,8 @@ import { LibraryFilterBar } from '../components/workout/LibraryFilterBar';
 import { EXERCISES_BY_ID, EXERCISE_LIBRARY } from '../constants/exerciseLibrary';
 import { MUSCLE_GROUPS, MUSCLE_GROUPS_BY_ID } from '../constants/muscleGroups';
 import { useFavoriteExercises } from '../hooks/useFavoriteExercises';
+import { useLatest } from '../hooks/useLatest';
+import { useSettled } from '../hooks/useSettled';
 import { useToast } from '../hooks/useToast';
 import { Toast } from '../components/Toast';
 import { errorMessage } from '../services/cloud/cloudErrors';
@@ -28,9 +30,10 @@ interface ExerciseLibraryPageProps {
   view?: 'all' | 'favorites';
 }
 
+const NONE: string[] = [];
 const CATEGORY_LABEL: Record<ExerciseCategory, string> = { MACHINE: 'Machines', ALTERNATIVE: 'Alternatives' };
 
-function ExerciseRow({
+const ExerciseRow = memo(function ExerciseRow({
   exercise,
   isFavorite,
   onOpen,
@@ -38,8 +41,8 @@ function ExerciseRow({
 }: {
   exercise: LibraryExercise;
   isFavorite: boolean;
-  onOpen: () => void;
-  onToggleFavorite?: () => void;
+  onOpen: (exercise: LibraryExercise) => void;
+  onToggleFavorite?: (exercise: LibraryExercise) => void;
 }) {
   const group = MUSCLE_GROUPS_BY_ID[exercise.targets[0].muscleGroupId];
   const images = getExerciseImages(exercise.media);
@@ -47,10 +50,10 @@ function ExerciseRow({
   const [imageFailed, setImageFailed] = useState(false);
   return (
     <li className="library-row" data-testid="library-exercise">
-      <button type="button" className="library-row__open" onClick={onOpen}>
+      <button type="button" className="library-row__open" onClick={() => onOpen(exercise)}>
         <span className="library-row__thumb" aria-hidden="true">
           {thumbnail && !imageFailed ? (
-            <img src={thumbnail.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+            <img src={thumbnail.url} alt="" width={56} height={56} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
           ) : (
             <Dumbbell size={20} />
           )}
@@ -59,7 +62,7 @@ function ExerciseRow({
         <span className="library-row__meta">
           {group.name} · {CATEGORY_LABEL[exercise.category]}
         </span>
-        <ChevronRight size={18} aria-hidden="true" />
+        <ChevronRight size={20} aria-hidden="true" />
       </button>
       {onToggleFavorite && (
       <button
@@ -67,15 +70,15 @@ function ExerciseRow({
         className={`icon-button library-row__favorite${isFavorite ? ' is-active' : ''}`}
         aria-pressed={isFavorite}
         aria-label={isFavorite ? `Remove ${exercise.name} from favourites` : `Add ${exercise.name} to favourites`}
-        onClick={onToggleFavorite}
+        onClick={() => onToggleFavorite(exercise)}
         data-testid="library-favorite-toggle"
       >
-        <Star size={18} aria-hidden="true" fill={isFavorite ? 'currentColor' : 'none'} />
+        <Star size={20} aria-hidden="true" fill={isFavorite ? 'currentColor' : 'none'} />
       </button>
       )}
     </li>
   );
-}
+});
 
 /**
  * The complete library (all eight groups), independent of any workout split selection.
@@ -87,7 +90,7 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
   const [storedFilters, setFilters] = useState<LibraryFilters>(EMPTY_LIBRARY_FILTERS);
   const filters: LibraryFilters = shared ? { ...storedFilters, favoritesOnly: false } : storedFilters;
   const { favoriteIds: profileFavoriteIds, isFavorite, toggleFavorite } = useFavoriteExercises(profileId);
-  const favoriteIds = shared ? [] : profileFavoriteIds;
+  const favoriteIds = shared ? NONE : profileFavoriteIds;
   const { toast, showToast } = useToast();
   const searchId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -98,8 +101,12 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
 
 
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
-  const results = useMemo(() => filterExercises(EXERCISE_LIBRARY, filters, favoriteSet), [filters, favoriteSet]);
-  const filtering = isFiltering(filters);
+  const typed = useSettled(filters.query);
+  const query = filters.query === '' ? '' : typed; // clearing the search is instant
+  const { muscleGroupId, category, equipmentId, favoritesOnly } = filters;
+  const applied = useMemo(() => ({ query, muscleGroupId, category, equipmentId, favoritesOnly }), [query, muscleGroupId, category, equipmentId, favoritesOnly]);
+  const results = useMemo(() => filterExercises(EXERCISE_LIBRARY, applied, favoriteSet), [applied, favoriteSet]);
+  const filtering = isFiltering(applied);
   const favorites = favoriteIds.map((id) => EXERCISES_BY_ID.get(id)).filter((exercise): exercise is LibraryExercise => Boolean(exercise));
 
   const update = (patch: Partial<LibraryFilters>) => setFilters((current) => ({ ...current, ...patch }));
@@ -113,8 +120,10 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
       showToast(errorMessage(error, 'Could not update favourites.'), 'error');
     }
   };
+  const open = useLatest(onSelectExercise);
+  const star = useLatest((exercise: LibraryExercise) => void toggle(exercise));
   const row = (exercise: LibraryExercise) => (
-    <ExerciseRow key={exercise.id} exercise={exercise} isFavorite={isFavorite(exercise.id)} onOpen={() => onSelectExercise(exercise)} onToggleFavorite={shared ? undefined : () => void toggle(exercise)} />
+    <ExerciseRow key={exercise.id} exercise={exercise} isFavorite={isFavorite(exercise.id)} onOpen={open} onToggleFavorite={shared ? undefined : star} />
   );
 
   if (view === 'favorites') {
@@ -167,7 +176,7 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
       </header>
       <div className={`library-search${searchOpen ? ' is-open' : ''}`} data-testid="library-search-panel">
         <label className="split-search library-filters__search" htmlFor={searchId}>
-          <Search size={14} aria-hidden="true" />
+          <Search size={16} aria-hidden="true" />
           <span className="visually-hidden">Search exercises by name</span>
           <input
             id={searchId}

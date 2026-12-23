@@ -117,6 +117,6 @@ export function formatWeightComparison(comparison: WeightComparison, unit: Weigh
 }
 
 export function formatAverage(weightKg: number | null, unit: WeightUnit): string {
-  if (weightKg === null) return '—';
+  if (weightKg === null) return '-';
   return `${formatNumber(convertWeight(weightKg, 'KG', unit))} ${unitLabel(unit)}`;
 }

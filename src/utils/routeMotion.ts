@@ -11,6 +11,7 @@ export type RouteDirection = 'forward' | 'back' | 'tab';
 /** How deep a screen sits in its stack. Tab roots are 0. */
 const DEPTH: Record<Route['name'], number> = {
   profiles: 0,
+  'profile-new': 1,
   leaderboard: 0,
   'shared-exercises': 0,
   'shared-timer': 0,
@@ -21,6 +22,8 @@ const DEPTH: Record<Route['name'], number> = {
   overview: 0,
   today: 1,
   'profile-edit': 1,
+  security: 1,
+  feedback: 1,
   day: 1,
   'weight-data': 1,
   'monthly-statistics': 1,

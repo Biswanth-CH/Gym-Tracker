@@ -1,0 +1,123 @@
+/*
+ * All type settings of the app, the same as FinTrack's: font, sizes, weights, line height, letter spacing.
+ * Manrope, two variable files from our own site, so it is there offline. SIL Open Font License, see src/fonts.
+ * Manrope has no Telugu letters. Those come from the phone's own Telugu font.
+ */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../fonts/manrope-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../fonts/manrope-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C4, U+2113;
+}
+
+/* Take Manrope's room while it loads, so nothing moves when it arrives: plain text, then titles and buttons. */
+@font-face {
+  font-family: 'Manrope Fallback';
+  font-weight: 200 500;
+  src: local('Arial'), local('Liberation Sans'), local('Helvetica Neue'), local('Roboto');
+  ascent-override: 105.5%;
+  descent-override: 29.7%;
+  line-gap-override: 0%;
+  size-adjust: 101%;
+}
+
+@font-face {
+  font-family: 'Manrope Fallback';
+  font-weight: 501 800;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Helvetica Neue Bold'), local('Roboto Bold');
+  ascent-override: 108.8%;
+  descent-override: 30.6%;
+  line-gap-override: 0%;
+  size-adjust: 98%;
+}
+
+:root {
+  --font-sans: 'Manrope', 'Manrope Fallback', 'Kohinoor Telugu', 'Telugu Sangam MN', 'Noto Sans Telugu', 'Nirmala UI', system-ui, sans-serif;
+
+  /* 1rem is 15px and still follows the person's own text size. */
+  --text-tiny: 0.66rem; /* calendar and graph labels */
+  --text-2xs: 0.72rem; /* pills, bar labels */
+  --text-xs: 0.8rem; /* hints */
+  --text-label: 0.85rem; /* field labels, lines under a title */
+  --text-sm: 0.9rem; /* second lines */
+  --text-button: 0.95rem;
+  --text-base: 1rem; /* text, rows, card titles */
+  --text-lg: 1.15rem; /* dialog titles */
+  --text-xl: 1.25rem; /* names, figures */
+  --text-page: 1.5rem; /* page titles */
+  --text-2xl: 1.6rem; /* big figures */
+  --text-3xl: 2rem;
+  --text-timer: 2.9rem;
+  /* Below 16px an iPhone zooms in on a field. */
+  --text-field: 16px;
+
+  --weight-hint: 450;
+  --weight-row: 550;
+  --weight-strong: 600;
+  --weight-title: 650;
+  --weight-bold: 700;
+  --weight-figure: 750;
+  --weight-brand: 800;
+
+  --leading: 1.4;
+  --leading-tight: 1.2;
+  --tracking-title: -0.02em;
+}
+
+html {
+  font-size: 93.75%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Titles, buttons and fields. */
+.page-title {
+  font-size: var(--text-page);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-tight);
+}
+
+.section__title,
+.detail-card__title {
+  font-size: var(--text-base);
+  font-weight: var(--weight-title);
+}
+
+.modal__title,
+.auth-card__title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.page-subtitle,
+.section__meta,
+.field__label,
+.field__error {
+  font-size: var(--text-label);
+}
+
+.button {
+  font-size: var(--text-button);
+  font-weight: var(--weight-title);
+}
+
+.field__input {
+  font-size: var(--text-field);
+}

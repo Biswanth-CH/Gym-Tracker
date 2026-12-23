@@ -5,9 +5,10 @@ import { galleryImagePath } from '../../utils/cardBackground';
 import { readPendingFileDeletes, writePendingFileDeletes } from '../../utils/pendingFileDeletes';
 import { CloudError, toCloudError } from './cloudErrors';
 import { isMissingTableError } from './cardBackgroundService';
-import { isStoragePathReferenced } from './imageReferences';
+import { allReferencesKnown, isStoragePathReferenced } from './imageReferences';
 import { removeProfilePhotos, uploadCardBackgroundImage } from './profilePhotoService';
 import type { BackgroundImageRow } from './rows';
+import { columnsOf } from './tables';
 
 /**
  * Shared background gallery (Phase 8b/8c, `account_background_images`): every profile of the
@@ -48,13 +49,13 @@ export const backgroundGalleryService = {
   async upload(userId: string, profileId: string, blob: Blob): Promise<BackgroundImageRow> {
     const path = galleryImagePath(userId, profileId, blob.type);
     await uploadCardBackgroundImage(path, blob);
-    const result = await getSupabase().from('account_background_images').insert({ uploader_profile_id: profileId, storage_path: path }).select('*');
+    const result = await getSupabase().from('account_background_images').insert({ uploader_profile_id: profileId, storage_path: path }).select(columnsOf('account_background_images'));
     if (result.error) {
       // Nothing references the new file: remove it again (best effort).
       await removeProfilePhotos([path]).catch(() => undefined);
       throw isMissingTableError(result.error) ? new CloudError(MIGRATION_HINT, 'validation') : toCloudError(result.error, 'Could not add the image to the gallery.');
     }
-    const row = (result.data as BackgroundImageRow[])[0];
+    const row = (result.data as unknown as BackgroundImageRow[])[0];
     cloudStore.applyUpserts('account_background_images', [row]);
     return row;
   },
@@ -90,7 +91,7 @@ export const backgroundGalleryService = {
     const userId = cloudStore.getSnapshot().userId;
     if (!userId) return;
     const pending = readPendingFileDeletes(userId);
-    if (pending.length === 0) return;
+    if (pending.length === 0 || !(await allReferencesKnown())) return;
     const remaining: string[] = [];
     for (const path of pending) {
       // Never touch a file that is (again) referenced by anything.

@@ -1,7 +1,7 @@
 import type { AttendanceMap, DateKey } from '../types/gym';
 import { compareWeightPeriods, type WeightComparison, type WeightPoint } from './bodyWeightAnalytics';
 import { calculateRangeStats, type PeriodStats, type TrackerContext } from './consistencyUtils';
-import { addDays, endOfMonth, mondayIndex, parseDateKey, startOfMonth, toDateKey } from './dateUtils';
+import { addDays, endOfMonth, mondayIndex, parseDateKey, startOfMonth, toDateKey, formatDayMonth, formatMonth, formatMonthYear } from './dateUtils';
 
 /**
  * Weekly / monthly workout summaries (Phase 9). Built only from existing calculations:
@@ -32,9 +32,6 @@ export interface PeriodSummary {
   weight: WeightComparison;
 }
 
-const shortDate = (key: DateKey) => parseDateKey(key).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-const monthName = (date: Date, style: 'long' | 'short') => date.toLocaleDateString(undefined, { month: style, year: style === 'long' ? 'numeric' : undefined });
-
 /** The last `count` weeks (Monday–Sunday) or months, oldest first; the last one contains today. */
 export function periodRanges(todayKey: DateKey, period: SummaryPeriod, count: number): PeriodRange[] {
   const today = parseDateKey(todayKey);
@@ -45,13 +42,13 @@ export function periodRanges(todayKey: DateKey, period: SummaryPeriod, count: nu
       const sunday = addDays(monday, 6);
       const start = toDateKey(monday);
       const periodEnd = toDateKey(sunday);
-      ranges.push({ start, periodEnd, end: periodEnd < todayKey ? periodEnd : todayKey, label: `Week of ${shortDate(start)}`, shortLabel: shortDate(start) });
+      ranges.push({ start, periodEnd, end: periodEnd < todayKey ? periodEnd : todayKey, label: `Week of ${formatDayMonth(start)}`, shortLabel: formatDayMonth(start) });
     } else {
       const first = startOfMonth(today.getFullYear(), today.getMonth() - back);
       const last = endOfMonth(first.getFullYear(), first.getMonth());
       const start = toDateKey(first);
       const periodEnd = toDateKey(last);
-      ranges.push({ start, periodEnd, end: periodEnd < todayKey ? periodEnd : todayKey, label: monthName(first, 'long'), shortLabel: monthName(first, 'short') });
+      ranges.push({ start, periodEnd, end: periodEnd < todayKey ? periodEnd : todayKey, label: formatMonthYear(first.getFullYear(), first.getMonth()), shortLabel: formatMonth(first.getFullYear(), first.getMonth(), 'short') });
     }
   }
   return ranges;

@@ -6,13 +6,13 @@ import {
   buildMigrationPlan,
   readLocalSnapshot,
   runMigration,
-  setMigrationMarker,
   type LocalSnapshot,
   type MigrationPlan,
   type MigrationStepId,
   type StepStatus,
   type VerificationReport,
 } from '../services/cloud/dataMigrationService';
+import { setMigrationMarker } from '../services/cloud/migrationMarker';
 import type { ProfileRow } from '../services/cloud/rows';
 import { cloudStore } from '../store/cloudStore';
 
@@ -127,9 +127,9 @@ export function MigrationPage({ userId, cloudProfiles, onClose }: MigrationPageP
           <p className="info-note info-note--inline">
             <ShieldCheck size={16} aria-hidden="true" />
             <span>
-              Nothing in your account is overwritten — only missing items are added. The data in this browser is kept as it is, and a backup copy is saved first.
+              Nothing in your account is overwritten. The data in this browser stays, and a backup is saved first.
               {counts.workoutSessions > 0 &&
-                ` Your ${counts.workoutSessions} old workout-log ${counts.workoutSessions === 1 ? 'session stays' : 'sessions stay'} saved in this browser; the best results become your imported PRs.`}
+                ` Your ${counts.workoutSessions} old workout-log ${counts.workoutSessions === 1 ? 'session stays' : 'sessions stay'} saved in this browser. The best results become your imported PRs.`}
             </span>
           </p>
         </section>
@@ -179,7 +179,7 @@ export function MigrationPage({ userId, cloudProfiles, onClose }: MigrationPageP
             Not now
           </button>
           <button type="button" className="button button--primary" onClick={start} disabled={!plan || running} data-testid="migration-start">
-            {running ? <Loader2 size={18} className="spin" aria-hidden="true" /> : error ? <RotateCcw size={18} aria-hidden="true" /> : <CloudUpload size={18} aria-hidden="true" />}
+            {running ? <Loader2 size={16} className="spin" aria-hidden="true" /> : error ? <RotateCcw size={16} aria-hidden="true" /> : <CloudUpload size={16} aria-hidden="true" />}
             {running ? 'Importing…' : error ? 'Retry import' : plan?.cloudHasData ? 'Merge data' : 'Import data'}
           </button>
         </div>

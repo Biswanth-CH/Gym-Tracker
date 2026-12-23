@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ClipboardCheck, CopyCheck, Loader2, Minus, Plus, Save, Trash2, Trophy, Undo2 } from 'lucide-react';
+import { Check, ClipboardCheck, CopyCheck, Minus, Plus, Save, Trash2, Trophy, Undo2 } from 'lucide-react';
 import { errorMessage } from '../../services/cloud/cloudErrors';
-import { validateSetPlan } from '../../services/cloud/trackingServices';
+import { findSetPlanProblem } from '../../services/cloud/trackingServices';
 import type { LibraryExercise, PersonalRecord, SetPlan, SetTemplate, WeightUnit } from '../../types/gym';
 import { generateId } from '../../utils/profileUtils';
 import { applyRepsToAllSets, applyWeightToAllSets, canApplyToAllSets, stepDraftValue, stepSizeFor, type SetDraftField, type SetDraftRow } from '../../utils/setPlanDraft';
@@ -9,7 +9,12 @@ import { beatsRecord, type PrCandidate } from '../../utils/prUtils';
 import { convertWeight, formatNumber, formatSet, MAX_SETS_PER_SESSION, parseNumberInput, unitLabel, weightFieldLabel } from '../../utils/workoutUtils';
 import { haptic } from '../../utils/haptics';
 import type { ToastTone } from '../../hooks/useToast';
+import { useProblem } from '../../hooks/useProblem';
+import { useSave } from '../../hooks/useSave';
 import { DragSegmented } from '../ui/DragSegmented';
+import { FieldError } from '../ui/FieldError';
+import { NumberInput } from '../ui/NumberInput';
+import { SaveButton } from '../ui/SaveButton';
 
 /**
  * Set Tracker
@@ -58,17 +63,19 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
   const [unit, setUnit] = useState<WeightUnit>(savedPlan.unit);
   const [rows, setRows] = useState<DraftRow[]>(() => rowsFromPlan(savedPlan));
   const [dirty, setDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [optimistic, setOptimistic] = useState<ReadonlySet<number> | null>(null);
+  const { state: saveState, busy: saving, run } = useSave();
+  /** Fields are named `<row id>-weight` and `<row id>-reps`. */
+  const problem = useProblem<string>();
   const [suggestion, setSuggestion] = useState<PrCandidate | null>(null);
   const [acceptingPr, setAcceptingPr] = useState(false);
   /** The input the user is editing; drives the "Apply … to All Sets" action. */
   const [editingField, setEditingField] = useState<{ rowId: string; field: SetDraftField } | null>(null);
 
-  // Adopt the saved plan when it loads or changes on another device — unless there are unsaved edits.
+  // Adopt the saved plan when it loads or changes on another device, unless there are unsaved edits.
   const templateKey = template ? `${template.id}:${template.updatedAt}` : 'default';
   const dirtyRef = useRef(dirty);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
   dirtyRef.current = dirty;
   useEffect(() => {
     if (dirtyRef.current) return;
@@ -77,7 +84,7 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateKey]);
 
-  const done = optimistic ?? completed;
+  const done = completed; // shown before it is saved, see dailySetTrackerService
   const doneCount = rows.filter((_, index) => done.has(index)).length;
 
   const parsedRows = useMemo(
@@ -102,7 +109,7 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
       }),
     );
     setDirty(true);
-    setError(null);
+    problem.clear();
   };
 
   const changeUnit = (next: WeightUnit) => {
@@ -130,7 +137,7 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
     if (!editingField) return;
     setRows((current) => (field === 'weight' ? applyWeightToAllSets(current, editingField.rowId) : applyRepsToAllSets(current, editingField.rowId)));
     setDirty(true);
-    setError(null);
+    problem.clear();
     onToast(field === 'weight' ? 'Weight applied to all sets. Save Set Plan to keep it.' : `${amountLabel} applied to all sets. Save Set Plan to keep it.`, 'info');
   };
 
@@ -156,29 +163,29 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
     setUnit(savedPlan.unit);
     setRows(rowsFromPlan(savedPlan));
     setDirty(false);
-    setError(null);
+    problem.clear();
   };
 
   const savePlan = async () => {
-    for (const [index, row] of rows.entries()) {
-      if (hasWeight && row.weight.trim() !== '' && parseNumberInput(row.weight) === null) return setError(`Set ${index + 1}: weight must be a number.`);
-    }
+    if (saving) return;
     const plan: SetPlan = {
       unit,
       sets: parsedRows.map((row) => ({ weight: row.weight === null ? null : Math.round(row.weight * 1e6) / 1e6, reps: row.reps ?? NaN })),
     };
-    const problem = validateSetPlan(plan, exercise.measure);
-    if (problem) return setError(problem);
-    setSaving(true);
+    const wrong = findSetPlanProblem(plan, exercise.measure);
+    if (wrong) return problem.show(wrong.set === null ? 'form' : `${rows[wrong.set].id}-${wrong.field}`, wrong.message);
+    problem.clear();
     try {
-      await onSavePlan(plan);
-      setDirty(false);
-      setError(null);
-      onToast('Set plan saved — it will be ready next time on any device');
+      await run(
+        () => onSavePlan(plan),
+        () => {
+          // Changed again while it was being saved: that part isn't saved yet.
+          if (rowsRef.current === rows) setDirty(false);
+          onToast('Set plan saved');
+        },
+      );
     } catch (saveError) {
-      setError(errorMessage(saveError, 'Could not save the set plan.'));
-    } finally {
-      setSaving(false);
+      problem.show('form', errorMessage(saveError, 'Could not save the set plan.'));
     }
   };
 
@@ -188,13 +195,11 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
     if (checking) next.add(index);
     else next.delete(index);
     if (checking) haptic('success');
-    setOptimistic(next);
     try {
       await onSetCompleted([...next].filter((i) => i < rows.length));
     } catch (toggleError) {
       onToast(errorMessage(toggleError, 'Could not save your progress.'), 'error');
-    } finally {
-      setOptimistic(null);
+      return;
     }
     // Only a COMPLETED set can suggest a new PR.
     if (checking) {
@@ -218,17 +223,17 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
   };
 
   return (
-    <section className="detail-card logger set-tracker" aria-labelledby="set-tracker-heading" data-testid="set-tracker">
+    <section className="detail-card logger set-tracker" aria-labelledby="set-tracker-heading" data-unsaved={dirty || undefined} data-testid="set-tracker">
       <div className="logger__header">
         <h2 id="set-tracker-heading" className="logger__title">
-          <ClipboardCheck size={18} aria-hidden="true" /> Set Tracker
+          <ClipboardCheck size={16} aria-hidden="true" /> Set Tracker
         </h2>
         <span className="logger__status" data-testid="tracker-status">
           Today: {doneCount}/{rows.length} sets done
           {dirty && <span className="logger__unsaved"> · plan not saved</span>}
         </span>
       </div>
-      <p className="logger__hint set-tracker__hint">Tick sets as you finish them — ticks reset tomorrow. Your weights and reps stay saved.</p>
+      <p className="logger__hint set-tracker__hint">Tick sets as you finish them. Ticks reset tomorrow, weights and reps stay.</p>
 
       {hasWeight && (
         <div className="set-tracker__unit">
@@ -270,14 +275,13 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
                     <span className="visually-hidden">
                       Set {index + 1} {weightLabel.toLowerCase()} in {unitLabel(unit)}
                     </span>
-                    <input
+                    <NumberInput
                       className="set-row__input"
-                      type="text"
-                      inputMode="decimal"
-                      autoComplete="off"
+                      decimals
                       value={row.weight}
-                      placeholder={exercise.loadType === 'BODYWEIGHT' ? '0' : '—'}
-                      onChange={(event) => edit(row.id, { weight: event.target.value })}
+                      placeholder="0"
+                      {...problem.input(`${row.id}-weight`)}
+                      onChange={(text) => edit(row.id, { weight: text })}
                       onFocus={() => setEditingField({ rowId: row.id, field: 'weight' })}
                       data-testid="set-weight"
                     />
@@ -287,13 +291,11 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
                   <span className="visually-hidden">
                     Set {index + 1} {amountLabel.toLowerCase()}
                   </span>
-                  <input
+                  <NumberInput
                     className="set-row__input"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
                     value={row.reps}
-                    onChange={(event) => edit(row.id, { reps: event.target.value })}
+                    {...problem.input(`${row.id}-reps`)}
+                    onChange={(text) => edit(row.id, { reps: text })}
                     onFocus={() => setEditingField({ rowId: row.id, field: 'reps' })}
                     data-testid="set-reps"
                   />
@@ -318,6 +320,8 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
                 >
                   <Trash2 size={16} aria-hidden="true" />
                 </button>
+                <FieldError problem={problem} at={`${row.id}-weight`} />
+                <FieldError problem={problem} at={`${row.id}-reps`} />
               </li>
             );
           })}
@@ -338,7 +342,7 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
               aria-label={`Decrease by ${stepSizeFor(editingField.field, unit, exercise.measure)}`}
               data-testid="set-step-down"
             >
-              <Minus size={18} aria-hidden="true" />
+              <Minus size={20} aria-hidden="true" />
             </button>
             <span className="set-stepper__value" aria-live="polite">
               {(editingField.field === 'weight' ? rows[editingRowIndex].weight : rows[editingRowIndex].reps) || '0'}
@@ -351,7 +355,7 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
               aria-label={`Increase by ${stepSizeFor(editingField.field, unit, exercise.measure)}`}
               data-testid="set-step-up"
             >
-              <Plus size={18} aria-hidden="true" />
+              <Plus size={20} aria-hidden="true" />
             </button>
           </div>
           {showApplyAction && (
@@ -370,12 +374,12 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
       )}
 
       <button type="button" className="button button--ghost logger__add" onClick={addSet} disabled={rows.length >= MAX_SETS_PER_SESSION}>
-        <Plus size={18} aria-hidden="true" /> Add Set
+        <Plus size={16} aria-hidden="true" /> Add Set
       </button>
 
       {suggestion && (
         <div className="pr-suggestion" role="status" data-testid="pr-suggestion">
-          <Trophy size={18} aria-hidden="true" />
+          <Trophy size={20} aria-hidden="true" />
           <span>
             <strong>{formatSet({ weight: suggestion.weight, weightUnit: suggestion.unit, repetitions: suggestion.reps }, exercise)}</strong>{' '}
             {record ? 'beats your current PR. Update it?' : 'could be your first PR. Save it?'}
@@ -391,11 +395,7 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
         </div>
       )}
 
-      {error && (
-        <p className="field__error logger__error" role="alert">
-          {error}
-        </p>
-      )}
+      <FieldError problem={problem} at="form" />
 
       <div className="logger__footer">
         {dirty && (
@@ -403,10 +403,16 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
             <Undo2 size={16} aria-hidden="true" /> Discard
           </button>
         )}
-        <button type="button" className="button button--primary logger__save" onClick={() => void savePlan()} disabled={saving || (!dirty && template !== null)} data-testid="save-plan">
-          {saving ? <Loader2 size={18} className="spin" aria-hidden="true" /> : <Save size={18} aria-hidden="true" />}
-          {saving ? 'Saving…' : 'Save Set Plan'}
-        </button>
+        <SaveButton
+          className="logger__save"
+          type="button"
+          state={saveState}
+          label="Save Set Plan"
+          icon={<Save size={16} aria-hidden="true" />}
+          onClick={() => void savePlan()}
+          disabled={saveState === 'idle' && !dirty && template !== null}
+          testId="save-plan"
+        />
       </div>
     </section>
   );

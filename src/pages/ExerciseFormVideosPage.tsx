@@ -8,6 +8,11 @@ import { Toast } from '../components/Toast';
 import { getEquipmentNames } from '../constants/gymEquipment';
 import { useFormVideos } from '../hooks/useFormVideos';
 import { DELETE_SHARED_VIDEO_WARNING, EDIT_SHARED_VIDEO_WARNING } from '../utils/formVideoVisibility';
+import { useProblem } from '../hooks/useProblem';
+import { useSave } from '../hooks/useSave';
+import { FieldError } from '../components/ui/FieldError';
+import { SaveButton } from '../components/ui/SaveButton';
+import { Select } from '../components/ui/Select';
 import { useToast } from '../hooks/useToast';
 import { errorMessage } from '../services/cloud/cloudErrors';
 import type { ExerciseFormVideo, ExerciseFormVideoInput, FormVideoPlatform, LibraryExercise, MuscleGroup, MuscleRegion, Profile } from '../types/gym';
@@ -123,7 +128,7 @@ export function ExerciseFormVideosPage({ profile, group, region, exercise, onBac
       </header>
 
       <button type="button" className="button button--primary form-videos__add" onClick={() => setEditor({ isOpen: true, video: null })} data-testid="form-video-add">
-        <Plus size={18} aria-hidden="true" /> Add Form Video
+        <Plus size={16} aria-hidden="true" /> Add Form Video
       </button>
 
       {isLoading ? (
@@ -134,11 +139,7 @@ export function ExerciseFormVideosPage({ profile, group, region, exercise, onBac
         <EmptyState
           icon={<Video size={28} aria-hidden="true" />}
           title={hiddenVideos.length > 0 ? 'All videos are hidden' : 'No form videos yet'}
-          message={
-            hiddenVideos.length > 0
-              ? `${profile.name} has hidden every video for this variation. Open Hidden Videos to show them again.`
-              : 'Share YouTube, Instagram or other links that show good form for this variation. Everyone using GymTrack will see them.'
-          }
+          message={hiddenVideos.length > 0 ? 'Open Hidden Videos to show them again.' : 'Add a link that shows good form.'}
         />
       ) : (
         <ul className="form-video-list" data-testid="form-video-list">
@@ -175,9 +176,7 @@ export function ExerciseFormVideosPage({ profile, group, region, exercise, onBac
         placement="top"
       >
         {hiddenVideos.length === 0 ? (
-          <p className="split-list__empty" data-testid="form-video-hidden-empty">
-            No hidden videos for this variation.
-          </p>
+          <EmptyState size="line" icon={<EyeOff size={16} />} title="No hidden videos" testId="form-video-hidden-empty" />
         ) : (
           <ul className="hidden-video-list" data-testid="form-video-hidden-list">
             {hiddenVideos.map((video) => {
@@ -212,13 +211,11 @@ export function ExerciseFormVideosPage({ profile, group, region, exercise, onBac
         video={editor.isOpen ? editor.video : null}
         onClose={() => setEditor({ isOpen: false })}
         onSave={async (input) => {
-          if (editor.isOpen && editor.video) {
-            await updateVideo(editor.video, input);
-            showToast('Video updated for everyone');
-          } else {
-            await addVideo(input);
-            showToast('Video shared');
-          }
+          if (editor.isOpen && editor.video) await updateVideo(editor.video, input);
+          else await addVideo(input);
+        }}
+        onSaved={() => {
+          showToast(editor.isOpen && editor.video ? 'Video updated for everyone' : 'Video shared');
           setEditor({ isOpen: false });
         }}
       />
@@ -278,7 +275,7 @@ function FormVideoCard({
     <article className="form-video-card" data-platform={video.platform} data-testid="form-video-card">
       <div className="form-video-card__head">
         <span className={`form-video-card__icon form-video-card__icon--${video.platform.toLowerCase()}`} aria-label={PLATFORM_LABEL[video.platform]} title={PLATFORM_LABEL[video.platform]}>
-          <PlatformIcon size={18} aria-hidden="true" />
+          <PlatformIcon size={20} aria-hidden="true" />
         </span>
         <div className="form-video-card__text">
           <h2 className="form-video-card__title">{video.videoName}</h2>
@@ -355,11 +352,13 @@ function FormVideoEditor({
   video,
   onClose,
   onSave,
+  onSaved,
 }: {
   isOpen: boolean;
   video: ExerciseFormVideo | null;
   onClose: () => void;
   onSave: (input: ExerciseFormVideoInput) => Promise<void>;
+  onSaved: () => void;
 }) {
   const nameId = useId();
   const urlId = useId();
@@ -369,8 +368,8 @@ function FormVideoEditor({
   const [platform, setPlatform] = useState<FormVideoPlatform>('YOUTUBE');
   /** Once the user picks a platform by hand, typing a URL no longer changes it. */
   const [platformChosenByUser, setPlatformChosenByUser] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const problem = useProblem<'name' | 'url' | 'form'>();
+  const { state: saveState, busy: saving, run } = useSave();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -378,30 +377,28 @@ function FormVideoEditor({
     setVideoUrl(video?.videoUrl ?? '');
     setPlatform(video?.platform ?? 'YOUTUBE');
     setPlatformChosenByUser(Boolean(video));
-    setError(null);
-    setSaving(false);
+    problem.clear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, video]);
 
   const changeUrl = (next: string) => {
     setVideoUrl(next);
-    setError(null);
+    problem.clear();
     const detected = detectVideoPlatform(next);
     if (detected && !platformChosenByUser) setPlatform(detected);
   };
 
   const submit = async () => {
+    if (saving) return;
     const nameProblem = validateVideoName(videoName);
-    if (nameProblem) return setError(nameProblem);
+    if (nameProblem) return problem.show('name', nameProblem);
     const parsed = parseVideoUrl(videoUrl);
-    if (!parsed.ok) return setError(parsed.error);
-    setSaving(true);
-    setError(null);
+    if (!parsed.ok) return problem.show('url', parsed.error);
+    problem.clear();
     try {
-      await onSave({ videoName: videoName.trim(), videoUrl: parsed.url, platform });
+      await run(() => onSave({ videoName: videoName.trim(), videoUrl: parsed.url, platform }), onSaved);
     } catch (saveError) {
-      setError(errorMessage(saveError, 'Could not save the video.'));
-    } finally {
-      setSaving(false);
+      problem.show('form', errorMessage(saveError, 'Could not save the video.'));
     }
   };
 
@@ -429,11 +426,13 @@ function FormVideoEditor({
             placeholder="e.g. Elbow path cue"
             onChange={(event) => {
               setVideoName(event.target.value);
-              setError(null);
+              problem.clear();
             }}
+            {...problem.input('name')}
             data-autofocus
             data-testid="form-video-name"
           />
+          <FieldError problem={problem} at="name" testId="form-video-error" />
         </div>
         <div className="field">
           <label className="field__label" htmlFor={urlId}>
@@ -449,47 +448,38 @@ function FormVideoEditor({
             value={videoUrl}
             placeholder="https://www.youtube.com/watch?v=…"
             onChange={(event) => changeUrl(event.target.value)}
+            {...problem.input('url')}
             data-testid="form-video-url"
           />
+          <FieldError problem={problem} at="url" testId="form-video-error" />
           {detected && detected !== 'OTHER' && (
             <span className="photo-picker__hint">
-              <Check size={12} aria-hidden="true" /> Looks like a {PLATFORM_LABEL[detected]} link.
+              <Check size={16} aria-hidden="true" /> Looks like a {PLATFORM_LABEL[detected]} link.
             </span>
           )}
         </div>
         <div className="field">
-          <label className="field__label" htmlFor={platformId}>
+          <label id={`${platformId}-label`} className="field__label" htmlFor={platformId}>
             Platform
           </label>
-          <select
+          <Select
             id={platformId}
-            className="field__input field__select"
+            labelId={`${platformId}-label`}
+            options={FORM_VIDEO_PLATFORMS}
             value={platform}
-            onChange={(event) => {
-              setPlatform(event.target.value as FormVideoPlatform);
+            onChange={(next) => {
+              setPlatform(next);
               setPlatformChosenByUser(true);
             }}
-            data-testid="form-video-platform"
-          >
-            {FORM_VIDEO_PLATFORMS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            testId="form-video-platform"
+          />
         </div>
-        {error && (
-          <p className="field__error" role="alert" data-testid="form-video-error">
-            {error}
-          </p>
-        )}
+        <FieldError problem={problem} at="form" testId="form-video-error" />
         <div className="modal__actions">
           <button type="button" className="button button--ghost" onClick={onClose} disabled={saving}>
             Cancel
           </button>
-          <button type="submit" className="button button--primary" disabled={saving} data-testid="form-video-save">
-            {saving && <Loader2 size={18} className="spin" aria-hidden="true" />} Save
-          </button>
+          <SaveButton state={saveState} testId="form-video-save" />
         </div>
       </form>
     </Modal>

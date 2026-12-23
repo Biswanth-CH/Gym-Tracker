@@ -66,7 +66,7 @@ export function InkIntro() {
     <div className={`ink-intro${reduced ? ' ink-intro--reduced' : ''}`} aria-hidden="true" data-testid="welcome-wipe">
       <div className="ink-intro__mark">
         <span className="ink-intro__logo">
-          <Dumbbell size={26} strokeWidth={2.6} />
+          <Dumbbell size={26} />
         </span>
         <span className="ink-intro__name">
           Gym<span>Track</span>

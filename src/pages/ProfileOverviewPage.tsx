@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { BarChart3, ChevronRight, Flame, LogOut, Pencil, Plus, Scale, Users } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { BarChart3, Flame, Lock, LogOut, Palette, Pencil, Scale, Star, Users } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ProfileAvatar } from '../components/ProfileAvatar';
@@ -10,9 +10,14 @@ import { useToast } from '../hooks/useToast';
 import { errorMessage } from '../services/cloud/cloudErrors';
 import type { Profile } from '../types/gym';
 import { calculateCurrentStreak, calculateMonthStats, formatPercentage, getTrackedMonths } from '../utils/consistencyUtils';
-import { calculateBmi, formatBmi, formatHeightBoth } from '../utils/profileDetails';
+import { calculateBmi, formatFeetInches, formatHeightCm } from '../utils/profileDetails';
 import { formatNumber } from '../utils/workoutUtils';
 import { DeviceSettingsCard } from '../components/AppStatusNotices';
+import { OverviewFacts, type OverviewFact } from '../components/OverviewFacts';
+import { getGenderLabel } from '../constants/profileOptions';
+import { SettingsCard, SettingsRow } from '../components/ui/SettingsRow';
+import { DEFAULT_PROFILE_THEME, getProfileTheme } from '../constants/profileThemes';
+import { useProfileLocks } from '../hooks/useProfileLocks';
 
 interface ProfileOverviewPageProps {
   profile: Profile;
@@ -22,9 +27,18 @@ interface ProfileOverviewPageProps {
   onOpenMonthlyStatistics: () => void;
   /** Opens Edit profile as its own page. */
   onOpenEdit: () => void;
+  /** Opens Edit profile on its Body step: age and height. */
+  onOpenBody: () => void;
+  /** Opens Edit profile on its Look step. */
+  onOpenLook: () => void;
+  onOpenSecurity: () => void;
+  onOpenFeedback: () => void;
   /** Back to the Profiles page. Keeps the Supabase session. */
   onSwitchProfile: () => void;
 }
+
+/** Longer names don't fit beside the picture on a small phone. */
+const LONG_NAME = 14;
 
 /** Profile Settings for the active profile: details, key stats, summaries, body weight, device and account actions. */
 export function ProfileOverviewPage({
@@ -32,9 +46,14 @@ export function ProfileOverviewPage({
   onOpenWeightData,
   onOpenMonthlyStatistics,
   onOpenEdit,
+  onOpenBody,
+  onOpenLook,
+  onOpenSecurity,
+  onOpenFeedback,
   onSwitchProfile,
 }: ProfileOverviewPageProps) {
   const { signOut } = useAuth();
+  const { isProfileLocked } = useProfileLocks();
   const { toast, showToast } = useToast();
   const { todayKey, attendance, context } = useAttendanceTracker(profile, showToast);
   const { entries } = useBodyWeight(profile.id);
@@ -45,7 +64,7 @@ export function ProfileOverviewPage({
   const monthStats = useMemo(() => calculateMonthStats(currentMonth, attendance, context), [currentMonth, attendance, context]);
   const streak = useMemo(() => calculateCurrentStreak(attendance, context), [attendance, context]);
   const latestWeight = entries.length > 0 ? entries[entries.length - 1] : null;
-  const latestWeightLabel = latestWeight ? `${formatNumber(Math.round(latestWeight.weightKg * 10) / 10)} kg` : '—';
+  const latestWeightLabel = latestWeight ? `${formatNumber(Math.round(latestWeight.weightKg * 10) / 10)} kg` : '-';
 
   const bmi = calculateBmi(profile.heightCm, latestWeight?.weightKg ?? null);
 
@@ -62,71 +81,81 @@ export function ProfileOverviewPage({
     }
   };
 
-  type Fact = { key: string; label: string; testId: string; tone?: string };
-  const keep = (list: Array<Fact | null>) => list.filter((fact): fact is Fact => fact !== null);
-  // Two lines: height and weight, then age and BMI.
-  const factRows = [
-    keep([
-      profile.heightCm !== null ? { key: 'height', label: formatHeightBoth(profile.heightCm), testId: 'overview-height' } : null,
-      latestWeight ? { key: 'weight', label: latestWeightLabel, testId: 'overview-weight' } : null,
-    ]),
-    keep([
-      profile.ageYears !== null ? { key: 'age', label: `${profile.ageYears} yrs`, testId: 'overview-details' } : null,
-      bmi ? { key: 'bmi', label: `BMI ${formatBmi(bmi)}`, testId: 'overview-bmi', tone: bmi.category.toLowerCase() } : null,
-    ]),
-  ].filter((row) => row.length > 0);
+  // What is missing says "Add" and opens where it is entered. BMI follows from height and weight.
+  const facts: OverviewFact[] = [
+    { label: 'Weight', value: latestWeight && latestWeightLabel, onAdd: onOpenWeightData, testId: 'overview-weight' },
+    {
+      label: 'Height',
+      value: profile.heightCm !== null && formatHeightCm(profile.heightCm),
+      note: profile.heightCm !== null && formatFeetInches(profile.heightCm),
+      onAdd: onOpenBody,
+      testId: 'overview-height',
+    },
+    { label: 'Age', value: profile.ageYears !== null && `${profile.ageYears} yrs`, onAdd: onOpenBody, testId: 'overview-details' },
+    { label: 'BMI', value: bmi ? bmi.value.toFixed(1) : '-', note: bmi?.category, tone: bmi?.category.toLowerCase(), testId: 'overview-bmi' },
+  ];
 
   return (
     <div className="page profile-overview" data-testid="profile-overview">
-      {/* Liquid Glass: compact header (picture, name, facts as chips) then an iOS-style grouped list. */}
-      <section className="profile-head" aria-labelledby="overview-name">
-        <button type="button" className="profile-head__avatar" onClick={() => onOpenEdit()} aria-label="Edit profile picture and details">
-          <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={76} />
-        </button>
-        <div className="profile-head__text">
-          <h1 id="overview-name" className="page-title profile-head__name">
-            {profile.name}
-          </h1>
-          <div className="profile-head__facts">
-            {factRows.map((row) => (
-              <div key={row[0].key} className="profile-head__facts-row">
-                {row.map((fact) => (
-                  <span key={fact.key} className={`fact-chip${fact.tone ? ' fact-chip--bmi' : ''}`} data-bmi={fact.tone} data-testid={fact.testId}>
-                    {fact.label}
-                  </span>
-                ))}
-              </div>
-            ))}
-            {(profile.ageYears === null || profile.heightCm === null) && (
-              <button type="button" className="fact-chip fact-chip--add" onClick={() => onOpenEdit()}>
-                <Plus size={12} aria-hidden="true" /> {profile.ageYears === null && profile.heightCm === null ? 'Add age and height' : profile.ageYears === null ? 'Add age' : 'Add height'}
-              </button>
+      <SettingsCard label="You">
+        <div className={`profile-head${profile.name.length > LONG_NAME ? ' is-long' : ''}`}>
+          <button type="button" className="profile-head__avatar" onClick={onOpenEdit} aria-label="Edit profile picture and details">
+            <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={76} />
+          </button>
+          <div className="profile-head__text">
+            <h1 className="page-title profile-head__name">{profile.name}</h1>
+            {profile.gender !== 'PREFER_NOT_TO_SAY' && (
+              <p className="profile-head__gender" data-testid="overview-gender">
+                {getGenderLabel(profile.gender)}
+              </p>
             )}
+            <p className="profile-head__month" data-testid="overview-consistency">
+              <Flame size={16} aria-hidden="true" /> 
+              <span>
+                <span className="keep-together">{streak === 1 ? '1 day' : `${streak} days`} streak ·</span> <span className="keep-together">{formatPercentage(monthStats.percentage)} this month</span>
+              </span>
+            </p>
           </div>
-          <p className="profile-head__month" data-testid="overview-consistency">
-            <Flame size={13} aria-hidden="true" /> {streak === 1 ? '1 day' : `${streak} days`} streak · {formatPercentage(monthStats.percentage)} this month
-          </p>
         </div>
-      </section>
+        <OverviewFacts items={facts} />
+      </SettingsCard>
 
-      <div className="settings-group" role="group" aria-label="Profile">
-        <SettingsRow icon={<Pencil size={18} aria-hidden="true" />} label="Edit profile" hint="Photo, name, body, theme, PIN" onClick={() => onOpenEdit()} testId="overview-edit" />
-        <SettingsRow icon={<Scale size={18} aria-hidden="true" />} label="Weight history" hint={latestWeight ? `Latest ${latestWeightLabel}` : 'No entries yet'} onClick={onOpenWeightData} />
-        <SettingsRow icon={<BarChart3 size={18} aria-hidden="true" />} label="Monthly statistics" onClick={onOpenMonthlyStatistics} />
-      </div>
+      <SettingsCard title="General">
+        <SettingsRow icon={<Pencil size={20} />} label="Edit profile" onClick={onOpenEdit} testId="overview-edit" />
+        <SettingsRow icon={<Scale size={20} />} label="Weight history" value={latestWeight ? latestWeightLabel : 'None yet'} onClick={onOpenWeightData} testId="overview-weight-history" />
+        <SettingsRow icon={<BarChart3 size={20} />} label="Monthly statistics" onClick={onOpenMonthlyStatistics} testId="overview-statistics" />
+      </SettingsCard>
+
+      <SettingsCard title="Appearance">
+        <SettingsRow
+          icon={<Palette size={20} />}
+          label="Theme"
+          value={profile.customThemeColor ? 'Custom' : getProfileTheme(profile.themeKey ?? DEFAULT_PROFILE_THEME).label}
+          onClick={onOpenLook}
+          testId="overview-theme"
+        />
+      </SettingsCard>
 
       <DeviceSettingsCard />
 
-      <div className="settings-group" role="group" aria-label="Profile and account">
-        <SettingsRow icon={<Users size={18} aria-hidden="true" />} label="Switch profile" onClick={onSwitchProfile} testId="overview-switch-profile" />
-        <SettingsRow icon={<LogOut size={18} aria-hidden="true" />} label="Log out" tone="danger" onClick={() => setLogoutOpen(true)} testId="overview-logout" />
-      </div>
+      <SettingsCard title="Security">
+        <SettingsRow icon={<Lock size={20} />} label="PIN and tabs" value={isProfileLocked(profile.id) ? 'On' : 'Off'} onClick={onOpenSecurity} testId="overview-security" />
+      </SettingsCard>
+
+      <SettingsCard title="Feedback">
+        <SettingsRow icon={<Star size={20} />} label="Rate and suggest" onClick={onOpenFeedback} testId="overview-feedback" />
+      </SettingsCard>
+
+      <SettingsCard label="Account">
+        <SettingsRow icon={<Users size={20} />} label="Switch profile" onClick={onSwitchProfile} testId="overview-switch-profile" />
+        <SettingsRow icon={<LogOut size={20} />} label="Log out" tone="danger" onClick={() => setLogoutOpen(true)} testId="overview-logout" />
+      </SettingsCard>
 
       <ConfirmDialog
         isOpen={logoutOpen}
         title="Log out of GymTrack?"
-        description="You’ll be signed out of this account on this device. Your profiles and workouts stay saved in the cloud. To use another profile without logging out, choose Switch Profile instead."
-        confirmLabel={loggingOut ? 'Logging out…' : 'Logout Account'}
+        description="You sign out on this device only. Your profiles and workouts stay saved."
+        confirmLabel={loggingOut ? 'Logging out…' : 'Log out'}
         icon={<LogOut size={24} aria-hidden="true" />}
         destructive
         onCancel={() => setLogoutOpen(false)}
@@ -134,28 +163,5 @@ export function ProfileOverviewPage({
       />
       <Toast toast={toast} />
     </div>
-  );
-}
-
-interface SettingsRowProps {
-  icon: ReactNode;
-  label: string;
-  hint?: string;
-  tone?: 'danger';
-  onClick: () => void;
-  testId?: string;
-}
-
-/** One row of a grouped settings list: icon, label, optional hint, chevron. */
-function SettingsRow({ icon, label, hint, tone, onClick, testId }: SettingsRowProps) {
-  return (
-    <button type="button" className={`settings-row${tone === 'danger' ? ' settings-row--danger' : ''}`} onClick={onClick} data-testid={testId}>
-      <span className="settings-row__icon">{icon}</span>
-      <span className="settings-row__text">
-        <span className="settings-row__label">{label}</span>
-        {hint && <span className="settings-row__hint">{hint}</span>}
-      </span>
-      {tone !== 'danger' && <ChevronRight size={18} className="settings-row__chevron" aria-hidden="true" />}
-    </button>
   );
 }

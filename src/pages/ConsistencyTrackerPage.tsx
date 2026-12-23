@@ -15,7 +15,7 @@ import { EXERCISES_BY_ID } from '../constants/exerciseLibrary';
 import { MUSCLE_GROUPS_BY_ID, getMuscleRegion } from '../constants/muscleGroups';
 import type { DayExerciseItem } from '../components/consistency/AttendanceModal';
 import { useToast } from '../hooks/useToast';
-import type { AttendanceStatus, DateKey, Profile } from '../types/gym';
+import type { DateKey, Profile } from '../types/gym';
 import {
   calculateCurrentStreak,
   calculateLongestStreak,
@@ -24,7 +24,7 @@ import {
   getTrackedMonths,
   isMarkableState,
 } from '../utils/consistencyUtils';
-import { formatLongDate, parseDateKey } from '../utils/dateUtils';
+import { formatLongDate, formatWeekday, parseDateKey } from '../utils/dateUtils';
 import { weekDateKeys } from '../utils/progressSummary';
 import { DragSegmented } from '../components/ui/DragSegmented';
 
@@ -70,10 +70,6 @@ export function ConsistencyTrackerPage({ profile, onOpenWeightData, onOpenMonthl
   const highestStreak = useMemo(() => calculateLongestStreak(attendance, context), [attendance, context]);
 
   const currentWeek = useMemo(() => weekDateKeys(todayKey), [todayKey]);
-
-  const handleChoose = async (date: DateKey, status: AttendanceStatus | null) => {
-    if (await choose(date, status)) setSelectedDate(null);
-  };
 
   // Exercise variations per date, from daily_exercise_selections (kept for every past date).
   const { byDate } = useExerciseSelections(profile.id);
@@ -122,9 +118,12 @@ export function ConsistencyTrackerPage({ profile, onOpenWeightData, onOpenMonthl
 
       <section className="detail-card heatmap-card" aria-labelledby="calendar-heading">
         <div className="heatmap-card__header">
-          <h2 id="calendar-heading" className="heatmap-card__title">
-            Attendance
-          </h2>
+          <div className="heatmap-card__heading">
+            <h2 id="calendar-heading" className="detail-card__title heatmap-card__title">
+              Attendance
+            </h2>
+            <AttendanceColourInfo />
+          </div>
           <DragSegmented
             className="segmented--compact"
             label="Attendance range"
@@ -132,14 +131,13 @@ export function ConsistencyTrackerPage({ profile, onOpenWeightData, onOpenMonthl
             value={attendanceRange}
             onChange={setAttendanceRange}
           />
-          <AttendanceColourInfo />
         </div>
         {attendanceRange === 'week' ? (
           <ol className="week-strip" aria-label="This week" data-testid="attendance-week">
             {currentWeek.map((dateKey) => (
               <li key={dateKey} className="week-strip__day">
                 <span className="week-strip__label" aria-hidden="true">
-                  {parseDateKey(dateKey).toLocaleDateString(undefined, { weekday: 'short' })}
+                  {formatWeekday(dateKey)}
                 </span>
                 <AttendanceCell
                   dateKey={dateKey}
@@ -173,7 +171,7 @@ export function ConsistencyTrackerPage({ profile, onOpenWeightData, onOpenMonthl
         todayKey={todayKey}
         attendance={attendance}
         context={context}
-        today={<AttendanceQuickLog attendance={attendance} context={context} onChoose={(date, status) => void choose(date, status)} title="Today" />}
+        today={<AttendanceQuickLog attendance={attendance} context={context} onChoose={choose} title="Today" />}
         onOpenMonthlyStatistics={onOpenMonthlyStatistics}
       />
 
@@ -188,7 +186,7 @@ export function ConsistencyTrackerPage({ profile, onOpenWeightData, onOpenMonthl
         markNote={markNote}
         exercises={selectedExercises}
         onClose={() => setSelectedDate(null)}
-        onChoose={(status) => selectedDate && void handleChoose(selectedDate, status)}
+        onChoose={(status) => (selectedDate ? choose(selectedDate, status) : Promise.resolve(false))}
       />
       <Toast toast={toast} />
     </div>

@@ -81,7 +81,7 @@ export function RestTimerIsland() {
     >
       <span className="rest-island__icon" aria-hidden="true">
         {state.status === 'done' ? (
-          <Check size={14} />
+          <Check size={16} />
         ) : (
           <svg viewBox="0 0 24 24">
             <circle className="rest-island__track" cx="12" cy="12" r={R} />
@@ -94,7 +94,7 @@ export function RestTimerIsland() {
       {state.status !== 'done' && <span className="rest-island__time">{formatTimer(left)}</span>}
     </button>
     <button type="button" className="rest-island__dismiss" onClick={dismiss} aria-label="Dismiss rest timer" data-testid="rest-island-dismiss">
-      <X size={14} aria-hidden="true" />
+      <X size={16} aria-hidden="true" />
     </button>
     </div>
   );

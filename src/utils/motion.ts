@@ -10,7 +10,7 @@ import type { MotionPreference } from '../types/gym';
 export type MotionLevel = 'full' | 'reduced' | 'off';
 
 export const MOTION_PREFERENCES: ReadonlyArray<{ value: MotionPreference; label: string; hint: string }> = [
-  { value: 'system', label: 'System', hint: 'Follow this device’s motion setting' },
+  { value: 'system', label: 'System', hint: 'Like this phone' },
   { value: 'full', label: 'Full', hint: 'All animations' },
   { value: 'reduced', label: 'Reduced', hint: 'Short, subtle animations' },
   { value: 'off', label: 'Off', hint: 'No animations' },

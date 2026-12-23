@@ -4,14 +4,15 @@ import type { HubRoute, Route } from '../types/gym';
 export const HUB_TABS = ['profiles', 'leaderboard', 'shared-exercises', 'shared-timer'] as const;
 export type HubTabId = (typeof HUB_TABS)[number];
 
-const HUB_ROUTE_NAMES: ReadonlySet<Route['name']> = new Set(['profiles', 'leaderboard', 'shared-exercises', 'shared-exercise', 'shared-timer']);
+const HUB_ROUTE_NAMES: ReadonlySet<Route['name']> = new Set(['profiles', 'profile-new', 'leaderboard', 'shared-exercises', 'shared-exercise', 'shared-timer']);
 
 export function isHubRoute(route: Route): route is HubRoute {
   return HUB_ROUTE_NAMES.has(route.name);
 }
 
 export function activeHubTab(route: HubRoute): HubTabId {
-  return route.name === 'shared-exercise' ? 'shared-exercises' : route.name;
+  if (route.name === 'shared-exercise') return 'shared-exercises';
+  return route.name === 'profile-new' ? 'profiles' : route.name;
 }
 
 /** Bottom navigation tabs (Phase 10), left to right. Profile Settings is last. */
@@ -26,6 +27,8 @@ export function activeNavTab(route: Route): NavTabId {
       return 'consistency';
     case 'overview':
     case 'profile-edit':
+    case 'security':
+    case 'feedback':
       return 'settings';
     case 'library':
     case 'library-favorites':

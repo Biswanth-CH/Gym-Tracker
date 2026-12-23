@@ -69,22 +69,28 @@ function watchForWaitingWorker(reg: ServiceWorkerRegistration): void {
   });
 }
 
+const REGISTER_AFTER_MS = 3000;
+const CHECK_EVERY_MS = 15 * 60 * 1000;
+
 export function registerServiceWorker(): void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !import.meta.env.PROD) return;
-  window.addEventListener('load', () => {
+  const register = () => {
     navigator.serviceWorker
       .register('./sw.js', { scope: './' })
       .then((reg) => {
         registration = reg;
         watchForWaitingWorker(reg);
-        // Check for a new version when the app comes back to the foreground (at most hourly).
+        // Look for a new version every 15 minutes, and when the app is opened again after a while.
         let lastCheck = Date.now();
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible' && Date.now() - lastCheck > 60 * 60 * 1000) {
-            lastCheck = Date.now();
-            void reg.update().catch(() => undefined);
-          }
-        });
+        const check = () => {
+          if (document.visibilityState !== 'visible' || Date.now() - lastCheck < CHECK_EVERY_MS) return;
+          lastCheck = Date.now();
+          // A version put off with "Later" is offered again.
+          if (reg.waiting && navigator.serviceWorker.controller) setState({ updateAvailable: true });
+          void reg.update().catch(() => undefined);
+        };
+        window.setInterval(check, 60 * 1000);
+        document.addEventListener('visibilitychange', check);
       })
       .catch(() => undefined); // The app works without a service worker.
     navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -92,7 +98,9 @@ export function registerServiceWorker(): void {
       if (!reloading) return;
       window.location.reload();
     });
-  });
+  };
+  // Storing the app for offline use downloads all of it, so the first screen gets the connection first.
+  window.addEventListener('load', () => window.setTimeout(register, REGISTER_AFTER_MS));
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();

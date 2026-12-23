@@ -207,7 +207,7 @@ export function ImageCropper({ sourceUrl, onCancel, onConfirm, onError }: ImageC
 
       <div className="cropper__zoom">
         <button type="button" className="icon-button" onClick={() => applyZoom(zoom - ZOOM_STEP)} disabled={!image || zoom <= MIN_ZOOM} aria-label="Zoom out">
-          <ZoomOut size={18} aria-hidden="true" />
+          <ZoomOut size={20} aria-hidden="true" />
         </button>
         <input
           type="range"
@@ -221,7 +221,7 @@ export function ImageCropper({ sourceUrl, onCancel, onConfirm, onError }: ImageC
           data-testid="crop-zoom"
         />
         <button type="button" className="icon-button" onClick={() => applyZoom(zoom + ZOOM_STEP)} disabled={!image || zoom >= MAX_ZOOM} aria-label="Zoom in">
-          <ZoomIn size={18} aria-hidden="true" />
+          <ZoomIn size={20} aria-hidden="true" />
         </button>
       </div>
       <p className="cropper__hint">Drag to reposition · pinch or use the slider to zoom</p>
@@ -235,7 +235,7 @@ export function ImageCropper({ sourceUrl, onCancel, onConfirm, onError }: ImageC
           Cancel
         </button>
         <button type="button" className="button button--primary" onClick={handleConfirm} disabled={!image || isSaving} data-testid="crop-confirm">
-          <Check size={18} aria-hidden="true" /> Use photo
+          <Check size={16} aria-hidden="true" /> Use photo
         </button>
       </div>
     </div>

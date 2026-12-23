@@ -21,7 +21,7 @@ export const GYM_EQUIPMENT: readonly Equipment[] = [
     kind: 'MACHINE',
     supports: ['Chest Press', 'Flat Bench Press', 'Slight Incline Press', 'Shoulder Press'],
     allowedInAlternatives: false,
-    note: 'One adjustable combined machine. Flat, slight-incline and shoulder-press positions only — no true decline.',
+    note: 'One adjustable combined machine. Flat, slight-incline and shoulder-press positions only, no true decline.',
   },
   {
     id: 'pec-deck',
@@ -63,7 +63,7 @@ export const GYM_EQUIPMENT: readonly Equipment[] = [
     kind: 'MACHINE',
     supports: ['Assisted Pull-up', 'Assisted Dip'],
     allowedInAlternatives: true,
-    note: 'One combined machine. The weight you select is assistance — less assistance is harder.',
+    note: 'One combined machine. The weight you select is assistance. Less assistance is harder.',
   },
 
   /* --- Benches --- */

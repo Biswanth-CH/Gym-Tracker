@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { BarChart3, ChevronRight, TrendingUp } from 'lucide-react';
 import { useBodyWeight } from '../../hooks/useBodyWeight';
 import { useExerciseSelections } from '../../hooks/useCloud';
@@ -6,6 +6,7 @@ import type { AttendanceMap, DateKey } from '../../types/gym';
 import { formatPercentage, type TrackerContext } from '../../utils/consistencyUtils';
 import { summarizeRecentPeriods, type SummaryPeriod } from '../../utils/progressSummary';
 import { DragSegmented } from '../ui/DragSegmented';
+import { TrendLine } from '../ui/TrendLine';
 
 interface ProgressSummaryProps {
   profileId: string;
@@ -20,13 +21,11 @@ interface ProgressSummaryProps {
 const PERIOD_COUNT: Record<SummaryPeriod, number> = { week: 8, month: 6 };
 
 /**
- * Weekly / monthly workout summary with animated charts (Phase 9). The bars and ring grow in
- * once (CSS transitions, shortened or removed by the profile's animation setting / reduced
- * motion). Every number comes from the shared attendance, exercise and body-weight data.
+ * Weekly / monthly workout summary with one smooth line that draws itself once (Phase 9). Every number
+ * comes from the shared attendance, exercise and body-weight data.
  */
 export function ProgressSummary({ profileId, todayKey, attendance, context, today, onOpenMonthlyStatistics }: ProgressSummaryProps) {
   const [period, setPeriod] = useState<SummaryPeriod>('week');
-  const [animated, setAnimated] = useState(false);
   const { byDate } = useExerciseSelections(profileId);
   const { entries } = useBodyWeight(profileId);
   const headingId = useId();
@@ -39,13 +38,6 @@ export function ProgressSummary({ profileId, todayKey, attendance, context, toda
   const current = summaries[summaries.length - 1];
   const previous = summaries[summaries.length - 2];
   const maxVisits = Math.max(1, ...summaries.map((summary) => summary.attendance.validDays));
-
-  // Start from zero, then grow on the next frame (re-run when the period changes).
-  useEffect(() => {
-    setAnimated(false);
-    const frame = window.requestAnimationFrame(() => setAnimated(true));
-    return () => window.cancelAnimationFrame(frame);
-  }, [period]);
 
   const visitsDelta = previous ? current.attendance.visits - previous.attendance.visits : null;
   const periodWord = period === 'week' ? 'week' : 'month';
@@ -94,29 +86,19 @@ export function ProgressSummary({ profileId, todayKey, attendance, context, toda
         {compare && <> · <span data-testid="summary-compare">{compare}</span></>}
       </p>
 
-      <ol className={`progress-bars${animated ? ' is-animated' : ''}`} aria-label={`Gym visits per ${periodWord}`} data-testid="summary-bars">
-        {summaries.map((summary, index) => {
-          const isCurrent = index === summaries.length - 1;
-          const height = (summary.attendance.visits / maxVisits) * 100;
-          return (
-            <li
-              key={summary.range.start}
-              className={`progress-bars__item${isCurrent ? ' is-current' : ''}`}
-              aria-label={`${summary.range.label}: ${summary.attendance.visits} of ${summary.attendance.validDays} gym days`}
-            >
-              <span className="progress-bars__value" aria-hidden="true">
-                {summary.attendance.visits}
-              </span>
-              <span className="progress-bars__track" aria-hidden="true">
-                <span className="progress-bars__bar" style={{ height: animated ? `${height}%` : '0%', transitionDelay: `${index * 40}ms` }} />
-              </span>
-              <span className="progress-bars__label" aria-hidden="true">
-                {summary.range.shortLabel}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      {/* The key draws the line again for the other period. */}
+      <TrendLine
+        key={period}
+        label={`Gym visits per ${periodWord}`}
+        testId="summary-bars"
+        max={maxVisits}
+        points={summaries.map((summary) => ({
+          key: summary.range.start,
+          value: summary.attendance.visits,
+          label: summary.range.shortLabel,
+          says: `${summary.range.label}: ${summary.attendance.visits} of ${summary.attendance.validDays} gym days`,
+        }))}
+      />
 
       {onOpenMonthlyStatistics && (
         <button type="button" className="settings-row progress-summary__more" onClick={onOpenMonthlyStatistics} data-testid="open-monthly-statistics">

@@ -32,7 +32,7 @@ export function TodayLogPage({ profile, onBack }: TodayLogPageProps) {
         <p className="today-page__date">{formatShortDate(context.todayKey)}</p>
       </header>
       <section className="detail-card today-page__card" aria-label="Today's attendance">
-        <CompactAttendance attendance={attendance} context={context} onChoose={(date, status) => void choose(date, status)} allowClear />
+        <CompactAttendance attendance={attendance} context={context} onChoose={choose} allowClear />
       </section>
       <section className="detail-card today-page__card" aria-label="Today's weight">
         <TodayWeight profileId={profile.id} todayKey={context.todayKey} onToast={showToast} />

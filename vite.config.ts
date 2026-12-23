@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { buildVersion, precacheList, serviceWorkerSource } from './pwa/serviceWorker';
 
@@ -22,24 +22,36 @@ function serviceWorkerPlugin(): Plugin {
   };
 }
 
+/** Opens the connection to Supabase while the scripts are still downloading. The address comes from the build's settings. */
+function preconnectPlugin(url: string | undefined): Plugin {
+  return {
+    name: 'gymtrack-preconnect',
+    transformIndexHtml() {
+      if (!url || !/^https?:\/\//.test(url)) return [];
+      return [{ tag: 'link', attrs: { rel: 'preconnect', href: new URL(url).origin, crossorigin: '' }, injectTo: 'head' }];
+    },
+  };
+}
+
 // `base: './'` makes every asset URL relative, so the build works when
 // served from a GitHub Pages repository subpath (e.g. /my-repo/).
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [react(), serviceWorkerPlugin()],
+  plugins: [react(), preconnectPlugin(loadEnv(mode, '.', 'VITE_').VITE_SUPABASE_URL), serviceWorkerPlugin()],
   build: {
     rollupOptions: {
       output: {
+        // Small pieces shared by several pages join a bigger one, so a page never needs a dozen downloads.
+        experimentalMinChunkSize: 8_000,
         // Separate, independently cached vendor chunks (keeps each under Vite's 500 kB warning).
         // The exercise library (data only) is its own chunk too: an app update doesn't re-download it.
         manualChunks(id) {
           if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return 'react';
           if (/[\\/]node_modules[\\/]@supabase[\\/]/.test(id)) return 'supabase';
-          if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) return 'icons';
           if (/[\\/]src[\\/]constants[\\/]exerciseLibrary\.ts$/.test(id)) return 'exercise-library';
           return undefined;
         },
       },
     },
   },
-});
+}));

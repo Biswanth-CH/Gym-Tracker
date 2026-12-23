@@ -16,5 +16,5 @@ interface WorkoutIconProps {
 
 export function WorkoutIcon({ category, size = 20 }: WorkoutIconProps) {
   const Icon = CATEGORY_ICONS[category];
-  return <Icon size={size} strokeWidth={2.2} aria-hidden="true" />;
+  return <Icon size={size} aria-hidden="true" />;
 }

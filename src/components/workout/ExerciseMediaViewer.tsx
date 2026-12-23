@@ -59,7 +59,7 @@ export function ExerciseMediaViewer({ exercise, belowFrame }: { exercise: Librar
               <img
                 key={current.url}
                 src={current.url}
-                alt={`${exercise.name} — ${current.label.toLowerCase()} position`}
+                alt={`${exercise.name}, ${current.label.toLowerCase()} position`}
                 width={512}
                 height={512}
                 loading="lazy"
@@ -95,7 +95,7 @@ export function ExerciseMediaViewer({ exercise, belowFrame }: { exercise: Librar
                 aria-pressed={isPlaying}
                 aria-label={isPlaying ? 'Stop alternating poses' : 'Alternate between poses'}
               >
-                {isPlaying ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+                {isPlaying ? <Pause size={20} aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
               </button>
             </div>
           )}

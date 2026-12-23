@@ -3,7 +3,7 @@ import { toSplitTemplate, toWorkoutPlan } from '../services/cloud/rows';
 import { workoutPlanService, workoutSplitTemplateService } from '../services/cloud/workoutPlanService';
 import type { ActiveWorkoutSplit, CustomDayPlan, WorkoutDay, WorkoutSplitTemplate } from '../types/gym';
 import { activeSplitDays, activeSplitName, resolveActiveSplit } from '../utils/workoutPlan';
-import { useCloudSlice } from './useCloud';
+import { useCloudSlice } from './useCloudStore';
 
 /**
  * One profile's ACTIVE weekly plan plus the account-wide shared split library.

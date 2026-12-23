@@ -3,6 +3,7 @@ import { cloudStore } from '../../store/cloudStore';
 import { CloudError, ensureOk, toCloudError } from './cloudErrors';
 import { isMissingTableError } from './cardBackgroundService';
 import type { FavoriteExerciseRow } from './rows';
+import { columnsOf } from './tables';
 
 /**
  * Favourite exercises per profile (Phase 9, `profile_favorite_exercises`), synced across
@@ -22,12 +23,12 @@ export const favoriteExerciseService = {
       .from('profile_favorite_exercises')
       // ON CONFLICT DO NOTHING: adding twice is harmless (and needs no UPDATE right).
       .upsert({ profile_id: profileId, exercise_id: exerciseId }, { onConflict: 'profile_id,exercise_id', ignoreDuplicates: true })
-      .select('*');
+      .select(columnsOf('profile_favorite_exercises'));
     removeOptimistic();
     if (result.error) {
       throw isMissingTableError(result.error) ? new CloudError(MIGRATION_HINT, 'validation') : toCloudError(result.error, 'Could not add the favourite.');
     }
-    const rows = result.data as FavoriteExerciseRow[];
+    const rows = result.data as unknown as FavoriteExerciseRow[];
     if (rows.length > 0) cloudStore.applyUpserts('profile_favorite_exercises', rows);
     else cloudStore.refreshTable('profile_favorite_exercises');
   },

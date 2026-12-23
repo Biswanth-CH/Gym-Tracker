@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import type { AttendanceStatus, DateKey, Profile } from '../types/gym';
 import { calculateCurrentStreak, calculateLongestStreak, calculateMonthStats, calculateRangeStats, getTrackedMonths } from '../utils/consistencyUtils';
-import { useCloudSlice } from './useCloud';
+import { streakIsCertain } from '../store/historyWindow';
+import { useCloudSlice } from './useCloudStore';
 import { useToday } from './useToday';
 
 /**
@@ -53,4 +54,17 @@ export function useProfileStreaks(profiles: readonly Profile[]): ReadonlyMap<str
       }),
     );
   }, [attendanceRows, profiles, todayKey]);
+}
+
+/** Days a streak can count inside the newest part of the attendance (120 days without their Sundays). */
+const CERTAIN_DAYS = 102;
+
+/**
+ * Whether the streaks can be shown yet. They come a moment after the profiles, and one that is as
+ * long as what has been read so far may be longer: it waits for the rest.
+ */
+export function useKnownStreaks(streaks: ReadonlyMap<string, ProfileStreaks>): (profileId: string) => boolean {
+  const some = useCloudSlice((snapshot) => snapshot.loaded.has('attendance_records'));
+  const all = useCloudSlice((snapshot) => snapshot.loaded.has('attendance_records:all'));
+  return (profileId) => all || (some && streakIsCertain(streaks.get(profileId)?.currentStreak ?? 0, CERTAIN_DAYS));
 }

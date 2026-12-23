@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { EXIT_MS, useLeaving } from '../hooks/useLeaving';
+import { growFromTap } from '../utils/press';
 import { BackButton } from './BackButton';
 
 interface ModalProps {
@@ -21,15 +23,6 @@ interface ModalProps {
   backLabel?: string;
 }
 
-/** How long the glass sheet takes to sink away after closing (matches `modal-out` in liquid-glass.css). */
-const EXIT_MS = 220;
-
-function prefersInstantMotion(): boolean {
-  if (typeof window === 'undefined') return true;
-  const setting = document.documentElement.dataset.motion;
-  return setting === 'off' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-}
-
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -47,7 +40,7 @@ export function Modal(props: ModalProps) {
  * The same content as a full page instead of a pop-up (e.g. Edit profile): back button, title,
  * then the content, scrolling with the page like Weight history or Monthly statistics.
  */
-function ModalPage({ isOpen, title, description, onClose, children, icon, backLabel = 'Back' }: ModalProps) {
+function ModalPage({ isOpen, title, description, onClose, children, backLabel = 'Back' }: ModalProps) {
   const titleId = useId();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -66,7 +59,6 @@ function ModalPage({ isOpen, title, description, onClose, children, icon, backLa
         <BackButton label={backLabel} onClick={onClose} />
       </nav>
       <header className="modal-page__header">
-        {icon && <div className="modal-page__icon">{icon}</div>}
         <div>
           <h1 id={titleId} className="page-title">
             {title}
@@ -153,19 +145,11 @@ function ModalDialog({ isOpen, title, description, onClose, children, icon, plac
     };
   }, [isOpen]);
 
-  // Liquid Glass: keep the sheet on screen briefly after closing so it can sink away instead of vanishing.
-  const [leaving, setLeaving] = useState(false);
-  const wasOpen = useRef(isOpen);
-  useEffect(() => {
-    if (wasOpen.current && !isOpen && !prefersInstantMotion()) {
-      setLeaving(true);
-      const timer = window.setTimeout(() => setLeaving(false), EXIT_MS);
-      wasOpen.current = isOpen;
-      return () => window.clearTimeout(timer);
-    }
-    wasOpen.current = isOpen;
-    if (isOpen) setLeaving(false);
-    return undefined;
+  // It stays on screen briefly after closing, to go back to where it came from.
+  const leaving = useLeaving(isOpen);
+  // Before the first frame, so it grows from the tap and never from its middle first.
+  useLayoutEffect(() => {
+    if (isOpen && dialogRef.current) growFromTap(dialogRef.current);
   }, [isOpen]);
 
   // Liquid Glass: drag a bottom sheet down by its top edge to close it.
@@ -204,11 +188,11 @@ function ModalDialog({ isOpen, title, description, onClose, children, icon, plac
         dialog.style.transform = '';
       }, EXIT_MS + 20);
     } else {
-      dialog.style.transition = 'transform 420ms cubic-bezier(0.32, 1.25, 0.5, 1)';
+      dialog.style.transition = 'transform 300ms cubic-bezier(0.32, 1.25, 0.5, 1)';
       dialog.style.transform = '';
       window.setTimeout(() => {
         dialog.style.transition = '';
-      }, 440);
+      }, 320);
     }
   };
 

@@ -1,16 +1,10 @@
 import { useId, useState, type FormEvent } from 'react';
 import { CheckCircle2, Dumbbell, Eye, EyeOff, KeyRound, Loader2, LogIn, MailCheck, UserPlus } from 'lucide-react';
+import { FieldError } from '../components/ui/FieldError';
+import { useProblem } from '../hooks/useProblem';
 import { useAuth } from '../auth/AuthProvider';
-import {
-  MIN_PASSWORD_LENGTH,
-  RECOVERY_LINK_INVALID_MESSAGE,
-  RECOVERY_SESSION_EXPIRED_MESSAGE,
-  requestPasswordReset,
-  signIn,
-  signUp,
-  updatePassword,
-  validateCredentials,
-} from '../services/cloud/authService';
+import { loadBackend } from '../auth/authStore';
+import { MIN_PASSWORD_LENGTH, RECOVERY_LINK_INVALID_MESSAGE, RECOVERY_SESSION_EXPIRED_MESSAGE, isEmail, validateCredentials } from '../services/cloud/authRules';
 import { errorMessage } from '../services/cloud/cloudErrors';
 
 type Mode = 'sign-in' | 'sign-up' | 'forgot';
@@ -23,6 +17,7 @@ export function PasswordField({
   autoComplete,
   testId,
   hint,
+  invalid,
 }: {
   id: string;
   label: string;
@@ -31,6 +26,8 @@ export function PasswordField({
   autoComplete: string;
   testId?: string;
   hint?: string;
+  /** Marks the field as wrong, and names the message under it. */
+  invalid?: { 'aria-invalid'?: true; 'aria-describedby'?: string };
 }) {
   const [visible, setVisible] = useState(false);
   return (
@@ -46,6 +43,7 @@ export function PasswordField({
           autoComplete={autoComplete}
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          {...invalid}
           data-testid={testId}
         />
         <button
@@ -56,7 +54,7 @@ export function PasswordField({
           aria-pressed={visible}
           data-testid={testId ? `${testId}-toggle` : undefined}
         >
-          {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          {visible ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
         </button>
       </div>
       {hint && <span className="photo-picker__hint">{hint}</span>}
@@ -68,7 +66,7 @@ function Brand() {
   return (
     <div className="brand auth-brand">
       <span className="brand__mark" aria-hidden="true">
-        <Dumbbell size={22} strokeWidth={2.4} />
+        <Dumbbell size={22} />
       </span>
       <div className="brand__text">
         <h1 className="brand__name">
@@ -91,7 +89,7 @@ export function AuthPage() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const problem = useProblem<'email' | 'password' | 'confirm' | 'form'>();
   const [info, setInfo] = useState<string | null>(null);
   const emailId = useId();
   const passwordId = useId();
@@ -99,34 +97,26 @@ export function AuthPage() {
 
   const switchMode = (next: Mode) => {
     setMode(next);
-    setError(null);
+    problem.clear();
     setInfo(null);
     setNotice(null);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
+    if (busy) return;
+    problem.clear();
     setInfo(null);
-    if (mode === 'forgot') {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-        setError('Please enter a valid email address.');
-        return;
-      }
-    } else {
-      const problem = validateCredentials(email, password);
-      if (problem) {
-        setError(problem);
-        return;
-      }
-      if (mode === 'sign-up' && password !== confirm) {
-        setError('The passwords don’t match.');
-        return;
-      }
+    if (!isEmail(email)) return problem.show('email', 'Enter a valid email address.');
+    if (mode !== 'forgot') {
+      const wrong = validateCredentials(email, password);
+      if (wrong) return problem.show('password', password ? wrong : 'Enter your password.');
+      if (mode === 'sign-up' && password !== confirm) return problem.show('confirm', 'The passwords don’t match.');
     }
 
     setBusy(true);
     try {
+      const { requestPasswordReset, signIn, signUp } = await loadBackend();
       if (mode === 'sign-in') {
         await signIn(email, password);
       } else if (mode === 'sign-up') {
@@ -142,7 +132,7 @@ export function AuthPage() {
         setInfo('If an account exists for that email, a password reset link is on its way. Open it in this browser on this device.');
       }
     } catch (submitError) {
-      setError(errorMessage(submitError, 'Something went wrong. Please try again.'));
+      problem.show('form', errorMessage(submitError, 'Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -192,7 +182,8 @@ export function AuthPage() {
             <label htmlFor={emailId} className="field__label">
               Email
             </label>
-            <input id={emailId} className="field__input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="auth-email" />
+            <input id={emailId} className="field__input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} {...problem.input('email')} data-testid="auth-email" />
+            <FieldError problem={problem} at="email" />
           </div>
           {mode !== 'forgot' && (
             <PasswordField
@@ -203,18 +194,17 @@ export function AuthPage() {
               autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
               testId="auth-password"
               hint={mode === 'sign-up' ? `At least ${MIN_PASSWORD_LENGTH} characters.` : undefined}
+              invalid={problem.input('password')}
             />
           )}
+          <FieldError problem={problem} at="password" />
           {mode === 'sign-up' && (
-            <PasswordField id={confirmId} label="Confirm password" value={confirm} onChange={setConfirm} autoComplete="new-password" testId="auth-confirm" />
+            <PasswordField id={confirmId} label="Confirm password" value={confirm} onChange={setConfirm} autoComplete="new-password" testId="auth-confirm" invalid={problem.input('confirm')} />
           )}
-          {error && (
-            <p className="field__error" role="alert">
-              {error}
-            </p>
-          )}
+          <FieldError problem={problem} at="confirm" />
+          <FieldError problem={problem} at="form" />
           <button type="submit" className="button button--primary auth-form__submit" disabled={busy} data-testid="auth-submit">
-            {busy && <Loader2 size={18} className="spin" aria-hidden="true" />}
+            {busy && <Loader2 size={16} className="spin" aria-hidden="true" />}
             {mode === 'sign-in' ? 'Sign in' : mode === 'sign-up' ? 'Create account' : 'Send reset link'}
           </button>
         </form>
@@ -226,7 +216,7 @@ export function AuthPage() {
             </button>
           ) : (
             <button type="button" className="link-button" onClick={() => switchMode('forgot')}>
-              <KeyRound size={14} aria-hidden="true" /> Forgot password?
+              <KeyRound size={16} aria-hidden="true" /> Forgot password?
             </button>
           )}
         </div>
@@ -242,7 +232,7 @@ export function ResetPasswordPage() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const problem = useProblem<'password' | 'confirm' | 'form'>();
   const [sessionExpired, setSessionExpired] = useState(false);
   const passwordId = useId();
   const confirmId = useId();
@@ -250,11 +240,12 @@ export function ResetPasswordPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
-    if (password.length < MIN_PASSWORD_LENGTH) return setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
-    if (password !== confirm) return setError('The passwords don’t match.');
+    if (password.length < MIN_PASSWORD_LENGTH) return problem.show('password', `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    if (password !== confirm) return problem.show('confirm', 'The passwords don’t match.');
     setBusy(true);
-    setError(null);
+    problem.clear();
     try {
+      const { updatePassword } = await loadBackend();
       await updatePassword(password);
       setPassword('');
       setConfirm('');
@@ -263,7 +254,7 @@ export function ResetPasswordPage() {
     } catch (submitError) {
       const message = errorMessage(submitError, 'Could not update the password.');
       setSessionExpired(message === RECOVERY_SESSION_EXPIRED_MESSAGE);
-      setError(message);
+      problem.show('form', message);
       setBusy(false);
     }
   };
@@ -287,15 +278,14 @@ export function ResetPasswordPage() {
             autoComplete="new-password"
             testId="reset-password"
             hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+            invalid={problem.input('password')}
           />
-          <PasswordField id={confirmId} label="Confirm new password" value={confirm} onChange={setConfirm} autoComplete="new-password" testId="reset-confirm" />
-          {error && (
-            <p className="field__error" role="alert" data-testid="reset-error">
-              {error}
-            </p>
-          )}
+          <FieldError problem={problem} at="password" testId="reset-error" />
+          <PasswordField id={confirmId} label="Confirm new password" value={confirm} onChange={setConfirm} autoComplete="new-password" testId="reset-confirm" invalid={problem.input('confirm')} />
+          <FieldError problem={problem} at="confirm" testId="reset-error" />
+          <FieldError problem={problem} at="form" testId="reset-error" />
           <button type="submit" className="button button--primary auth-form__submit" disabled={busy || sessionExpired} data-testid="reset-submit">
-            {busy && <Loader2 size={18} className="spin" aria-hidden="true" />} Update Password
+            {busy && <Loader2 size={16} className="spin" aria-hidden="true" />} Update Password
           </button>
         </form>
         <div className="auth-card__links">

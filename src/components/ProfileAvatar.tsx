@@ -26,6 +26,7 @@ export function ProfileAvatar({ seed, name, photoUrl, size, className = "" }: Pr
         alt=""
         width={size}
         height={size}
+        decoding="async"
         style={style}
         aria-hidden="true"
       />

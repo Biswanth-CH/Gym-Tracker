@@ -13,6 +13,7 @@ import { CloudError, ensureOk, isMissingColumnError, toCloudError } from './clou
 import { upsertRow } from './db';
 import { splitBackgroundService } from './splitBackgroundService';
 import { toSplitTemplate, toWorkoutPlan, type SplitTemplateRow, type WorkoutPlanRow } from './rows';
+import { columnsOf } from './tables';
 
 /**
  * Workout plans (Phase 6)
@@ -116,9 +117,9 @@ export const workoutSplitTemplateService = {
     const result = await getSupabase()
       .from('account_workout_split_templates')
       .insert({ source_profile_id: creatorProfileId, split_name: splitName.trim(), weekly_schedule: { days: schedule } })
-      .select('*');
+      .select(columnsOf('account_workout_split_templates'));
     if (result.error) throw splitWriteError(result.error, fallback);
-    const row = (result.data as SplitTemplateRow[])[0];
+    const row = (result.data as unknown as SplitTemplateRow[])[0];
     const template = row ? toSplitTemplate(row) : null;
     if (!row || !template) throw new CloudError(fallback, 'unknown');
     cloudStore.applyUpserts('account_workout_split_templates', [row]);
@@ -141,9 +142,9 @@ export const workoutSplitTemplateService = {
       .from('account_workout_split_templates')
       .update({ split_name: splitName.trim(), weekly_schedule: { days: schedule } })
       .eq('id', template.id)
-      .select('*');
+      .select(columnsOf('account_workout_split_templates'));
     if (result.error) throw splitWriteError(result.error, fallback);
-    const row = (result.data as SplitTemplateRow[])[0];
+    const row = (result.data as unknown as SplitTemplateRow[])[0];
     const updated = row ? toSplitTemplate(row) : null;
     if (!row || !updated) throw new CloudError('This split no longer exists.', 'unknown');
     cloudStore.applyUpserts('account_workout_split_templates', [row]);

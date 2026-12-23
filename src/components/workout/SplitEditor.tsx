@@ -3,6 +3,9 @@ import { CheckCircle2, ChevronDown, Copy, Image as ImageIcon, Moon, Search } fro
 import { EXERCISES_BY_ID } from '../../constants/exerciseLibrary';
 import { MUSCLE_GROUPS, MUSCLE_GROUPS_BY_ID } from '../../constants/muscleGroups';
 import { WEEKLY_SCHEDULE } from '../../constants/workoutSchedule';
+import { useProblem } from '../../hooks/useProblem';
+import { useSave } from '../../hooks/useSave';
+import { useSettled } from '../../hooks/useSettled';
 import { errorMessage } from '../../services/cloud/cloudErrors';
 import type { CustomDayPlan, DayId, MuscleGroupId } from '../../types/gym';
 import { imageUrlOf, type DayBackgroundDraft, type SplitBackgroundDrafts } from '../../utils/splitBackgrounds';
@@ -15,7 +18,7 @@ import {
   customDayToWorkoutDay,
   isDayConfigured,
   normalizeSchedule,
-  validateCustomSchedule,
+  findScheduleProblem,
 } from '../../utils/workoutPlan';
 import {
   exerciseIdsOfRegion,
@@ -29,6 +32,9 @@ import {
   summarizeMuscleGroupSelection,
 } from '../../utils/workoutSelection';
 import { Modal } from '../Modal';
+import { EmptyState } from '../EmptyState';
+import { FieldError } from '../ui/FieldError';
+import { SaveButton } from '../ui/SaveButton';
 
 interface SplitEditorProps {
   isOpen: boolean;
@@ -64,10 +70,11 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
   const nameId = useId();
   const [name, setName] = useState(splitName);
   const [draft, setDraft] = useState<CustomDayPlan[]>(() => cloneSchedule(days));
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const problem = useProblem<'name' | 'form' | DayId>();
+  const { state: saveState, busy: saving, run } = useSave();
   const [expandedKeys, setExpandedKeys] = useState<ReadonlySet<string>>(new Set());
   const [searchByGroupKey, setSearchByGroupKey] = useState<Record<string, string>>({});
+  const settledSearch = useSettled(searchByGroupKey);
   /** "Copy Workouts" panel: which day is being filled, and from where. */
   const [copyDestinationDayId, setCopyDestinationDayId] = useState<DayId | null>(null);
   const [copySourceDayId, setCopySourceDayId] = useState<DayId | null>(null);
@@ -82,8 +89,7 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
     if (!isOpen) return;
     setName(splitName);
     setDraft(cloneSchedule(days));
-    setError(null);
-    setSaving(false);
+    problem.clear();
     setExpandedKeys(new Set());
     setSearchByGroupKey({});
     setCopyDestinationDayId(null);
@@ -132,7 +138,7 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
       setDraft((current) => copyDayWorkout(current, sourceDayId, destinationDayId));
       setExpandedKeys((current) => new Set([...current].filter((key) => !key.startsWith(`${destinationDayId}:`))));
       setCopyNotice({ dayId: destinationDayId, tone: 'success', message: `Copied ${dayName(sourceDayId)}’s workout to ${dayName(destinationDayId)}.` });
-      setError(null);
+      problem.clear();
     } catch (copyError) {
       setCopyNotice({ dayId: destinationDayId, tone: 'error', message: errorMessage(copyError, 'Could not copy that day.') });
     }
@@ -141,7 +147,7 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
 
   const updateDay = (dayId: DayId, change: (day: CustomDayPlan) => CustomDayPlan) => {
     setDraft((current) => current.map((day) => (day.dayId === dayId ? change(day) : day)));
-    setError(null);
+    problem.clear();
   };
 
   const toggleExpanded = (key: string) =>
@@ -154,19 +160,18 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
 
   const save = async () => {
     const cleaned = normalizeSchedule(draft);
-    const problem = validateCustomSchedule(name, cleaned) ?? (isNameTaken(name) ? 'Your account already has a split with this name. Choose another name.' : null);
-    if (problem) {
-      setError(problem);
-      return;
+    if (saving) return;
+    const wrong = findScheduleProblem(name, cleaned) ?? (isNameTaken(name) ? { at: 'name' as const, message: 'You already have a split with this name.' } : null);
+    if (wrong) {
+      // The day with the problem opens, so what is missing can be filled in right there.
+      if (wrong.at !== 'name' && wrong.at !== 'form') setExpandedDayId(wrong.at);
+      return problem.show(wrong.at, wrong.message);
     }
-    setSaving(true);
+    problem.clear();
     try {
-      await onSave(name.trim(), cleaned, backgroundDrafts);
-      onClose();
+      await run(() => onSave(name.trim(), cleaned, backgroundDrafts), onClose);
     } catch (saveError) {
-      setError(errorMessage(saveError, 'Could not save the split.'));
-    } finally {
-      setSaving(false);
+      problem.show('form', errorMessage(saveError, 'Could not save the split.'));
     }
   };
 
@@ -176,7 +181,7 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
     const isGroupOpen = expandedKeys.has(groupKey);
     const summary = summarizeMuscleGroupSelection(day, muscleGroupId);
     const regionIds = selectedRegionIds(day, muscleGroupId);
-    const search = (searchByGroupKey[groupKey] ?? '').trim().toLowerCase();
+    const search = (searchByGroupKey[groupKey] ? settledSearch[groupKey] ?? '' : '').trim().toLowerCase();
     const regionWord = muscleGroupId === 'triceps' ? 'heads' : 'regions';
 
     return (
@@ -206,7 +211,7 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
               </button>
             </div>
             <label className="split-search">
-              <Search size={14} aria-hidden="true" />
+              <Search size={16} aria-hidden="true" />
               <span className="visually-hidden">Search {group.name} exercises</span>
               <input
                 type="search"
@@ -266,7 +271,7 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
                           </button>
                         </div>
                         {allExerciseIds.length === 0 ? (
-                          <p className="split-region__empty">No exercises in the library for this region.</p>
+                          <EmptyState size="line" icon={<Search size={16} />} title="No exercises here" />
                         ) : (
                           <ul className="split-exercises">
                             {visibleExerciseIds.map((exerciseId) => {
@@ -311,7 +316,7 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
       description={
         mode === 'edit' && sharedProfileCount > 1
           ? `Shared split: saving updates it for all ${sharedProfileCount} profiles using it. Duplicate it to make a separate version.`
-          : 'Shared with every profile of your account. Pick muscle groups per day, then narrow regions and exercises if you like — everything starts selected.'
+          : 'Shared with every profile of your account. Everything starts selected.'
       }
       placement={presentation === 'page' ? 'page' : 'top'}
       backLabel="Plan"
@@ -329,11 +334,13 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
             placeholder="e.g. Upper / Lower"
             onChange={(event) => {
               setName(event.target.value);
-              setError(null);
+              problem.clear();
             }}
             data-autofocus
+            {...problem.input('name')}
             data-testid="split-name"
           />
+          <FieldError problem={problem} at="name" />
         </div>
         {WEEKLY_SCHEDULE.map((meta) => {
           const day = draft.find((candidate) => candidate.dayId === meta.id);
@@ -356,8 +363,9 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
               >
                 <span className="split-day__title">{meta.dayName}</span>
                 <span className="split-day__summary">{describeDay(day)}</span>
-                <ChevronDown size={18} className="split-group__chevron" aria-hidden="true" />
+                <ChevronDown size={20} className="split-group__chevron" aria-hidden="true" />
               </button>
+              <FieldError problem={problem} at={meta.id} />
               {isExpanded && (
               <div className="split-day__body" id={`${nameId}-${meta.id}-body`} data-testid={`split-day-body-${meta.id}`}>
               <div className="split-day__tools" role="group" aria-label={`${meta.dayName} options`}>
@@ -372,7 +380,7 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
                   }
                   data-testid={`split-rest-${meta.id}`}
                 >
-                  <Moon size={18} aria-hidden="true" />
+                  <Moon size={20} aria-hidden="true" />
                   <span>Rest day</span>
                 </button>
                 <button
@@ -386,7 +394,7 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
                   }}
                   data-testid={`copy-day-${meta.id}`}
                 >
-                  <Copy size={18} aria-hidden="true" />
+                  <Copy size={20} aria-hidden="true" />
                   <span>Copy day</span>
                 </button>
                 <button
@@ -399,7 +407,7 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
                   }}
                   data-testid={`edit-background-${meta.id}`}
                 >
-                  <ImageIcon size={18} aria-hidden="true" />
+                  <ImageIcon size={20} aria-hidden="true" />
                   <span>{backgroundDrafts[meta.id] ? 'Edit background' : 'Background'}</span>
                 </button>
               </div>
@@ -517,18 +525,12 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
             </section>
           );
         })}
-        {error && (
-          <p className="field__error" role="alert">
-            {error}
-          </p>
-        )}
+        <FieldError problem={problem} at="form" />
         <div className={`modal__actions${presentation === 'page' ? ' split-editor__actions' : ''}`}>
           <button type="button" className="button button--ghost" onClick={onClose} disabled={saving}>
             Cancel
           </button>
-          <button type="button" className="button button--primary" onClick={() => void save()} disabled={saving} data-testid="split-save">
-            {saving ? 'Saving…' : mode === 'create' ? 'Create split' : 'Save split'}
-          </button>
+          <SaveButton type="button" state={saveState} label={mode === 'create' ? 'Create split' : 'Save split'} onClick={() => void save()} testId="split-save" />
         </div>
       </div>
     </Modal>

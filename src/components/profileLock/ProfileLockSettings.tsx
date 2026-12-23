@@ -1,8 +1,15 @@
-import { useState } from 'react';
-import { CheckCircle2, Loader2, Lock, LockOpen } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { BookOpen, CalendarDays, ChartNoAxesColumnIncreasing, CheckCircle2, CircleHelp, KeyRound, Lock, LockOpen, UserRound } from 'lucide-react';
+import { FieldError } from '../ui/FieldError';
+import { SaveButton } from '../ui/SaveButton';
+import { SettingsCard, SettingsRow, SwitchRow } from '../ui/SettingsRow';
+import { useProblem } from '../../hooks/useProblem';
+import { useSave } from '../../hooks/useSave';
 import { useProfileLocks } from '../../hooks/useProfileLocks';
 import { errorMessage } from '../../services/cloud/cloudErrors';
 import { describePinFailure, isValidPin, profilePinService, type PinCheckResult } from '../../services/cloud/profilePinService';
+import { LOCKABLE_TABS, tabLocks, type LockChoice, type LockableTab } from '../../services/tabLocks';
+import { refuse } from '../../utils/refuse';
 import { ForgotPinPanel } from './ForgotPinPanel';
 import { PinInput } from './PinInput';
 
@@ -13,166 +20,238 @@ interface ProfileLockSettingsProps {
   profileName: string;
 }
 
+const TABS: Record<LockableTab, { label: string; icon: typeof CalendarDays }> = {
+  weekly: { label: 'Plan', icon: CalendarDays },
+  consistency: { label: 'Track', icon: ChartNoAxesColumnIncreasing },
+  library: { label: 'Exercises', icon: BookOpen },
+  settings: { label: 'Profile', icon: UserRound },
+};
+
 /**
- * "Profile Lock" section of Edit Profile. Each action is saved on its own (server-side,
- * hashed); it does not wait for the profile form's Save button. PIN digits only live in
+ * The PIN (saved on the server, hashed) and what it locks on this device. PIN digits only live in
  * component state while typing.
  */
 export function ProfileLockSettings({ profileId, profileName }: ProfileLockSettingsProps) {
-  const { isProfileLocked, markProfileUnlocked } = useProfileLocks();
+  const { isProfileLocked, lockChoice, openArea } = useProfileLocks();
   const locked = isProfileLocked(profileId);
   const [mode, setMode] = useState<LockMode>('idle');
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  /** What the new PIN is going to lock. */
+  const [wanted, setWanted] = useState<LockChoice>('profile');
+  const { state: saveState, busy, run: save } = useSave();
+  const problem = useProblem<'current' | 'new' | 'confirm' | 'form'>();
   const [success, setSuccess] = useState<string | null>(null);
+  const [lastTab, setLastTab] = useState(false);
+  const formRef = useRef<HTMLDivElement>(null);
+
+  // Without a PIN nothing is locked. The switches then show what the new PIN is going to lock.
+  const enabling = mode === 'enable';
+  const choice: LockChoice | null = locked ? lockChoice(profileId) : enabling ? wanted : null;
+  const whole = choice === 'profile';
+  const tabs = choice === null || choice === 'profile' ? [] : choice;
 
   const reset = (next: LockMode) => {
     setMode(next);
     setCurrentPin('');
     setNewPin('');
     setConfirmPin('');
-    setError(null);
+    problem.clear();
+    setSuccess(null);
+  };
+
+  const askForNewPin = (lock: LockChoice) => {
+    setWanted(lock);
+    if (enabling) return;
+    reset('enable');
+    window.setTimeout(() => {
+      formRef.current?.querySelector('input')?.focus({ preventScroll: true });
+      formRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+  };
+
+  const choose = (next: LockChoice) => {
+    setLastTab(false);
+    if (!locked) {
+      if (next.length === 0) reset('idle');
+      else askForNewPin(next);
+      return;
+    }
+    if (next.length === 0) {
+      setLastTab(refuse(true));
+      return;
+    }
+    tabLocks.choose(profileId, next);
+    // The PIN was entered to get here, so nothing closes behind the owner's back.
+    openArea(profileId, 'security');
   };
 
   const run = async (action: () => Promise<PinCheckResult>, successMessage: string) => {
-    setBusy(true);
-    setError(null);
+    if (busy) return;
+    problem.clear();
     setSuccess(null);
+    let refused: PinCheckResult | null = null;
     try {
-      const result = await action();
-      if (!result.ok) {
-        setError(describePinFailure(result));
-        return;
-      }
-      // The owner just proved the PIN (or set it) on this device: keep the profile open.
-      markProfileUnlocked(profileId);
-      reset('idle');
-      setSuccess(successMessage);
+      await save(
+        async () => {
+          const result = await action();
+          if (!result.ok) {
+            refused = result;
+            throw new Error('refused');
+          }
+        },
+        () => {
+          reset('idle');
+          setSuccess(successMessage);
+        },
+      );
     } catch (actionError) {
-      setError(errorMessage(actionError, 'Could not update the profile lock.'));
-    } finally {
-      setBusy(false);
+      if (enabling) tabLocks.choose(profileId, 'profile');
+      if (refused) problem.show(enabling ? 'form' : 'current', describePinFailure(refused));
+      else problem.show('form', errorMessage(actionError, 'Could not update the PIN.'));
     }
   };
 
-  const validateNewPin = (): string | null => {
-    if (!isValidPin(newPin)) return 'The PIN must be exactly 4 digits.';
-    if (newPin !== confirmPin) return 'The PINs don’t match.';
-    return null;
+  const submitNewPin = (event: FormEvent) => {
+    event.preventDefault();
+    if (mode === 'change' && !isValidPin(currentPin)) return problem.show('current', 'Enter the current 4-digit PIN.');
+    if (!isValidPin(newPin)) return problem.show('new', 'The PIN must be exactly 4 digits.');
+    if (newPin !== confirmPin) return problem.show('confirm', 'The PINs don’t match.');
+    if (enabling) {
+      // Before the lock exists, so the page stays open for the person who sets it.
+      tabLocks.choose(profileId, wanted);
+      openArea(profileId, 'security');
+    }
+    void run(() => profilePinService.setProfilePin(profileId, newPin, mode === 'change' ? currentPin : null), mode === 'change' ? 'PIN changed.' : 'PIN set.');
   };
 
-  const submitNewPin = () => {
-    const problem = validateNewPin();
-    if (problem) return setError(problem);
-    if (mode === 'change' && !isValidPin(currentPin)) return setError('Enter the current 4-digit PIN.');
-    void run(
-      () => profilePinService.setProfilePin(profileId, newPin, mode === 'change' ? currentPin : null),
-      mode === 'change' ? 'PIN changed.' : 'PIN lock enabled. This profile now asks for the PIN.',
-    );
+  const removePin = (event: FormEvent) => {
+    event.preventDefault();
+    if (!isValidPin(currentPin)) return problem.show('current', 'Enter the current 4-digit PIN.');
+    void run(async () => {
+      const result = await profilePinService.removeProfilePin(profileId, currentPin);
+      if (result.ok) tabLocks.choose(profileId, 'profile');
+      return result;
+    }, 'PIN removed.');
   };
 
   return (
-    <section className="profile-lock" aria-label="Profile Lock" data-testid="profile-lock">
-      <div className="profile-lock__header">
-        <h3 className="profile-lock__title">
-          {locked ? <Lock size={16} aria-hidden="true" /> : <LockOpen size={16} aria-hidden="true" />} Profile Lock
-        </h3>
-        {!locked && (
-          <label className="switch">
-            <input
-              type="checkbox"
-              checked={mode === 'enable'}
-              onChange={(event) => reset(event.target.checked ? 'enable' : 'idle')}
-              data-testid="pin-enable-toggle"
-            />
-            <span>Enable 4-Digit PIN</span>
-          </label>
+    <>
+      <SettingsCard title="PIN" value={<span data-testid="pin-state">{locked ? 'On' : 'Off'}</span>} testId="profile-lock">
+        {success && (
+          <p className="inline-success settings-card__note" role="status">
+            <CheckCircle2 size={16} aria-hidden="true" /> {success}
+          </p>
         )}
-      </div>
-      <p className="profile-lock__hint">
-        {locked
-          ? 'This profile asks for its PIN when opened. It is a privacy lock inside your account, not a replacement for your account password.'
-          : 'Optional. Ask for a 4-digit PIN before this profile opens.'}
-      </p>
 
-      {success && (
-        <p className="inline-success" role="status">
-          <CheckCircle2 size={16} aria-hidden="true" /> {success}
-        </p>
-      )}
+        {mode === 'idle' && !locked && (
+          <SettingsRow icon={<KeyRound size={20} />} label="Set a PIN" hint="4 digits, asked before you see this profile" onClick={() => askForNewPin('profile')} testId="pin-enable" />
+        )}
+        {mode === 'idle' && locked && (
+          <>
+            <SettingsRow icon={<KeyRound size={20} />} label="Change PIN" onClick={() => reset('change')} testId="pin-change" />
+            <SettingsRow icon={<CircleHelp size={20} />} label="Forgot PIN" onClick={() => reset('forgot')} testId="pin-forgot" />
+            <SettingsRow icon={<LockOpen size={20} />} label="Remove PIN" tone="danger" onClick={() => reset('remove')} testId="pin-remove" />
+          </>
+        )}
 
-      {locked && mode === 'idle' && (
-        <div className="profile-lock__actions">
-          <button type="button" className="button button--ghost button--compact" onClick={() => reset('change')} data-testid="pin-change">
-            Change PIN
-          </button>
-          <button type="button" className="button button--ghost button--compact button--danger-text" onClick={() => reset('remove')} data-testid="pin-remove">
-            Remove PIN
-          </button>
-          <button type="button" className="link-button" onClick={() => reset('forgot')} data-testid="pin-forgot">
-            Forgot PIN?
-          </button>
+        <div ref={formRef}>
+          {(enabling || mode === 'change') && (
+            <form className="form settings-card__form" onSubmit={submitNewPin} noValidate>
+              {mode === 'change' && (
+                <div>
+                  <PinInput label="Current PIN" value={currentPin} onChange={setCurrentPin} testId="pin-current" invalid={problem.input('current')} />
+                  <FieldError problem={problem} at="current" testId="pin-error" />
+                </div>
+              )}
+              <div className="pin-pair">
+                <div>
+                  <PinInput label="New PIN" value={newPin} onChange={setNewPin} testId="pin-new" invalid={problem.input('new')} />
+                  <FieldError problem={problem} at="new" testId="pin-error" />
+                </div>
+                <div>
+                  <PinInput label="Repeat PIN" value={confirmPin} onChange={setConfirmPin} testId="pin-confirm" invalid={problem.input('confirm')} />
+                  <FieldError problem={problem} at="confirm" testId="pin-error" />
+                </div>
+              </div>
+              <FieldError problem={problem} at="form" testId="pin-error" />
+              <div className="modal__actions">
+                <button type="button" className="button button--ghost" onClick={() => reset('idle')} disabled={busy}>
+                  Cancel
+                </button>
+                <SaveButton state={saveState} label={mode === 'change' ? 'Change PIN' : 'Save PIN'} testId="pin-save" />
+              </div>
+            </form>
+          )}
+
+          {mode === 'remove' && (
+            <form className="form settings-card__form" onSubmit={removePin} noValidate>
+              <div>
+                <PinInput label="Current PIN" value={currentPin} onChange={setCurrentPin} testId="pin-remove-current" invalid={problem.input('current')} />
+                <FieldError problem={problem} at="current" testId="pin-error" />
+              </div>
+              <FieldError problem={problem} at="form" testId="pin-error" />
+              <div className="modal__actions">
+                <button type="button" className="button button--ghost" onClick={() => reset('idle')} disabled={busy}>
+                  Cancel
+                </button>
+                <button type="submit" className="button button--danger" disabled={busy} data-testid="pin-remove-confirm">
+                  Remove PIN
+                </button>
+              </div>
+            </form>
+          )}
+
+          {mode === 'forgot' && (
+            <div className="settings-card__form">
+              <ForgotPinPanel
+                profileId={profileId}
+                profileName={profileName}
+                onCancel={() => reset('idle')}
+                onReset={() => {
+                  tabLocks.choose(profileId, 'profile');
+                  reset('idle');
+                  setSuccess('PIN removed. You can set a new one now.');
+                }}
+              />
+            </div>
+          )}
         </div>
-      )}
+      </SettingsCard>
 
-      {(mode === 'enable' || mode === 'change') && (
-        <div className="profile-lock__form">
-          {mode === 'change' && <PinInput label="Current PIN" value={currentPin} onChange={setCurrentPin} testId="pin-current" />}
-          <div className="profile-details-row">
-            <PinInput label={mode === 'change' ? 'New PIN' : 'PIN'} value={newPin} onChange={setNewPin} testId="pin-new" />
-            <PinInput label="Confirm PIN" value={confirmPin} onChange={setConfirmPin} testId="pin-confirm" />
-          </div>
-          <div className="profile-lock__actions">
-            <button type="button" className="button button--ghost button--compact" onClick={() => reset('idle')} disabled={busy}>
-              Cancel
-            </button>
-            <button type="button" className="button button--primary button--compact" onClick={submitNewPin} disabled={busy} data-testid="pin-save">
-              {busy && <Loader2 size={16} className="spin" aria-hidden="true" />} {mode === 'change' ? 'Change PIN' : 'Save PIN'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {mode === 'remove' && (
-        <div className="profile-lock__form">
-          <PinInput label="Current PIN" value={currentPin} onChange={setCurrentPin} testId="pin-remove-current" />
-          <div className="profile-lock__actions">
-            <button type="button" className="button button--ghost button--compact" onClick={() => reset('idle')} disabled={busy}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="button button--danger button--compact"
-              onClick={() => (isValidPin(currentPin) ? void run(() => profilePinService.removeProfilePin(profileId, currentPin), 'PIN removed.') : setError('Enter the current 4-digit PIN.'))}
-              disabled={busy}
-              data-testid="pin-remove-confirm"
-            >
-              Remove PIN
-            </button>
-          </div>
-        </div>
-      )}
-
-      {mode === 'forgot' && (
-        <ForgotPinPanel
-          profileId={profileId}
-          profileName={profileName}
-          onCancel={() => reset('idle')}
-          onReset={() => {
-            reset('idle');
-            setSuccess('PIN removed. You can enable a new PIN now.');
-          }}
+      <SettingsCard title="What to lock" testId="lock-choice">
+        <SwitchRow
+          icon={<Lock size={20} />}
+          label="Whole profile"
+          checked={whole}
+          // Off starts with every tab still locked, so nothing opens by accident.
+          onChange={(on) => choose(on ? 'profile' : locked ? [...LOCKABLE_TABS] : [])}
+          disabled={busy}
+          testId="lock-profile"
         />
-      )}
-
-      {error && (
-        <p className="field__error" role="alert" data-testid="pin-error">
-          {error}
-        </p>
-      )}
-    </section>
+        {!whole &&
+          LOCKABLE_TABS.map((tab) => {
+            const { label, icon: Icon } = TABS[tab];
+            return (
+              <SwitchRow
+                key={tab}
+                icon={<Icon size={20} />}
+                label={label}
+                checked={tabs.includes(tab)}
+                onChange={(on) => choose(on ? [...tabs, tab] : tabs.filter((other) => other !== tab))}
+                disabled={busy}
+                testId={`lock-${tab}`}
+              />
+            );
+          })}
+        {lastTab && (
+          <p className="field__error settings-card__note" role="alert">
+            Keep one tab locked, or remove the PIN.
+          </p>
+        )}
+        <p className="settings-card__note">{whole ? 'Turn this off to lock only some tabs. ' : ''}This choice is kept on this device. Other devices lock the whole profile.</p>
+      </SettingsCard>
+    </>
   );
 }

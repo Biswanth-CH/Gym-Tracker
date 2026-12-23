@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ColorWheel } from './ui/ColorWheel';
-import { Camera, Crop as CropIcon, Image as ImageIcon, ImageMinus, Loader2, Plus, Trash2, UserRound } from 'lucide-react';
-import { ACCEPTED_IMAGE_TYPES, DEFAULT_GENDER, GENDER_OPTIONS, isGender } from '../constants/profileOptions';
+import { Camera, ChevronRight, Crop as CropIcon, Image as ImageIcon, ImageMinus, Loader2, Palette, Plus, Ruler, Trash2, UserRound } from 'lucide-react';
+import { ACCEPTED_IMAGE_TYPES, DEFAULT_GENDER, GENDER_OPTIONS } from '../constants/profileOptions';
 import { PROFILE_NAME_MAX_LENGTH } from '../constants/storageKeys';
 import type { Gender, PhotoChange, Profile, ProfileInput } from '../types/gym';
 import { toDateKey } from '../utils/dateUtils';
@@ -26,7 +26,6 @@ import { validateImageFile } from '../utils/imageUtils';
 import { ImageCropper } from './ImageCropper';
 import { Modal } from './Modal';
 import { ProfileAvatar } from './ProfileAvatar';
-import { ProfileLockSettings } from './profileLock/ProfileLockSettings';
 import { CardBackgroundEditor } from './cardBackground/CardBackgroundEditor';
 import { ProfileCard } from './ProfileCard';
 import { useCardBackgrounds } from '../hooks/useCardBackgrounds';
@@ -35,16 +34,29 @@ import { DEFAULT_PROFILE_THEME, PROFILE_THEMES } from '../constants/profileTheme
 import { profileTileThemeStyle, setPreviewTheme } from '../services/documentTheme';
 import { deriveThemePalette, normalizeHexColor } from '../utils/themeColor';
 import type { MotionPreference, ProfileThemeKey } from '../types/gym';
-import { MOTION_PREFERENCES, isMotionPreference, systemPrefersReducedMotion } from '../utils/motion';
+import { MOTION_PREFERENCES, systemPrefersReducedMotion } from '../utils/motion';
+import { useProblem } from '../hooks/useProblem';
+import { useSave } from '../hooks/useSave';
+import { refuse } from '../utils/refuse';
 import { DragSegmented } from './ui/DragSegmented';
+import { FieldError } from './ui/FieldError';
+import { NumberInput } from './ui/NumberInput';
+import { SaveButton } from './ui/SaveButton';
+import { Select } from './ui/Select';
 
 interface ProfileModalProps {
   isOpen: boolean;
+  /** Names the page Back goes to. */
+  backLabel?: string;
+  /** The step the form opens on. */
+  firstStep?: Step;
   /** When provided the modal edits this profile; otherwise it creates a new one. */
   profile: Profile | null;
   onClose: () => void;
   /** Rejects with a user-facing Error if saving fails. */
   onSave: (input: ProfileInput) => Promise<void>;
+  /** Once saved: leaves the form. */
+  onSaved: () => void;
   /**
    * When provided (edit mode only), a "Delete Profile" danger section is shown.
    * Runs only after an explicit confirmation; rejects with a user-facing Error on failure.
@@ -52,19 +64,26 @@ interface ProfileModalProps {
   onDelete?: () => Promise<void>;
   /** Current streak, shown on the card background preview. */
   streakDays?: number;
-  /** `page`: shown as a full page (Edit profile from Profile settings) instead of a pop-up. */
-  presentation?: 'dialog' | 'page';
 }
 
 type ModalView = 'form' | 'confirm-delete' | 'background';
+type Step = 'details' | 'body' | 'look';
 
-export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, streakDays = 0, presentation = 'dialog' }: ProfileModalProps) {
+const MOTION_OPTIONS = MOTION_PREFERENCES.map((option) => ({ value: option.value, label: `${option.label}: ${option.hint}` }));
+
+/** The two tabs people skip when they add a profile. */
+const SKIPPED_STEPS = [
+  { id: 'body', label: 'Body', hint: 'Age and height', icon: Ruler },
+  { id: 'look', label: 'Look', hint: 'Colour and animations', icon: Palette },
+] as const;
+
+/** The profile form as a full page: Add profile and Edit profile. */
+export function ProfileModal({ isOpen, profile, firstStep = 'details', onClose, onSave, onSaved, onDelete, streakDays = 0, backLabel = 'Profile' }: ProfileModalProps) {
   const { getCardBackground } = useCardBackgrounds();
   const [backgroundNotice, setBackgroundNotice] = useState<string | null>(null);
   const isEditing = profile !== null;
   const inputId = useId();
   const genderId = useId();
-  const errorId = useId();
   const startId = useId();
   const photoErrorId = useId();
   const ageId = useId();
@@ -93,7 +112,6 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
   const latestWeightKg = weightEntries.length > 0 ? weightEntries[weightEntries.length - 1].weightKg : null;
   const latestWeightRef = useRef(latestWeightKg);
   latestWeightRef.current = latestWeightKg;
-  const [detailsError, setDetailsError] = useState<string | null>(null);
   const [themeKey, setThemeKey] = useState<ProfileThemeKey>(DEFAULT_PROFILE_THEME);
   /** Exact custom colour (#RRGGBB) or null when a preset is chosen. */
   const [customThemeColor, setCustomThemeColor] = useState<string | null>(null);
@@ -108,11 +126,18 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
   const customPalette = useMemo(() => (customThemeColor ? deriveThemePalette(customThemeColor) : null), [customThemeColor]);
   const [view, setView] = useState<ModalView>('form');
   // Liquid Glass: the long form is split into three short steps (all fields stay mounted, so nothing resets).
-  const [step, setStep] = useState<'details' | 'body' | 'look'>('details');
+  const [step, setStepShown] = useState<Step>(firstStep);
+  /** Tabs that were opened. A new profile suggests the others before it is saved. */
+  const [opened, setOpened] = useState<ReadonlySet<Step>>(new Set([firstStep]));
+  const [nudging, setNudging] = useState(false);
+  const setStep = (next: Step) => {
+    setStepShown(next);
+    setOpened((current) => (current.has(next) ? current : new Set(current).add(next)));
+  };
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { state: saveState, busy: saving, run } = useSave();
+  const problem = useProblem<'name' | 'start' | 'age' | 'height' | 'weight' | 'form'>();
   const [photoError, setPhotoError] = useState<string | null>(null);
   /** Image currently being cropped (object URL of the upload, or the saved avatar). */
   const [cropSource, setCropSource] = useState<string | null>(null);
@@ -138,8 +163,10 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
       setFeetText('');
       setInchesText('');
       setWeightText(latestWeightRef.current !== null ? formatNumber(Math.round(latestWeightRef.current * 10) / 10) : '');
-      setDetailsError(null);
-      setStep('details');
+      problem.clear();
+      setStep(firstStep);
+      setOpened(new Set([firstStep]));
+      setNudging(false);
       setThemeKey(profile?.themeKey ?? DEFAULT_PROFILE_THEME);
       setBackgroundNotice(null);
       setCustomThemeColor(profile?.customThemeColor ?? null);
@@ -149,14 +176,13 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
       setView('form');
       setDeleting(false);
       setDeleteError(null);
-      setSaving(false);
       setCropSource(null);
-      setError(null);
       setPhotoError(null);
     } else {
       releaseOriginal();
     }
-  }, [isOpen, profile]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, profile, firstStep]);
 
   useEffect(() => releaseOriginal, []);
 
@@ -181,7 +207,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
 
     const validationError = validateImageFile(file);
     if (validationError) {
-      setPhotoError(validationError);
+      setPhotoError(refuse(validationError));
       return;
     }
     setPhotoError(null);
@@ -192,26 +218,26 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
 
   const handleCropError = (message: string) => {
     setCropSource(null);
-    setPhotoError(message);
+    setPhotoError(refuse(message));
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const missing = SKIPPED_STEPS.filter((candidate) => !opened.has(candidate.id));
+
+  const save = async (anyway = false) => {
     if (isProcessingPhoto || saving) return;
     if (!name.trim()) {
       setStep('details');
-      setError('Please enter a profile name.');
-      return;
+      return problem.show('name', 'Enter a name.');
     }
     const age = parseAgeInput(ageText);
     const height = parseHeightInput(heightText);
     if (!age.ok) {
       setStep('body');
-      return setDetailsError(age.error);
+      return problem.show('age', age.error);
     }
     if (!height.ok) {
       setStep('body');
-      return setDetailsError(height.error);
+      return problem.show('height', height.error);
     }
     const weightKg = weightText.trim() === '' ? null : parseNumberInput(weightText.replace(',', '.'));
     const shownWeightKg = latestWeightKg === null ? null : Math.round(latestWeightKg * 10) / 10;
@@ -220,8 +246,12 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
       const weightProblem = weightKg === null ? 'Weight must be a number in kg.' : validateBodyWeight(todayKey, weightKg, 'KG');
       if (weightProblem) {
         setStep('body');
-        return setDetailsError(weightProblem);
+        return problem.show('weight', weightProblem);
       }
+    }
+    if (!isEditing && !anyway && missing.length > 0) {
+      setNudging(true);
+      return;
     }
     const photo: PhotoChange = !photoTouched
       ? { kind: 'keep' }
@@ -230,16 +260,15 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
         : photoDataUrl
           ? { kind: 'keep' }
           : { kind: 'remove' };
-    setSaving(true);
-    setError(null);
+    problem.clear();
     try {
-      // Weight first (upsert of today's entry is idempotent, so a retry after a failed profile save is safe).
-      if (weightChanged && weightKg !== null) await saveBodyWeight(todayKey, weightKg, 'KG');
-      await onSave({ name, gender, trackingStartDate: trackingStart, photo, ageYears: age.value, heightCm: height.value, themeKey, customThemeColor, showPhotoOnCard, motionPreference });
+      await run(async () => {
+        // Weight first (upsert of today's entry is idempotent, so a retry after a failed profile save is safe).
+        if (weightChanged && weightKg !== null) await saveBodyWeight(todayKey, weightKg, 'KG');
+        await onSave({ name, gender, trackingStartDate: trackingStart, photo, ageYears: age.value, heightCm: height.value, themeKey, customThemeColor, showPhotoOnCard, motionPreference });
+      }, onSaved);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Something went wrong. Please try again.');
-    } finally {
-      setSaving(false);
+      problem.show('form', saveError instanceof Error ? saveError.message : 'Something went wrong. Please try again.');
     }
   };
 
@@ -250,7 +279,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
     setInchesText(inches);
     const cm = feetInchesToCm(feet, inches);
     setHeightText(cm === null ? (feet.trim() === '' && inches.trim() === '' ? '' : 'x') : String(cm));
-    setDetailsError(null);
+    problem.clear();
   };
 
   const switchHeightUnit = (unit: 'cm' | 'ft') => {
@@ -277,7 +306,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
     try {
       await onDelete();
     } catch (deleteFailure) {
-      setDeleteError(deleteFailure instanceof Error ? deleteFailure.message : 'Could not delete this profile.');
+      setDeleteError(refuse(deleteFailure instanceof Error ? deleteFailure.message : 'Could not delete this profile.'));
       setDeleting(false);
     }
   };
@@ -288,7 +317,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
   const closeView = cropSource ? () => setCropSource(null) : confirmingDelete || editingBackground ? () => setView('form') : onClose;
 
   let title = isEditing ? 'Edit profile' : 'New profile';
-  let description = isEditing ? 'Update the details for this workout space.' : 'Create a personal space to plan your training week.';
+  let description = isEditing ? 'Update the details for this workout space.' : 'A space of its own for plans and progress.';
   let icon = <UserRound size={24} aria-hidden="true" />;
   if (cropSource) {
     title = 'Adjust photo';
@@ -306,7 +335,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={closeView} placement={presentation === 'page' ? 'page' : 'top'} backLabel={closeView === onClose ? 'Profile' : 'Edit profile'} title={title} description={description} icon={icon}>
+    <Modal isOpen={isOpen} onClose={closeView} placement="page" backLabel={closeView === onClose ? backLabel : isEditing ? 'Edit profile' : 'New profile'} title={title} description={description} icon={icon}>
       {editingBackground && profile ? (
         <CardBackgroundEditor
           actingProfileId={profile.id}
@@ -323,6 +352,8 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
           )}
           onSave={async (image, settings) => {
             await cardBackgroundService.save({ profileId: profile.id, cardKey: 'profile', storagePath: image.storagePath, settings, existing: profileBackground });
+          }}
+          onSaved={() => {
             setView('form');
             setBackgroundNotice('Card background saved');
           }}
@@ -351,7 +382,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
               disabled={deleting}
               data-testid="profile-delete-confirm-button"
             >
-              {deleting && <Loader2 size={18} className="spin" aria-hidden="true" />}
+              {deleting && <Loader2 size={16} className="spin" aria-hidden="true" />}
               {deleting ? 'Deleting…' : 'Delete Profile'}
             </button>
           </div>
@@ -368,7 +399,12 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
           onError={handleCropError}
         />
       ) : (
-      <form className="form" onSubmit={handleSubmit} noValidate>
+      <form className="form" noValidate
+        onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
         <DragSegmented
           className="profile-steps"
           kind="tabs"
@@ -462,28 +498,21 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
           <input
             id={inputId}
             data-autofocus
-            className={`field__input${error ? ' field__input--invalid' : ''}`}
+            className="field__input"
             type="text"
             value={name}
             onChange={(event) => {
               setName(event.target.value);
-              if (error) setError(null);
+              problem.clear();
             }}
             placeholder="e.g. Alex"
             maxLength={PROFILE_NAME_MAX_LENGTH + 10}
             autoComplete="off"
             enterKeyHint="done"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
+            {...problem.input('name')}
           />
           <div className="field__meta">
-            {error ? (
-              <p id={errorId} className="field__error" role="alert">
-                {error}
-              </p>
-            ) : (
-              <span />
-            )}
+            {problem.message('name') ? <FieldError problem={problem} at="name" /> : <span />}
             <span className="field__count" aria-hidden="true">
               {name.trim().length}/{PROFILE_NAME_MAX_LENGTH}
             </span>
@@ -491,25 +520,10 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
         </div>
 
         <div className="field">
-          <label htmlFor={genderId} className="field__label">
+          <label id={`${genderId}-label`} htmlFor={genderId} className="field__label">
             Gender
           </label>
-          <div className="select-wrapper">
-            <select
-              id={genderId}
-              className="field__input field__select"
-              value={gender}
-              onChange={(event) => {
-                if (isGender(event.target.value)) setGender(event.target.value);
-              }}
-            >
-              {GENDER_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select id={genderId} labelId={`${genderId}-label`} options={GENDER_OPTIONS} value={gender} onChange={setGender} testId="profile-gender" />
         </div>
 
         <div className="field">
@@ -525,14 +539,14 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
             onChange={(event) => event.target.value && setTrackingStart(event.target.value)}
             data-testid="profile-tracking-start"
           />
-          <span className="photo-picker__hint">Attendance and consistency are counted from this date. Set it earlier to log past gym days.</span>
+          <span className="photo-picker__hint">Attendance counts from this day. Set it earlier to log past gym days.</span>
         </div>
         </div>
 
         <div className="profile-step" hidden={step !== 'look'}>
         <fieldset className="theme-picker" data-testid="theme-picker">
           <legend className="field__label">Colour theme</legend>
-          <p className="theme-picker__hint">Pick a colour, or tap the last circle to choose your own on the colour wheel.</p>
+          <p className="theme-picker__hint">Pick a colour, or make your own with the last circle.</p>
           <div className="theme-picker__options" role="radiogroup" aria-label="Colour theme">
             {PROFILE_THEMES.map((theme) => {
               const isSelected = customThemeColor === null && themeKey === theme.key;
@@ -549,7 +563,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
                     setThemeKey(theme.key);
                     setCustomThemeColor(null);
                   }}
-                  title={`${theme.label} – ${theme.description}`}
+                  title={theme.label}
                   aria-label={theme.label}
                   data-testid={`theme-${theme.key}`}
                 >
@@ -570,7 +584,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
               data-testid="theme-custom-input"
             >
               <span className="theme-swatch__dot theme-swatch__dot--custom" aria-hidden="true">
-                {!customThemeColor && <Plus size={16} strokeWidth={2.6} />}
+                {!customThemeColor && <Plus size={16} />}
               </span>
             </button>
           </div>
@@ -604,7 +618,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
               </label>
               {customPalette?.adjusted && (
                 <span className="photo-picker__hint" data-testid="theme-custom-adjusted">
-                  Lightened slightly on dark screens so text stays readable.
+                  Made a little lighter so text stays readable.
                 </span>
               )}
             </div>
@@ -612,25 +626,18 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
         </fieldset>
 
         <div className="field">
-          <label className="field__label" htmlFor={motionId}>
+          <label id={`${motionId}-label`} className="field__label" htmlFor={motionId}>
             Animations
           </label>
-          <select
+          <Select
             id={motionId}
-            className="field__input field__select"
+            labelId={`${motionId}-label`}
+            options={MOTION_OPTIONS}
             value={motionPreference}
-            onChange={(event) => {
-              if (isMotionPreference(event.target.value)) setMotionPreferenceValue(event.target.value);
-            }}
-            aria-describedby={`${motionId}-hint`}
-            data-testid="profile-motion"
-          >
-            {MOTION_PREFERENCES.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label} — {option.hint}
-              </option>
-            ))}
-          </select>
+            onChange={setMotionPreferenceValue}
+            describedBy={`${motionId}-hint`}
+            testId="profile-motion"
+          />
           <span id={`${motionId}-hint`} className="photo-picker__hint">
             {systemPrefersReducedMotion()
               ? 'This device asks for reduced motion, so animations stay reduced even with “Full”.'
@@ -673,20 +680,18 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
             <label htmlFor={ageId} className="field__label">
               Age <span className="muted">(optional)</span>
             </label>
-            <input
+            <NumberInput
               id={ageId}
-              className="field__input"
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder={`${MIN_AGE_YEARS}–${MAX_AGE_YEARS}`}
+              placeholder={`${MIN_AGE_YEARS} to ${MAX_AGE_YEARS}`}
               value={ageText}
-              onChange={(event) => {
-                setAgeText(event.target.value);
-                setDetailsError(null);
+              onChange={(text) => {
+                setAgeText(text);
+                problem.clear();
               }}
+              {...problem.input('age')}
               data-testid="profile-age"
             />
+            <FieldError problem={problem} at="age" testId="profile-details-error" />
           </div>
           <div className="field height-field">
             <div className="height-field__head">
@@ -705,46 +710,39 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
               />
             </div>
             {heightUnit === 'cm' ? (
-              <input
+              <NumberInput
                 id={heightId}
-                className="field__input"
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder={`${MIN_HEIGHT_CM}–${MAX_HEIGHT_CM} cm`}
+                decimals
+                placeholder={`${MIN_HEIGHT_CM} to ${MAX_HEIGHT_CM}`}
                 value={heightText}
-                onChange={(event) => {
-                  setHeightText(event.target.value);
-                  setDetailsError(null);
+                onChange={(text) => {
+                  setHeightText(text);
+                  problem.clear();
                 }}
+                {...problem.input('height')}
                 data-testid="profile-height"
               />
             ) : (
               <div className="height-field__feet">
                 <label className="height-field__part">
-                  <input
+                  <NumberInput
                     id={heightId}
-                    className="field__input"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
                     placeholder="5"
                     value={feetText}
-                    onChange={(event) => changeFeetInches(event.target.value, inchesText)}
+                    onChange={(text) => changeFeetInches(text, inchesText)}
+                    {...problem.input('height')}
                     aria-label="Height, feet"
                     data-testid="profile-height-ft"
                   />
                   <span>ft</span>
                 </label>
                 <label className="height-field__part">
-                  <input
-                    className="field__input"
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
+                  <NumberInput
+                    decimals
                     placeholder="9"
                     value={inchesText}
-                    onChange={(event) => changeFeetInches(feetText, event.target.value)}
+                    onChange={(text) => changeFeetInches(feetText, text)}
+                    {...problem.input('height')}
                     aria-label="Height, inches"
                     data-testid="profile-height-in"
                   />
@@ -752,6 +750,7 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
                 </label>
               </div>
             )}
+            <FieldError problem={problem} at="height" testId="profile-details-error" />
             {liveHeight.ok && liveHeight.value !== null && (
               <span className="height-field__both" data-testid="profile-height-both">
                 {formatHeightBoth(liveHeight.value)}
@@ -763,20 +762,19 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
               <label htmlFor={weightId} className="field__label">
                 Weight, kg <span className="muted">(today)</span>
               </label>
-              <input
+              <NumberInput
                 id={weightId}
-                className="field__input"
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="e.g. 72.5"
+                decimals
+                placeholder="72.5"
                 value={weightText}
-                onChange={(event) => {
-                  setWeightText(event.target.value);
-                  setDetailsError(null);
+                onChange={(text) => {
+                  setWeightText(text);
+                  problem.clear();
                 }}
+                {...problem.input('weight')}
                 data-testid="profile-weight"
               />
+              <FieldError problem={problem} at="weight" testId="profile-details-error" />
             </div>
           )}
           {isEditing && (
@@ -788,27 +786,20 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
             </div>
           )}
         </div>
-        {isEditing && <span className="photo-picker__hint">A changed weight is saved as today’s body-weight entry and appears in your weight graph.</span>}
-        {detailsError && (
-          <p className="field__error" role="alert" data-testid="profile-details-error">
-            {detailsError}
-          </p>
-        )}
+        {isEditing && <span className="photo-picker__hint">A new weight is saved for today.</span>}
         </div>
+
+        <FieldError problem={problem} at="form" testId="profile-form-error" />
 
         <div className="modal__actions profile-steps__actions">
           <button type="button" className="button button--ghost" onClick={onClose} disabled={saving}>
             Cancel
           </button>
-          <button type="submit" className="button button--primary" disabled={isProcessingPhoto || saving} data-testid="profile-save">
-            {saving && <Loader2 size={18} className="spin" aria-hidden="true" />}
-            {saving ? 'Saving…' : isEditing ? 'Save changes' : 'Save profile'}
-          </button>
+          <SaveButton state={saveState} label={isEditing ? 'Save changes' : 'Save profile'} disabled={isProcessingPhoto} testId="profile-save" />
         </div>
 
       </form>
       )}
-      {isEditing && profile && view === 'form' && !cropSource && step === 'details' && <ProfileLockSettings profileId={profile.id} profileName={profile.name} />}
       {isEditing && onDelete && view === 'form' && !cropSource && step === 'details' && (
         <section className="danger-zone" aria-labelledby={dangerHeadingId}>
           <h3 id={dangerHeadingId} className="danger-zone__title">
@@ -828,6 +819,50 @@ export function ProfileModal({ isOpen, profile, onClose, onSave, onDelete, strea
             <Trash2 size={16} aria-hidden="true" /> Delete Profile
           </button>
         </section>
+      )}
+      {!isEditing && (
+        <Modal
+          isOpen={nudging}
+          onClose={() => setNudging(false)}
+          title={missing.length > 1 ? 'Add body and look too?' : missing[0]?.id === 'look' ? 'Pick a look too?' : 'Add body too?'}
+          description="It takes a few seconds."
+          icon={<UserRound size={24} aria-hidden="true" />}
+        >
+          <div className="profile-nudge" data-testid="profile-nudge">
+            {missing.map(({ id, label, hint, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className="profile-nudge__option"
+                onClick={() => {
+                  setNudging(false);
+                  setStep(id);
+                }}
+                data-testid={`profile-nudge-${id}`}
+              >
+                <span className="empty-line__icon" aria-hidden="true">
+                  <Icon size={16} />
+                </span>
+                <span className="profile-nudge__text">
+                  <strong>{label}</strong>
+                  <span>{hint}</span>
+                </span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            ))}
+            <button
+              type="button"
+              className="button button--ghost"
+              onClick={() => {
+                setNudging(false);
+                void save(true);
+              }}
+              data-testid="profile-nudge-skip"
+            >
+              Save anyway
+            </button>
+          </div>
+        </Modal>
       )}
     </Modal>
   );

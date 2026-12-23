@@ -62,9 +62,13 @@ docs/                 GitHub Pages output (do not hand-edit; replace from dist/)
 | Hash | Page |
 |---|---|
 | `#/` | Profiles |
+| `#/new-profile` | Add new profile (Dec 2026, a full page) |
 | `#/profile/:id` | Weekly plan |
 | `#/profile/:id/consistency` | Attendance calendar |
 | `#/profile/:id/overview` | Profile Overview (opened from the header name) |
+| `#/profile/:id/overview/security` | PIN and tab locks (Dec 2026) |
+| `#/profile/:id/overview/edit/look` | Edit profile, opened on Look (Dec 2026) |
+| `#/profile/:id/overview/feedback` | Rate and suggest (Dec 2026) |
 | `…/exercise/:e/form` (day and library) | Phase 7 Form reference videos of that variation |
 | `#/profile/:id/(overview\|consistency)/(weight-data\|monthly-statistics)` | Phase 7 Weight Data calendar / Monthly Statistics |
 | `#/profile/:id/library[/muscle/:m[/region/:r[/alternatives \| /exercise/:e]]]` | Phase 6 full exercise library, not limited by the active split |
@@ -132,6 +136,7 @@ Idempotent script: `supabase/schema.sql`. Apply the whole file in the Supabase S
 | `profile_pin_security` | PK `profile_id` (FK, cascade) | Phase 6. bcrypt `pin_hash`, `failed_attempts`, `lockout_count`, `locked_until`. RLS on and **no grants** to `anon` / `authenticated`: reachable only through SECURITY DEFINER functions. Not published to Realtime. |
 | `workout_split_migration_log` | PK `source_key` | Phase 6 internal copy log (no grants) so re-running the migration never re-creates a deleted shared split. |
 | `body_weight_entries` | `(profile_id, recorded_date)` | `weight_kg` numeric, greater than 0 and at most 500. |
+| `feedback` | PK `id` (made on the device) | Dec 2026, `migrations/20261223_feedback.sql`. RLS on and **no grants**: written only through the function in that file, which also emails it. |
 | `local_data_backups` | `(owner_id, fingerprint)` | Import payload. No update/delete policy. |
 
 Child FKs use `ON DELETE CASCADE` from `gym_profiles`. `touch_updated_at` maintains `updated_at` on profiles, attendance, templates, tracker states, PRs, workout plans, and body weight (not selections or backups).
@@ -399,7 +404,7 @@ Phase 10 adds `utils/phase10.test.ts` (nav tabs and swipe targets, odometer part
 ### Leaderboard ranking, refresh colour, loading screens
 - Ranking is dense now (`rankByValue`, `rankByCurrentStreak`): ties share a place and the next score takes the very next place (2, 2, 0 → 1st, 1st, 2nd).
 - The pull-to-refresh button is black glass with a white arrow in every section.
-- Loading screens no longer show placeholder blocks (`components/ui/Skeleton.tsx` keeps only the screen-reader "Loading" text). `main.tsx` sets `data-section='hub'` before the first paint on shared routes, and `html[data-booting]` keeps the start-up screen plain black (no theme glow) until the data has loaded (`Loading` in `App.tsx` removes it).
+- (Replaced on 2026-12-23, see One look.) Loading screens no longer showed placeholder blocks. `main.tsx` sets `data-section='hub'` before the first paint on shared routes, and `html[data-booting]` keeps the start-up screen plain black (no theme glow) until the data has loaded (`Loading` in `App.tsx` removes it).
 - Leaderboard landing: podium bars rise one after another (3rd, 2nd, 1st) with names popping up on them and the place label fading in, then the cards below drop in one by one (`--i` stagger, `--lead` waits for the podium), each card's bar fills after it lands, and the month totals drop in last. Replays when you switch Streak / Best / This month. Off with reduced or no motion.
 - Leaderboard has a fourth option, Year: gym days from 1 January to today (`yearVisits` / `yearPercentage` in `useProfileStreaks`), with the totals cards switching to "this year". "This month" is now labelled "Month" so four options fit.
 - Leaderboard animations are slower (podium bars 1.5 s, staggered 0.3 s; cards drop 1.1 s, 0.2 s apart; bars fill 1.5 s; numbers on the podium and the cards roll up over 1.8 s as they appear).
@@ -454,3 +459,77 @@ Phase 10 adds `utils/phase10.test.ts` (nav tabs and swipe targets, odometer part
 - Swipe back shows the real page beneath (Dec 2026): on edge-swipe start `useGestures` dispatches `gymtrack:peek`; `Routes` renders the page beneath as a second `PageLayer` (`.page-transition--under`, fixed, inert) that is drawn finished (`data-still`: no entrance, no card cascade; `PageLayer` also finishes late one-shot CSS animations for 3 s). When the swipe completes, `gymtrack:back` navigates with `restore`, and React keeps that same layer mounted as the page (same key), so nothing loads or animates again. The phone's own Back also lands on a still page. The in-app Back button is unchanged (normal transition).
 - Old cause of the "loads twice" feel: `data-enter='dissolve'` was removed after 420 ms, which switched card animations back on mid-way.
 - Swipe-back stuck fix (Dec 2026): if the system's own Back fired during an in-app swipe (iPhone Safari's edge swipe, or Back during the spring-home), the page beneath became the page but kept its half-swiped inline styles (offset left, dimmed). Now `PageLayer` clears swipe styles whenever a layer is not beneath another, `useGestures` ends a swipe at rest on popstate / pointercancel, numbers each swipe so a late timer never touches a newer one, and runs a short watchdog after a completed swipe. In Safari's own window on iPhone (not the installed app) the in-app edge swipe is off, so it never runs at the same time as Safari's own back swipe.
+
+## Interface, function and speed round (2026-12-23)
+Where this section and an older one differ (animation times, spacing, scrolling, fonts), this one is current.
+
+### Font (the same as FinTrack)
+- Manrope, two files in `src/fonts`, preloaded in `index.html` and part of the offline files. `inter-latin*.woff2` may still lie there and is not used.
+- `styles/fonts.css` is the only place for the font, sizes (`--text-*`), weights (`--weight-*`), line height and letter spacing, and for titles, buttons and fields. Never write a size or weight in another file. 1rem is 15 px. Fields are 16 px, or an iPhone zooms in.
+- Manrope has no Telugu letters. The Telugu fonts of iOS, Android and Windows follow it in `--font-sans`. The app's own Telugu phrases are written in Latin letters.
+- `Manrope Fallback` has Manrope's measurements, so almost nothing moves if the font arrives late.
+- Card titles are sentence case. Nothing is in capitals.
+
+### Track
+- `utils/smoothLine.ts` draws every line graph (monotone cubic). It meets every value and never overshoots. Don't replace it with a simple Bezier or Catmull-Rom curve. `heightOnLine` gives the height of the same curve.
+- `ui/TrendLine.tsx` is "This week" and "This month". Charts that compare things stay bars in one colour.
+- The Attendance title and its info button share `.heatmap-card__heading`. The colour panel is tied to the card header, so it always fits.
+
+### Profile, Security and the PIN
+- The first card has the photo, name, gender, streak and `OverviewFacts`: Weight, Height, Age and BMI in four equal columns. What is missing shows "Add". `#/profile/:id/overview/edit/body` opens Edit profile on Body.
+- Profile is one `SettingsCard` per subject with `SettingsRow` and `SwitchRow` (`ui/SettingsRow.tsx`). Row icons are 20 px and have no box behind them.
+- `SecurityPage` (`#/profile/:id/overview/security`) replaces Profile Lock in Edit profile. With a PIN set it always asks for the PIN first.
+- `services/tabLocks.ts`: the PIN locks the whole profile, or only chosen tabs. The choice is kept on the device (tab names only, never a PIN) and read before the first screen. Missing or damaged means the whole profile. `ProfileScreens` is the only gate: it covers pages under a tab, reloads and direct links.
+- An opened tab stays open for the visit, and locks again after a minute in the background. The lock on the whole profile works as before (open until the browser tab is closed).
+- `#/profile/:id/overview/edit/look` opens Edit profile on Look.
+
+### One look
+- Icons: Lucide, one line thickness, no filled boxes. 20 px in rows, 16 px beside text, 24 px in the bar.
+- Cards: 16 px padding, 12 px to the next. Card titles use `.detail-card__title`, a value at the right goes in `.card-head`.
+- Done is `--color-done` and missed is `--color-danger` in every theme. The accent is for what can be tapped.
+- Small controls take taps from 44 px around their middle (end of `styles/forms.css`). Long names wrap onto a second line.
+- `ui/Select.tsx` is the app's dropdown. Don't use a system `<select>`.
+- `ui/Skeleton.tsx` shows grey shapes in the size of the page that loads. This replaces the older rule of an empty loading screen.
+
+### Speed
+- The font is self-hosted (see Font). There are no Google Fonts links.
+- Pages load on demand (`pages.ts`) and are fetched when the app is idle. The sign-in state lives in `authStore` and is read with `useSyncExternalStore`, so no answer can be missed.
+- `cloudStore` reads named columns only. The first screen shows as soon as its own tables are there. PIN locks are always known before any profile content is shown.
+- Every request goes through `lib/withTimeout.ts` (20 s reading, 30 s saving, 90 s for pictures).
+- Existing indexes cover what the app filters and sorts by, so none were added.
+
+### Scrolling and the bottom bar
+- The document never scrolls. `.page-transition` does. Use `utils/scroller.ts`, never `window.scrollY`.
+- `--nav-height`, `--nav-gap` and `--nav-space` in `styles/shell.css` are the only sizes for the bar. `--nav-gap` is 16 px on an iPhone with a home indicator and 8 px elsewhere. Pages end with `--nav-space` + 12 px, and pop-ups and fixed form buttons use it too.
+- With a finger on it the bar is 3.5% bigger (`data-touched`, set in `BottomNav`). It goes back when the finger lifts, slides off or the touch is cancelled. Not with reduced motion.
+- The bar shrinks and grows through `utils/navSize.ts`. Leaving a page keeps its scroll position for Back.
+- `apple-mobile-web-app-status-bar-style` is `default` (WebKit bug 313800). iOS reads it only when the icon is added.
+
+### Staying signed in, updates, offline
+- `lib/keepSession.ts`: only a 400, 401 or 403 with an error code in JSON ends a session. Everything else counts as no connection.
+- Sign out uses `scope: 'local'`, so other devices stay signed in.
+- `components/Notices.tsx`: "Update available" (checked at start and every 15 min, held back while `entryInProgress()`), and the offline line at the top. Changes are not stored offline.
+
+### Forms
+- `useSave` + `SaveButton`: circle with spinner (at least 480 ms), then a check (560 ms), only after a real save. Blocks double taps.
+- `useProblem` + `FieldError` + `utils/refuse.ts`: the form shakes once and the message stands next to its field.
+- `NumberInput` + `utils/typedNumber.ts` for weight, reps, sets, age and height.
+- `EmptyState` has `size: 'line'` for cards and `'section'`.
+- `BodyWeightChart` is a slider: slide a finger, or use the arrow keys.
+- Add new profile is a page (`NewProfilePage`). Saving without having opened Body or Look first suggests them, with "Save anyway".
+- Feedback: `FeedbackPage`, `feedbackService`, setup steps in `notes/FEEDBACK_EMAIL.md`.
+
+### Design rules
+- All values are variables at the top of `index.css`. Spacing is in steps of 4 px.
+- Nested corners: a box sets `--inner-radius` (`--radius-in-card`, `--radius-in-tight-card`, `--radius-in-sheet`) and what lies inside uses it.
+- Four levels: page, cards (`--shadow-2`), floating bars (`--level-3`, `--shadow-3`), sheets and menus (`--level-4`, `--shadow-4`).
+- The app is dark only. It has no light theme.
+
+### Animation rules
+- `--ease` or a spring, never linear. 200 to 300 ms. Lists come in 30 ms apart, six steps at most.
+- Exceptions: spinners, confetti, petals and the attendance reactions, the opening logo, the swipe hint, the timer ring, the rest-done pulse, the leaderboard crown, and anything dragged. A pill let go of after a drag still glides for 0.86 s. A tapped pill takes 0.3 s.
+- `utils/press.ts` is the one press listener for every button and link (100 ms down, 240 ms back). The bar, the switches with a pill, inputs and `[data-no-press]` move by themselves and are left out. Don't add `:active { transform: scale() }`. It also remembers the last tap, and `growFromTap` opens dialogs from there. `useLeaving` plays the way back.
+- Reduced motion shows only fades (end of `styles/shell.css`). Add new entrance animations to that list.
+
+### Checked
+219 unit tests. Browser scripts (not in this tree) ran against a local stand-in for Supabase at 320, 360, 375, 390, 412 and 430 px, and some widths between. The migration ran twice on a local PostgreSQL 16. Nothing ran against the live project, and nothing on a real iPhone.

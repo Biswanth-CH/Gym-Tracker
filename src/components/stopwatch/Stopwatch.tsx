@@ -45,11 +45,11 @@ export function Stopwatch() {
       <div className="stopwatch__actions">
         {running ? (
           <button type="button" className="button button--ghost" onClick={() => stopwatchStore.set(lapStopwatch(state, Date.now()))} data-testid="stopwatch-lap">
-            <Flag size={18} aria-hidden="true" /> Lap
+            <Flag size={16} aria-hidden="true" /> Lap
           </button>
         ) : (
           <button type="button" className="button button--ghost" onClick={() => stopwatchStore.set(idleStopwatch())} disabled={elapsed === 0} data-testid="stopwatch-reset">
-            <RotateCcw size={18} aria-hidden="true" /> Reset
+            <RotateCcw size={16} aria-hidden="true" /> Reset
           </button>
         )}
         <button
@@ -61,7 +61,7 @@ export function Stopwatch() {
           }}
           data-testid="stopwatch-toggle"
         >
-          {running ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />} {running ? 'Pause' : elapsed > 0 ? 'Resume' : 'Start'}
+          {running ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />} {running ? 'Pause' : elapsed > 0 ? 'Resume' : 'Start'}
         </button>
       </div>
 

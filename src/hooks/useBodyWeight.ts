@@ -1,8 +1,9 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { bodyWeightService } from '../services/cloud/bodyWeightService';
 import { toBodyWeight } from '../services/cloud/rows';
 import type { BodyWeightEntry, DateKey, WeightUnit } from '../types/gym';
-import { useCloudSlice } from './useCloud';
+import { cloudStore } from '../store/cloudStore';
+import { useCloudSlice } from './useCloudStore';
 
 export function useBodyWeight(profileId: string) {
   const rows = useCloudSlice((snapshot) => snapshot.bodyWeights);
@@ -15,6 +16,12 @@ export function useBodyWeight(profileId: string) {
         .sort((a, b) => a.date.localeCompare(b.date)),
     [rows, profileId],
   );
+
+  // Nothing in the last year: the latest weight may be older, so read the whole history.
+  const recentIsEmpty = useCloudSlice((snapshot) => snapshot.loaded.has('body_weight_entries')) && entries.length === 0;
+  useEffect(() => {
+    if (recentIsEmpty) void cloudStore.ensure(['body_weight_entries:all']);
+  }, [recentIsEmpty]);
 
   const byDate = useMemo(() => new Map(entries.map((entry) => [entry.date, entry])), [entries]);
   const save = useCallback(

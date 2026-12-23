@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Images, Loader2, Trash2 } from 'lucide-react';
+import { useSave } from '../../hooks/useSave';
+import { refuse } from '../../utils/refuse';
 import { errorMessage } from '../../services/cloud/cloudErrors';
 import type { CardBackgroundSettings } from '../../types/gym';
 import {
@@ -11,6 +13,7 @@ import {
   backgroundSettingsSummary,
   normalizeBackgroundSettings,
 } from '../../utils/cardBackground';
+import { SaveButton } from '../ui/SaveButton';
 import { BackgroundGallery } from './BackgroundGallery';
 
 /** What the live preview should show (null = the card's normal design). */
@@ -28,6 +31,8 @@ interface CardBackgroundEditorProps {
   renderPreview: (preview: CardBackgroundPreview | null) => ReactNode;
   /** Save: the chosen gallery image (path + preview URL) and the settings. Throw to show an error. */
   onSave: (image: { storagePath: string; imageUrl: string | null }, settings: CardBackgroundSettings) => Promise<void>;
+  /** After the check mark: closes the editor. Left out when `onSave` only keeps a draft, which needs no spinner. */
+  onSaved?: () => void;
   /** Remove the background from this card (the image stays in the gallery). Throw to show an error. */
   onRemove: () => Promise<void>;
   onCancel: () => void;
@@ -37,34 +42,35 @@ interface CardBackgroundEditorProps {
   onImageDeleted?: (storagePath: string) => void;
 }
 
-type Stage = 'idle' | 'saving' | 'removing';
+type Stage = 'idle' | 'removing';
 
 /**
  * "Edit Background": choose an image from the shared gallery (or upload one there), adjust
  * dim / blur / zoom / position with a live preview, then Save, Cancel or Remove Background.
  * The settings summary is shown only here (never on the cards themselves).
  */
-export function CardBackgroundEditor({ actingProfileId, background, renderPreview, onSave, onRemove, onCancel, saveLabel = 'Save', onImageDeleted }: CardBackgroundEditorProps) {
+export function CardBackgroundEditor({ actingProfileId, background, renderPreview, onSave, onSaved, onRemove, onCancel, saveLabel = 'Save', onImageDeleted }: CardBackgroundEditorProps) {
   const [settings, setSettings] = useState<CardBackgroundSettings>(() => (background ? normalizeBackgroundSettings(background.settings) : DEFAULT_CARD_BACKGROUND_SETTINGS));
   const [chosen, setChosen] = useState<{ storagePath: string; imageUrl: string | null } | null>(background ? { storagePath: background.storagePath, imageUrl: background.imageUrl } : null);
   const [galleryOpen, setGalleryOpen] = useState(!background);
   const [stage, setStage] = useState<Stage>('idle');
   const [error, setError] = useState<string | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
-  const busy = stage !== 'idle';
+  const { state: saveState, busy: saving, run } = useSave();
+  const busy = stage !== 'idle' || saving;
 
   const previewUrl = chosen?.imageUrl ?? null;
   const preview: CardBackgroundPreview | null = previewUrl ? { imageUrl: previewUrl, settings } : null;
 
   const save = async () => {
-    if (!chosen) return setError('Choose an image first.');
+    if (busy) return;
+    if (!chosen) return setError(refuse('Choose an image first.'));
     setError(null);
-    setStage('saving');
     try {
-      await onSave(chosen, settings);
+      if (onSaved) await run(() => onSave(chosen, settings), onSaved);
+      else await onSave(chosen, settings);
     } catch (saveError) {
-      setError(errorMessage(saveError, 'Could not save the card background.'));
-      setStage('idle');
+      setError(refuse(errorMessage(saveError, 'Could not save the card background.')));
     }
   };
 
@@ -79,7 +85,7 @@ export function CardBackgroundEditor({ actingProfileId, background, renderPrevie
     try {
       await onRemove();
     } catch (removeError) {
-      setError(errorMessage(removeError, 'Could not remove the card background.'));
+      setError(refuse(errorMessage(removeError, 'Could not remove the card background.')));
       setStage('idle');
       setConfirmingRemove(false);
     }
@@ -152,9 +158,9 @@ export function CardBackgroundEditor({ actingProfileId, background, renderPrevie
         {slider('focalY', 'Position ↕', 100, '%', 'card-bg-focal-y')}
       </div>
 
-      {busy && (
+      {stage === 'removing' && (
         <p className="bg-editor__status" role="status" data-testid="card-bg-status">
-          <Loader2 size={16} className="spin" aria-hidden="true" /> {stage === 'removing' ? 'Removing…' : 'Saving…'}
+          <Loader2 size={16} className="spin" aria-hidden="true" /> Removing…
         </p>
       )}
       {error && (
@@ -185,9 +191,7 @@ export function CardBackgroundEditor({ actingProfileId, background, renderPrevie
           <button type="button" className="button button--ghost" onClick={onCancel} disabled={busy} data-testid="card-bg-cancel">
             Cancel
           </button>
-          <button type="button" className="button button--primary" onClick={() => void save()} disabled={busy || !chosen} data-testid="card-bg-save">
-            {saveLabel}
-          </button>
+          <SaveButton type="button" state={saveState} label={saveLabel} onClick={() => void save()} disabled={stage === 'removing'} testId="card-bg-save" />
         </div>
       )}
     </div>

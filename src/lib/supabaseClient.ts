@@ -1,6 +1,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { SUPABASE_CONFIG } from './supabaseConfig';
+import { AUTH_STORAGE_KEY, SUPABASE_CONFIG } from './supabaseConfig';
+import { keepSession, onlySignedIn } from './keepSession';
 import { trackedFetch } from './pendingWrites';
+import { requestLimit, withTimeout } from './withTimeout';
 
 /** Name of the private Storage bucket for profile photos. */
 export const PROFILE_PHOTO_BUCKET = 'gym-profile-photos';
@@ -22,10 +24,11 @@ export function getSupabase(): SupabaseClient {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
-        storageKey: 'gymtrack-auth',
+        storageKey: AUTH_STORAGE_KEY,
       },
-      // Counts saves in flight so an app update never reloads in the middle of one (Phase 9).
-      global: { fetch: trackedFetch },
+      // Counts saves in flight (an app update never reloads in the middle of one), gives every request
+      // a time limit, and lets only a clear refusal end the session.
+      global: { fetch: onlySignedIn(keepSession(withTimeout(trackedFetch, requestLimit)), SUPABASE_CONFIG.config.publishableKey) },
     });
   }
   return client;

@@ -1,7 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { getSupabase } from '../lib/supabaseClient';
 import { errorMessage } from '../services/cloud/cloudErrors';
-import { fetchAllRows } from '../services/cloud/db';
+import { fetchAllRows, type RowFilter } from '../services/cloud/db';
 import { fetchLockedProfileIds } from '../services/cloud/profileLockQueries';
 import { signProfilePhotos } from '../services/cloud/profilePhotoService';
 import {
@@ -22,8 +22,10 @@ import {
   type TemplateRow,
   type TrackerRow,
   type WorkoutPlanRow,
-} from '../services/cloud/rows';
+} from '../services/cloud/tables';
 import { addDays, toDateKey } from '../utils/dateUtils';
+import { isKnownChange, keepRows } from './rowDiff';
+import { historyOf, type HistoryTable } from './historyWindow';
 import {
   SIGNED_URL_TTL_SECONDS,
   clearSignedUrlMaps,
@@ -38,7 +40,8 @@ import {
  * In-memory mirror of the signed-in account's cloud data.
  *
  * Supabase is the single source of truth:
- *  - everything is loaded after sign-in,
+ *  - after sign-in the first screen's tables load first, then the others (see `loaded`),
+ *  - long histories start with their newest part (historyWindow.ts),
  *  - every successful write is applied here immediately,
  *  - Realtime change events (any device) trigger a re-read of that table,
  *  - focus / reconnect trigger a full re-read to catch anything missed.
@@ -47,13 +50,22 @@ import {
 
 export type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'offline';
 
+/** What has been read from the server: a table, or the whole of a long history. */
+export type LoadKey = CloudTable | `${HistoryTable}:all`;
+
 export interface CloudSnapshot {
+  /**
+   * 'ready' means the profiles AND their PIN locks are known. Without the locks nothing of any
+   * profile is shown, so a failed lock request ends in 'error', never in 'ready'.
+   */
   phase: 'signed-out' | 'loading' | 'ready' | 'error';
   error: string | null;
   connection: ConnectionState;
   syncing: boolean;
   lastSyncedAt: number | null;
   userId: string | null;
+  /** Read at least once since sign-in. A slice that isn't in here is unknown, not empty. */
+  loaded: ReadonlySet<LoadKey>;
   profiles: ProfileRow[];
   attendance: AttendanceRow[];
   selections: SelectionRow[];
@@ -121,6 +133,7 @@ const INITIAL: CloudSnapshot = {
   syncing: false,
   lastSyncedAt: null,
   userId: null,
+  loaded: new Set(),
   profiles: [],
   attendance: [],
   selections: [],
@@ -140,6 +153,8 @@ const INITIAL: CloudSnapshot = {
   photoUrls: {},
 };
 
+type Row = { id: string };
+
 let state: CloudSnapshot = INITIAL;
 const listeners = new Set<() => void>();
 let channel: RealtimeChannel | null = null;
@@ -149,6 +164,14 @@ let retryAttempt = 0;
 let photoTimer: number | undefined;
 let lastFullRefresh = 0;
 const pendingTables = new Map<CloudTable, number>();
+/** Requests under way, so two parts asking for the same rows share one. */
+const underWay = new Map<LoadKey, Promise<void>>();
+let refreshing: Promise<void> | null = null;
+/** Local changes made while a table is being read. They are put on top of what the read returns. */
+const journal = new Map<CloudTable, Array<(rows: Row[]) => Row[]>>();
+const reading = new Map<CloudTable, number>();
+/** The first screen: the profiles, their locks and their cards. */
+const FIRST: readonly CloudTable[] = ['gym_profiles', 'profile_card_backgrounds'];
 /** Signed URLs with their expiry (mirrors state.photoUrls; persisted per user for browser-cache reuse). */
 let signedUrls: SignedUrlMap = {};
 const IMAGE_TABLES = new Set<CloudTable>(['gym_profiles', 'profile_card_backgrounds', 'account_split_day_backgrounds', 'account_background_images']);
@@ -193,34 +216,28 @@ export const cloudStore = {
     setState(INITIAL);
   },
 
-  /** Re-reads every table (initial load, focus, reconnect, manual retry). */
-  async refreshAll(): Promise<void> {
-    const myGeneration = generation;
-    if (!state.userId) return;
-    lastFullRefresh = Date.now();
-    setState({ syncing: true });
+  /** Re-reads everything (initial load, focus, reconnect, manual retry). Calls that overlap share one run. */
+  refreshAll({ quick = false }: { quick?: boolean } = {}): Promise<void> {
+    if (!state.userId) return Promise.resolve();
+    if (refreshing) return refreshing;
+    const run = refreshEverything(quick).finally(() => {
+      if (refreshing === run) refreshing = null;
+    });
+    refreshing = run;
+    return run;
+  },
+
+  /** Loads rows if they aren't there yet. Resolves false when they couldn't be read. */
+  async ensure(keys: readonly LoadKey[]): Promise<boolean> {
+    if (!state.userId) return false;
+    const missing = keys.filter((key) => !state.loaded.has(key));
+    if (missing.length === 0) return true;
     try {
-      // Locks load together with the data so a locked profile never renders before its lock is known.
-      const [results, lockedProfileIds] = await Promise.all([
-        Promise.all(CLOUD_TABLES.map((table) => loadTableOrEmpty(table))),
-        fetchLockedProfileIds().catch(() => null),
-      ]);
-      if (myGeneration !== generation) return;
-      const patch: Partial<CloudSnapshot> = {};
-      CLOUD_TABLES.forEach((table, index) => {
-        (patch as Record<string, unknown>)[SLICE[table]] = results[index];
-      });
-      if (lockedProfileIds) patch.lockedProfileIds = lockedProfileIds;
-      setState({ ...patch, phase: 'ready', error: null, syncing: false, lastSyncedAt: Date.now() });
-      await refreshPhotoUrls();
+      await Promise.all(missing.map((key) => load(key)));
     } catch (error) {
-      if (myGeneration !== generation) return;
-      setState({
-        syncing: false,
-        error: errorMessage(error, 'Could not load your data.'),
-        phase: state.phase === 'ready' ? 'ready' : 'error',
-      });
+      setState({ error: errorMessage(error, 'Could not load your data.') });
     }
+    return keys.every((key) => state.loaded.has(key));
   },
 
   /** Re-reads one table (debounced; used for Realtime events). */
@@ -231,60 +248,49 @@ export const cloudStore = {
       window.setTimeout(() => {
         pendingTables.delete(table);
         const myGeneration = generation;
-        loadTableOrEmpty(table)
-          .then(async (rows) => {
-            if (myGeneration !== generation) return;
-            setState({ [SLICE[table]]: rows, lastSyncedAt: Date.now() } as Partial<CloudSnapshot>);
-            // PIN set / removed bumps the profile row, so re-read locks with profiles.
-            if (table === 'gym_profiles') await Promise.all([refreshPhotoUrls(), cloudStore.refreshLockedProfiles()]);
-            else if (IMAGE_TABLES.has(table)) await refreshPhotoUrls();
+        // PIN set / removed bumps the profile row, so re-read locks with profiles.
+        Promise.all([readTable(table), table === 'gym_profiles' ? cloudStore.refreshLockedProfiles() : undefined])
+          .then(() => {
+            if (myGeneration === generation) setState({ lastSyncedAt: Date.now() });
           })
-          .catch((error) => setState({ error: errorMessage(error, 'Sync failed.') }));
+          .catch((error) => {
+            if (myGeneration === generation) setState({ error: errorMessage(error, 'Sync failed.') });
+          });
       }, 150),
     );
   },
 
   /** Applies rows returned by a successful write (insert / update / upsert). */
   applyUpserts<T extends CloudTable>(table: T, rows: RowsByTable[T][]): void {
-    const slice = state[SLICE[table]] as unknown as RowsByTable[T][];
-    const byId = new Map(slice.map((row) => [row.id, row]));
-    rows.forEach((row) => byId.set(row.id, row));
-    setState({ [SLICE[table]]: [...byId.values()] } as Partial<CloudSnapshot>);
+    change(table, (current) => {
+      const byId = new Map(current.map((row) => [row.id, row]));
+      rows.forEach((row) => byId.set(row.id, row));
+      return [...byId.values()];
+    });
     if (IMAGE_TABLES.has(table)) void refreshPhotoUrls();
   },
 
   /** Removes rows locally after a successful delete. */
   applyDeletes<T extends CloudTable>(table: T, predicate: (row: RowsByTable[T]) => boolean): void {
-    const slice = state[SLICE[table]] as unknown as RowsByTable[T][];
-    setState({ [SLICE[table]]: slice.filter((row) => !predicate(row)) } as Partial<CloudSnapshot>);
+    change(table, (current) => current.filter((row) => !predicate(row as RowsByTable[T])));
   },
 
   /** Removes a profile and its children locally (the database cascades the real delete). */
   applyProfileDeleted(profileId: string): void {
-    setState({
-      profiles: state.profiles.filter((row) => row.id !== profileId),
-      attendance: state.attendance.filter((row) => row.profile_id !== profileId),
-      selections: state.selections.filter((row) => row.profile_id !== profileId),
-      templates: state.templates.filter((row) => row.profile_id !== profileId),
-      trackers: state.trackers.filter((row) => row.profile_id !== profileId),
-      records: state.records.filter((row) => row.profile_id !== profileId),
-      workoutPlans: state.workoutPlans.filter((row) => row.profile_id !== profileId),
-      bodyWeights: state.bodyWeights.filter((row) => row.profile_id !== profileId),
-      hiddenFormVideos: state.hiddenFormVideos.filter((row) => row.profile_id !== profileId),
-      favoriteExercises: state.favoriteExercises.filter((row) => row.profile_id !== profileId),
-      cardBackgrounds: state.cardBackgrounds.filter((row) => row.profile_id !== profileId),
+    for (const table of CLOUD_TABLES) {
+      if (table === 'gym_profiles') change(table, (rows) => rows.filter((row) => row.id !== profileId));
       // The database keeps the deleted profile's gallery images (uploader set to NULL).
-      backgroundImages: state.backgroundImages.map((row) => (row.uploader_profile_id === profileId ? { ...row, uploader_profile_id: null } : row)),
-    });
+      else if (table === 'account_background_images') {
+        change(table, (rows) => (rows as BackgroundImageRow[]).map((row) => (row.uploader_profile_id === profileId ? { ...row, uploader_profile_id: null } : row)));
+      } else change(table, (rows) => rows.filter((row) => (row as { profile_id?: string }).profile_id !== profileId));
+    }
   },
 
   /** Re-reads which profiles are PIN locked. Keeps the last known list if the request fails. */
   async refreshLockedProfiles(): Promise<void> {
-    const myGeneration = generation;
     if (!state.userId) return;
     try {
-      const lockedProfileIds = await fetchLockedProfileIds();
-      if (myGeneration === generation) setState({ lockedProfileIds });
+      await lockProfiles();
     } catch {
       // Offline or transient error: the next refresh retries.
     }
@@ -299,12 +305,9 @@ export const cloudStore = {
     if (state.userId) writeSignedUrlMap(state.userId, signedUrls);
     const photoUrls = { ...state.photoUrls };
     delete photoUrls[storagePath];
-    setState({
-      backgroundImages: state.backgroundImages.filter((row) => row.storage_path !== storagePath),
-      cardBackgrounds: state.cardBackgrounds.filter((row) => row.storage_path !== storagePath),
-      splitBackgrounds: state.splitBackgrounds.filter((row) => row.storage_path !== storagePath),
-      photoUrls,
-    });
+    setState({ photoUrls });
+    const unused = (rows: Row[]) => rows.filter((row) => (row as { storage_path?: string }).storage_path !== storagePath);
+    for (const table of ['account_background_images', 'profile_card_backgrounds', 'account_split_day_backgrounds'] as const) change(table, unused);
   },
 
   clearError(): void {
@@ -312,12 +315,118 @@ export const cloudStore = {
   },
 };
 
-function loadTable(table: CloudTable): Promise<unknown[]> {
-  // Daily tracker rows only matter for today; skip older days to keep loads small.
-  if (table === 'daily_set_tracker_states') {
-    return fetchAllRows(table, [{ column: 'date', op: 'gte', value: toDateKey(addDays(new Date(), -1)) }]);
+/** Changes a slice here and now, and again on top of any read of that table that is still under way. */
+function change(table: CloudTable, apply: (rows: Row[]) => Row[]): void {
+  if (reading.get(table)) journal.set(table, [...(journal.get(table) ?? []), apply]);
+  setState({ [SLICE[table]]: apply(state[SLICE[table]] as unknown as Row[]) } as Partial<CloudSnapshot>);
+}
+
+/** The first run after sign-in, and every later re-read. */
+async function refreshEverything(quick: boolean): Promise<void> {
+  const myGeneration = generation;
+  const first = state.phase !== 'ready';
+  lastFullRefresh = Date.now();
+  setState({ syncing: true, ...(state.phase === 'error' ? { phase: 'loading' as const } : {}) });
+  try {
+    if (first) {
+      // Attendance (the streaks) starts together with the profiles, but doesn't hold the screen back.
+      const streaks = load('attendance_records');
+      streaks.catch(() => undefined); // reported below
+      await Promise.all([lockProfiles(), ...FIRST.map((table) => load(table))]);
+      if (myGeneration !== generation) return;
+      setState({ phase: 'ready', error: null, lastSyncedAt: Date.now() });
+      await Promise.all([streaks, ...CLOUD_TABLES.map((table) => load(table)), load('attendance_records:all')]);
+    } else {
+      await Promise.all([lockProfiles(), ...CLOUD_TABLES.map((table) => readTable(table, quick))]);
+      await load('attendance_records:all');
+    }
+    if (myGeneration !== generation) return;
+    setState({ error: null, syncing: false, lastSyncedAt: Date.now() });
+  } catch (error) {
+    if (myGeneration !== generation) return;
+    setState({
+      syncing: false,
+      error: errorMessage(error, 'Could not load your data.'),
+      phase: state.phase === 'ready' ? 'ready' : 'error',
+    });
   }
-  return fetchAllRows(table);
+}
+
+/** Reads the PIN locks. Throws when they can't be read: unknown locks must never look like no locks. */
+async function lockProfiles(): Promise<void> {
+  const myGeneration = generation;
+  const lockedProfileIds = await fetchLockedProfileIds();
+  if (myGeneration === generation) setState({ lockedProfileIds: keepRows(state.lockedProfileIds, lockedProfileIds) });
+}
+
+/** One request per key at a time, and none for what is already here. */
+function load(key: LoadKey): Promise<void> {
+  if (state.loaded.has(key)) return Promise.resolve();
+  const running = underWay.get(key);
+  if (running) return running;
+  const started = (key.endsWith(':all') ? readOlder(key.slice(0, -4) as HistoryTable) : readTable(key as CloudTable)).finally(() => {
+    if (underWay.get(key) === started) underWay.delete(key);
+  });
+  underWay.set(key, started);
+  return started;
+}
+
+/**
+ * Reads a table and puts it in the store. A long history is read from its newest part, or as far as
+ * it was already loaded (`quick`: only the newest part, the older rows stay as they are).
+ */
+async function readTable(table: CloudTable, quick = false): Promise<void> {
+  const history = historyOf(table);
+  const whole = !history || (!quick && state.loaded.has(`${table as HistoryTable}:all`));
+  const filters: RowFilter[] = [];
+  if (history && !whole) filters.push({ column: history.column, op: 'gte', value: history.since });
+  // Daily tracker rows only matter for today; skip older days to keep loads small.
+  if (table === 'daily_set_tracker_states') filters.push({ column: 'date', op: 'gte', value: toDateKey(addDays(new Date(), -1)) });
+  await readInto(table, filters, (fetched, current) => {
+    if (!history || whole) return fetched;
+    // The older part arrived in the meantime, or belongs to an earlier window: keep it.
+    const older = current.filter((row) => String((row as unknown as Record<string, unknown>)[history.column]) < history.since);
+    return older.length > 0 ? [...older, ...fetched] : fetched;
+  }, [table]);
+  if (IMAGE_TABLES.has(table)) void refreshPhotoUrls();
+}
+
+/** Reads the part of a long history that comes before its window. */
+async function readOlder(table: HistoryTable): Promise<void> {
+  await load(table);
+  const { column, since } = historyOf(table)!;
+  await readInto(
+    table,
+    [{ column, op: 'lt', value: since }],
+    (fetched, current) => {
+      const byId = new Map(fetched.map((row) => [row.id, row]));
+      current.forEach((row) => byId.set(row.id, row));
+      return [...byId.values()];
+    },
+    [`${table}:all`],
+  );
+}
+
+async function readInto(table: CloudTable, filters: RowFilter[], merge: (fetched: Row[], current: Row[]) => Row[], keys: LoadKey[]): Promise<void> {
+  const myGeneration = generation;
+  reading.set(table, (reading.get(table) ?? 0) + 1);
+  const from = journal.get(table)?.length ?? 0;
+  try {
+    const fetched = (await rowsOrEmpty(table, filters)) as Row[];
+    if (myGeneration !== generation) return;
+    const current = state[SLICE[table]] as unknown as Row[];
+    const next = (journal.get(table) ?? []).slice(from).reduce((rows, apply) => apply(rows), merge(fetched, current));
+    setState({
+      [SLICE[table]]: keepRows(current, next),
+      ...(keys.every((key) => state.loaded.has(key)) ? {} : { loaded: new Set([...state.loaded, ...keys]) }),
+    } as Partial<CloudSnapshot>);
+  } finally {
+    if (myGeneration === generation) {
+      const left = (reading.get(table) ?? 1) - 1;
+      reading.set(table, left);
+      if (left === 0) journal.delete(table);
+    }
+  }
 }
 
 const OPTIONAL_TABLES = new Set<CloudTable>([
@@ -341,9 +450,9 @@ function isMissingOptionalTable(table: CloudTable, error: unknown): boolean {
   return code === 'PGRST205' || code === '42P01' || details.status === 404 || /schema cache|does not exist|could not find the table/i.test(message);
 }
 
-async function loadTableOrEmpty(table: CloudTable): Promise<unknown[]> {
+async function rowsOrEmpty(table: CloudTable, filters: RowFilter[]): Promise<unknown[]> {
   try {
-    return await loadTable(table);
+    return await fetchAllRows(table, filters);
   } catch (error) {
     if (isMissingOptionalTable(table, error)) return [];
     throw error;
@@ -382,7 +491,8 @@ async function refreshPhotoUrls(): Promise<void> {
       // Photos fall back to initials; the next refresh will retry.
     }
   }
-  signedUrls = pruneSignedUrlMap(signedUrls, imagePaths());
+  // Only once every table with pictures is here: until then "unused" just means "not read yet".
+  if ([...IMAGE_TABLES].every((table) => state.loaded.has(table))) signedUrls = pruneSignedUrlMap(signedUrls, imagePaths());
   writeSignedUrlMap(userId, signedUrls);
   const next = urlsOf(signedUrls);
   const current = state.photoUrls;
@@ -397,7 +507,10 @@ function subscribeRealtime(myGeneration: number): void {
 
   let next = supabase.channel(`gymtrack-sync-${state.userId}-${myGeneration}-${retryAttempt}`);
   for (const table of CLOUD_TABLES) {
-    next = next.on('postgres_changes', { event: '*', schema: 'public', table }, () => cloudStore.refreshTable(table));
+    next = next.on('postgres_changes', { event: '*', schema: 'public', table }, (change) => {
+      // The echo of this device's own save changes nothing here, so it isn't read again.
+      if (reading.get(table) || !isKnownChange(change, state[SLICE[table]] as unknown as Row[])) cloudStore.refreshTable(table);
+    });
   }
   channel = next;
   channel.subscribe((status) => {
@@ -427,12 +540,15 @@ function onFocus(): void {
   if (document.visibilityState === 'hidden') return;
   // Realtime keeps every table in sync; this re-read is only a safety net (at most every 30 s).
   if (Date.now() - lastFullRefresh < 30_000) return;
-  void cloudStore.refreshAll();
+  void cloudStore.refreshAll({ quick: true });
 }
 
 function onOnline(): void {
   const myGeneration = generation;
-  void cloudStore.refreshAll();
+  // A run that started without a connection ends in an error, so wait for it and read again.
+  void Promise.resolve(refreshing).then(() => {
+    if (myGeneration === generation) return cloudStore.refreshAll();
+  });
   if (state.connection !== 'live') subscribeRealtime(myGeneration);
 }
 
@@ -449,6 +565,10 @@ function stopInternal(): void {
   window.clearInterval(photoTimer);
   pendingTables.forEach((timer) => window.clearTimeout(timer));
   pendingTables.clear();
+  underWay.clear();
+  journal.clear();
+  reading.clear();
+  refreshing = null;
   retryAttempt = 0;
   if (channel) {
     try {

@@ -8,8 +8,8 @@ import { AnimatedNumber } from './ui/AnimatedNumber';
 
 interface ProfileCardProps {
   profile: Profile;
-  /** Current gym streak (shared consistency calculation). */
-  streakDays: number;
+  /** Current gym streak (shared consistency calculation). null: not known yet. */
+  streakDays: number | null;
   /** The profile has a PIN lock. */
   isLocked: boolean;
   onOpen: (profile: Profile) => void;
@@ -51,9 +51,13 @@ export function ProfileCard({ profile, streakDays, isLocked, onOpen, background 
       <h3 className="profile-tile__name">
         {isPreview ? (
           <span className="profile-tile__open">
-            {isLocked && <Lock size={13} className="profile-tile__lock" aria-hidden="true" />}
+            {isLocked && <Lock size={16} className="profile-tile__lock" aria-hidden="true" />}
             <span className="profile-tile__name-text">{profile.name}</span>
-            <AnimatedNumber className="profile-tile__streak" value={formatStreak(streakDays)} data-testid="profile-streak" />
+            {streakDays === null ? (
+              <span className="profile-tile__streak">{'\u00a0'}</span>
+            ) : (
+              <AnimatedNumber className="profile-tile__streak" value={formatStreak(streakDays)} data-testid="profile-streak" />
+            )}
           </span>
         ) : (
           <button
@@ -62,9 +66,13 @@ export function ProfileCard({ profile, streakDays, isLocked, onOpen, background 
             onClick={() => onOpen(profile)}
             aria-label={`Open ${profile.name}'s weekly workout plan${isLocked ? ' (PIN locked)' : ''}`}
           >
-            {isLocked && <Lock size={13} className="profile-tile__lock" aria-hidden="true" data-testid="profile-lock-icon" />}
+            {isLocked && <Lock size={16} className="profile-tile__lock" aria-hidden="true" data-testid="profile-lock-icon" />}
             <span className="profile-tile__name-text">{profile.name}</span>
-            <AnimatedNumber className="profile-tile__streak" value={formatStreak(streakDays)} data-testid="profile-streak" />
+            {streakDays === null ? (
+              <span className="profile-tile__streak">{'\u00a0'}</span>
+            ) : (
+              <AnimatedNumber className="profile-tile__streak" value={formatStreak(streakDays)} data-testid="profile-streak" />
+            )}
           </button>
         )}
       </h3>

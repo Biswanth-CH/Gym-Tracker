@@ -36,7 +36,7 @@ export function MuscleGroupPage({ backLabel, group, regions, allowedExerciseIdsB
             Choose a target {regionWord}
           </h2>
           {regions.length === 0 ? (
-            <EmptyState icon={<Target size={28} aria-hidden="true" />} title="No target regions selected" message="This workout day has no regions selected for this muscle group. Edit the split to add some." />
+            <EmptyState icon={<Target size={28} aria-hidden="true" />} title="No regions selected" message="Edit the split to add some." />
           ) : (
             <ul className="card-list" data-testid="region-list">
               {regions.map((region) => (

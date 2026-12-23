@@ -53,7 +53,7 @@ export function ProfileLeaderboard({ profiles, streaks, aside }: ProfileLeaderbo
             data-rank={rank}
           >
             <span className="leaderboard__avatar">
-              {isLeader && <Crown size={14} className="leaderboard__crown" aria-hidden="true" data-testid="leaderboard-crown" />}
+              {isLeader && <Crown size={16} className="leaderboard__crown" aria-hidden="true" data-testid="leaderboard-crown" />}
               <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={36} />
             </span>
             <span className="leaderboard__meta">

@@ -5,6 +5,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ExerciseCard } from '../components/workout/ExerciseCard';
 import { getExercisesForRegion } from '../constants/exerciseLibrary';
 import { useExerciseSelections, usePersonalRecordsByExercise } from '../hooks/useCloud';
+import { useLatest } from '../hooks/useLatest';
 import { useToday } from '../hooks/useToday';
 import type { ExerciseCategory, LibraryExercise, MuscleGroup, MuscleRegion, Profile } from '../types/gym';
 
@@ -29,6 +30,7 @@ export function MuscleRegionPage({ profile, group, region, category, allowedExer
   const records = usePersonalRecordsByExercise(profile.id);
   const { isSelected } = useExerciseSelections(profile.id);
   const todayKey = useToday();
+  const open = useLatest(onSelectExercise);
   const tabsId = useId();
   // On a workout day only the split's chosen variations are listed; the library shows everything.
   const exercisesFor = (tab: ExerciseCategory) =>
@@ -77,17 +79,17 @@ export function MuscleRegionPage({ profile, group, region, category, allowedExer
             title={allowedExerciseIds ? "Not in today's selection" : 'Nothing here with your equipment'}
             message={
               allowedExerciseIds
-                ? 'None of the variations chosen for this workout day are in this tab. Check the other tab, or edit the split.'
+                ? 'Check the other tab, or edit the split.'
                 : category === 'MACHINE'
-                ? 'None of the machines in your gym target this region directly. See the Alternatives tab.'
-                : 'No free-weight alternatives are listed for this region yet. See the Machines & Cables tab.'
+                ? 'See the Alternatives tab.'
+                : 'See the Machines tab.'
             }
           />
         ) : (
           <ul className="card-list">
             {exercises.map((exercise) => (
               <li key={exercise.id}>
-                <ExerciseCard exercise={exercise} record={records.get(exercise.id)} selectedToday={isSelected(exercise.id, todayKey)} onSelect={onSelectExercise} />
+                <ExerciseCard exercise={exercise} record={records.get(exercise.id)} selectedToday={isSelected(exercise.id, todayKey)} onSelect={open} />
               </li>
             ))}
           </ul>

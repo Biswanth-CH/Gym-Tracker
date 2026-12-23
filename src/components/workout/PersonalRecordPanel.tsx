@@ -1,13 +1,19 @@
 import { useEffect, useId, useState } from 'react';
-import { CalendarDays, Loader2, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
+import { CalendarDays, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
 import { errorMessage } from '../../services/cloud/cloudErrors';
-import { validatePersonalRecord } from '../../services/cloud/trackingServices';
+import { findRecordProblem, type RecordField } from '../../services/cloud/trackingServices';
 import type { LibraryExercise, PersonalRecord, PersonalRecordInput, WeightUnit } from '../../types/gym';
 import { formatShortDate, toDateKey } from '../../utils/dateUtils';
 import { convertWeight, formatNumber, parseNumberInput, unitLabel, weightFieldLabel } from '../../utils/workoutUtils';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Modal } from '../Modal';
+import { useProblem } from '../../hooks/useProblem';
+import { useSave } from '../../hooks/useSave';
+import { EmptyState } from '../EmptyState';
 import { DragSegmented } from '../ui/DragSegmented';
+import { FieldError } from '../ui/FieldError';
+import { NumberInput } from '../ui/NumberInput';
+import { SaveButton } from '../ui/SaveButton';
 
 interface PersonalRecordPanelProps {
   exercise: LibraryExercise;
@@ -23,7 +29,7 @@ interface PersonalRecordPanelProps {
 
 const otherUnit = (unit: WeightUnit): WeightUnit => (unit === 'KG' ? 'LB' : 'KG');
 
-/** Manual PR per profile + exercise variation — independent of the daily Set Tracker. */
+/** Manual PR per profile + exercise variation, independent of the daily Set Tracker. */
 export function PersonalRecordPanel({ exercise, record, onSave, onDelete, onToast, hideSummary = false, openRequest = 0 }: PersonalRecordPanelProps) {
   const [editing, setEditing] = useState(false);
   const [seenRequest, setSeenRequest] = useState(openRequest);
@@ -40,8 +46,8 @@ export function PersonalRecordPanel({ exercise, record, onSave, onDelete, onToas
         exercise={exercise}
         record={record}
         onClose={() => setEditing(false)}
-        onSave={async (input) => {
-          await onSave(input);
+        onSave={onSave}
+        onSaved={() => {
           setEditing(false);
           onToast(record ? 'Personal record updated' : 'Personal record saved');
         }}
@@ -94,24 +100,28 @@ export function PersonalRecordPanel({ exercise, record, onSave, onDelete, onToas
             <div>
               <dt>Achieved</dt>
               <dd>
-                <CalendarDays size={14} aria-hidden="true" /> {formatShortDate(record.recordDate)}
+                <CalendarDays size={16} aria-hidden="true" /> {formatShortDate(record.recordDate)}
               </dd>
             </div>
           </dl>
           {record.notes && <p className="pr-panel__notes">{record.notes}</p>}
         </div>
       ) : (
-        <div className="pr-panel__empty">
-          <p className="pr-panel__empty-title">No Personal Record Yet</p>
-          <button type="button" className="button button--primary" onClick={() => setEditing(true)} data-testid="pr-add">
-            <Plus size={18} aria-hidden="true" /> Add Your New PR
-          </button>
-        </div>
+        <EmptyState
+          size="line"
+          icon={<Trophy size={16} />}
+          title="No PR yet"
+          action={
+            <button type="button" className="button button--primary button--compact" onClick={() => setEditing(true)} data-testid="pr-add">
+              <Plus size={16} aria-hidden="true" /> Add
+            </button>
+          }
+        />
       )}
 
       {record && (
         <button type="button" className="button button--ghost button--compact card-bottom-action" onClick={() => setEditing(true)} data-testid="pr-edit">
-          <Pencil size={14} aria-hidden="true" /> Edit
+          <Pencil size={16} aria-hidden="true" /> Edit
         </button>
       )}
 
@@ -126,10 +136,12 @@ interface PersonalRecordModalProps {
   record: PersonalRecord | null;
   onClose: () => void;
   onSave: (input: PersonalRecordInput) => Promise<void>;
+  /** Once saved: closes the dialog. */
+  onSaved: () => void;
   onDelete: () => Promise<void>;
 }
 
-function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onDelete }: PersonalRecordModalProps) {
+function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onSaved, onDelete }: PersonalRecordModalProps) {
   const ids = { weight: useId(), reps: useId(), date: useId(), sets: useId(), notes: useId() };
   const weightLabel = weightFieldLabel(exercise);
   const today = toDateKey(new Date());
@@ -140,8 +152,8 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onDele
   const [date, setDate] = useState(today);
   const [setsText, setSetsText] = useState('');
   const [notes, setNotes] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const problem = useProblem<RecordField | 'form'>();
+  const { state: saveState, busy: saving, run } = useSave();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -153,8 +165,8 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onDele
     setDate(record?.recordDate ?? toDateKey(new Date()));
     setSetsText(record?.sets != null ? String(record.sets) : '');
     setNotes(record?.notes ?? '');
-    setError(null);
-    setSaving(false);
+    problem.clear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, record]);
 
   const changeUnit = (next: WeightUnit) => {
@@ -164,7 +176,7 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onDele
   };
 
   const submit = async () => {
-    if (weightLabel && weightText.trim() !== '' && parseNumberInput(weightText) === null) return setError('Weight must be a number.');
+    if (saving) return;
     const weight = weightLabel ? (weightSource ? convertWeight(weightSource.value, weightSource.unit, unit) : null) : null;
     const reps = parseNumberInput(repsText);
     const sets = setsText.trim() === '' ? null : parseNumberInput(setsText);
@@ -176,15 +188,13 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onDele
       sets: sets === null ? null : sets,
       notes: notes.trim() ? notes.trim() : null,
     };
-    const problem = validatePersonalRecord(input, exercise.measure, exercise.loadType === 'WEIGHTED' || exercise.loadType === 'ASSISTED');
-    if (problem) return setError(problem);
-    setSaving(true);
+    const wrong = findRecordProblem(input, exercise.measure, exercise.loadType === 'WEIGHTED' || exercise.loadType === 'ASSISTED');
+    if (wrong) return problem.show(wrong.at, wrong.message);
+    problem.clear();
     try {
-      await onSave(input);
+      await run(() => onSave(input), onSaved);
     } catch (saveError) {
-      setError(errorMessage(saveError, 'Could not save the personal record.'));
-    } finally {
-      setSaving(false);
+      problem.show('form', errorMessage(saveError, 'Could not save the personal record.'));
     }
   };
 
@@ -212,20 +222,21 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onDele
                 <label htmlFor={ids.weight} className="field__label">
                   {weightLabel === 'Assist' ? 'Assistance' : weightLabel === 'Added' ? 'Added weight' : 'Weight'}
                 </label>
-                <input
+                <NumberInput
                   id={ids.weight}
-                  className="field__input"
-                  type="text"
-                  inputMode="decimal"
+                  decimals
                   data-autofocus
                   value={weightText}
-                  onChange={(event) => {
-                    setWeightText(event.target.value);
-                    const parsed = parseNumberInput(event.target.value);
+                  {...problem.input('weight')}
+                  onChange={(text) => {
+                    setWeightText(text);
+                    problem.clear();
+                    const parsed = parseNumberInput(text);
                     setWeightSource(parsed === null ? null : { value: parsed, unit });
                   }}
                   data-testid="pr-weight"
                 />
+                <FieldError problem={problem} at="weight" />
               </div>
               <div className="field">
                 <span className="field__label">Unit</span>
@@ -246,40 +257,55 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onDele
               <label htmlFor={ids.reps} className="field__label">
                 {exercise.measure === 'SECONDS' ? 'Seconds' : 'Repetitions'}
               </label>
-              <input id={ids.reps} className="field__input" type="text" inputMode="numeric" value={repsText} onChange={(event) => setRepsText(event.target.value)} data-testid="pr-reps" />
+              <NumberInput
+                id={ids.reps}
+                value={repsText}
+                {...problem.input('reps')}
+                onChange={(text) => {
+                  setRepsText(text);
+                  problem.clear();
+                }}
+                data-testid="pr-reps"
+              />
+              <FieldError problem={problem} at="reps" />
             </div>
             <div className="field">
               <label htmlFor={ids.sets} className="field__label">
                 Sets (optional)
               </label>
-              <input id={ids.sets} className="field__input" type="text" inputMode="numeric" value={setsText} onChange={(event) => setSetsText(event.target.value)} data-testid="pr-sets" />
+              <NumberInput
+                id={ids.sets}
+                value={setsText}
+                {...problem.input('sets')}
+                onChange={(text) => {
+                  setSetsText(text);
+                  problem.clear();
+                }}
+                data-testid="pr-sets"
+              />
+              <FieldError problem={problem} at="sets" />
             </div>
           </div>
           <div className="field">
             <label htmlFor={ids.date} className="field__label">
               Date achieved
             </label>
-            <input id={ids.date} className="field__input" type="date" max={today} value={date} onChange={(event) => event.target.value && setDate(event.target.value)} data-testid="pr-date" />
+            <input id={ids.date} className="field__input" type="date" max={today} value={date} onChange={(event) => event.target.value && setDate(event.target.value)} {...problem.input('date')} data-testid="pr-date" />
+            <FieldError problem={problem} at="date" />
           </div>
           <div className="field">
             <label htmlFor={ids.notes} className="field__label">
               Notes (optional)
             </label>
-            <textarea id={ids.notes} className="field__input field__textarea" rows={3} maxLength={500} value={notes} onChange={(event) => setNotes(event.target.value)} data-testid="pr-notes" />
+            <textarea id={ids.notes} className="field__input field__textarea" rows={3} maxLength={500} value={notes} onChange={(event) => setNotes(event.target.value)} {...problem.input('notes')} data-testid="pr-notes" />
+            <FieldError problem={problem} at="notes" />
           </div>
-          {error && (
-            <p className="field__error" role="alert">
-              {error}
-            </p>
-          )}
+          <FieldError problem={problem} at="form" />
           <div className="modal__actions">
             <button type="button" className="button button--ghost" onClick={onClose} disabled={saving}>
               Cancel
             </button>
-            <button type="submit" className="button button--primary" disabled={saving} data-testid="pr-save">
-              {saving && <Loader2 size={18} className="spin" aria-hidden="true" />}
-              {saving ? 'Saving…' : 'Save PR'}
-            </button>
+            <SaveButton state={saveState} label="Save PR" testId="pr-save" />
           </div>
           {record && (
             <button type="button" className="button button--ghost button--compact button--danger-text pr-form__delete" onClick={() => setConfirmDelete(true)} disabled={saving} data-testid="pr-delete">
@@ -300,7 +326,7 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onDele
           try {
             await onDelete();
           } catch (deleteError) {
-            setError(errorMessage(deleteError, 'Could not delete the personal record.'));
+            problem.show('form', errorMessage(deleteError, 'Could not delete the personal record.'));
           } finally {
             setConfirmDelete(false);
           }

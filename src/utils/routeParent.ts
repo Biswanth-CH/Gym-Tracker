@@ -5,17 +5,18 @@ import type { Route } from '../types/gym';
  *
  *  Profiles                         → nothing (the top)
  *  Leaderboard / Exercises / Timer  → Profiles (tabs of the shared section)
- *  Plan                             → Profiles
+ *  Plan, Add profile                → Profiles
  *  Track, Exercises, Profile        → Plan (a profile's other tabs sit on its Plan tab)
  *  Today, Day                       → Plan
  *  Muscle group → Day, Target region → Muscle group, Variation → Target region, Form videos → Variation
- *  Edit profile → Profile; Weight data / Monthly stats → the tab they were opened from
+ *  Edit profile, Security, Feedback → Profile; Weight data / Monthly stats → the tab they were opened from
  *  Library: Favourites / Muscle → Exercises, Region → Muscle, Variation → Region
  */
 export function parentRoute(route: Route): Route | null {
   switch (route.name) {
     case 'profiles':
       return null;
+    case 'profile-new':
     case 'leaderboard':
     case 'shared-exercises':
     case 'shared-timer':
@@ -31,6 +32,8 @@ export function parentRoute(route: Route): Route | null {
     case 'day':
       return { name: 'dashboard', profileId: route.profileId };
     case 'profile-edit':
+    case 'security':
+    case 'feedback':
       return { name: 'overview', profileId: route.profileId };
     case 'weight-data':
     case 'monthly-statistics':

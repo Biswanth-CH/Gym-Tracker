@@ -68,13 +68,13 @@ export function ConsistencySummary({
             <p className="summary-hero__sub">
               <span data-testid="stat-visits-of">{stats.visits}</span> of <span data-testid="stat-valid">{stats.validDays}</span> gym days{isCurrentMonth ? ' so far' : ''}
             </p>
-            {stats.unmarked > 0 && <p className="summary-hero__sub summary-hero__sub--quiet">{stats.unmarked} days not marked yet</p>}
+            {stats.unmarked > 0 && <p className="summary-hero__sub summary-hero__sub--quiet">{stats.unmarked === 1 ? '1 day' : `${stats.unmarked} days`} not marked yet</p>}
           </div>
         </div>
         <dl className="summary-tiles" data-testid="stat-row-streaks">
           <div className="summary-tile summary-tile--visits">
             <dt>
-              <Dumbbell size={15} aria-hidden="true" /> Attended
+              <Dumbbell size={16} aria-hidden="true" /> Attended
             </dt>
             <dd className="summary-tile__value" data-testid="stat-visits">
               <AnimatedNumber value={String(stats.visits)} />
@@ -83,7 +83,7 @@ export function ConsistencySummary({
           </div>
           <div className="summary-tile summary-tile--missed">
             <dt>
-              <XCircle size={15} aria-hidden="true" /> Missed
+              <XCircle size={16} aria-hidden="true" /> Missed
             </dt>
             <dd className="summary-tile__value" data-testid="stat-missed">
               <AnimatedNumber value={String(stats.missed)} />
@@ -92,13 +92,13 @@ export function ConsistencySummary({
           </div>
           <div className="summary-tile summary-tile--streak" title="Sundays don’t break a streak">
             <dt>
-              <Flame size={15} aria-hidden="true" /> Streak
+              <Flame size={16} aria-hidden="true" /> Streak
             </dt>
             <dd className="summary-tile__value" data-testid="stat-streak">
               <AnimatedNumber value={String(streak)} />
             </dd>
             <dd className="summary-tile__unit">
-              <Trophy size={11} aria-hidden="true" /> Best <span data-testid="stat-highest-streak">{highestStreak}</span>
+              <Trophy size={16} aria-hidden="true" /> Best <span data-testid="stat-highest-streak">{highestStreak}</span>
             </dd>
           </div>
         </dl>

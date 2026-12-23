@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import * as profileService from '../services/cloud/profileService';
+import { useCallback, useMemo } from 'react';
 import {
   attendanceService,
   dailySetTrackerService,
@@ -7,8 +6,7 @@ import {
   personalRecordService,
   setTemplateService,
 } from '../services/cloud/trackingServices';
-import { toPersonalRecord, toProfile, toSelection, toTemplate, toTrackerState } from '../services/cloud/rows';
-import { cloudStore, type CloudSnapshot } from '../store/cloudStore';
+import { toPersonalRecord, toSelection, toTemplate, toTrackerState } from '../services/cloud/rows';
 import type {
   AttendanceMap,
   AttendanceStatus,
@@ -16,63 +14,10 @@ import type {
   ExerciseSelection,
   PersonalRecord,
   PersonalRecordInput,
-  Profile,
-  ProfileInput,
   SetPlan,
   SetTemplate,
 } from '../types/gym';
-
-/** Subscribes to one slice of the cloud store (re-renders only when it changes). */
-export function useCloudSlice<T>(selector: (snapshot: CloudSnapshot) => T): T {
-  return useSyncExternalStore(cloudStore.subscribe, () => selector(cloudStore.getSnapshot()));
-}
-
-export function useCloudStatus() {
-  const phase = useCloudSlice((s) => s.phase);
-  const connection = useCloudSlice((s) => s.connection);
-  const syncing = useCloudSlice((s) => s.syncing);
-  const error = useCloudSlice((s) => s.error);
-  const lastSyncedAt = useCloudSlice((s) => s.lastSyncedAt);
-  return { phase, connection, syncing, error, lastSyncedAt };
-}
-
-/* ---------------- Profiles ---------------- */
-
-export function useProfiles() {
-  const rows = useCloudSlice((s) => s.profiles);
-  const photoUrls = useCloudSlice((s) => s.photoUrls);
-  const userId = useCloudSlice((s) => s.userId);
-
-  const profiles: Profile[] = useMemo(
-    () =>
-      rows
-        .map((row) => toProfile(row, row.photo_path ? photoUrls[row.photo_path] ?? null : null))
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.name.localeCompare(b.name)),
-    [rows, photoUrls],
-  );
-
-  const requireUser = () => {
-    if (!userId) throw new Error('You are signed out. Please sign in again.');
-    return userId;
-  };
-
-  const addProfile = useCallback(async (input: ProfileInput) => {
-    await profileService.createProfile(requireUser(), input, profiles);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profiles, userId]);
-
-  const editProfile = useCallback(async (profile: Profile, input: ProfileInput) => {
-    await profileService.updateProfile(requireUser(), profile, input, profiles);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profiles, userId]);
-
-  const removeProfile = useCallback(async (profileId: string) => {
-    await profileService.deleteProfile(requireUser(), profileId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
-
-  return { profiles, addProfile, editProfile, removeProfile };
-}
+import { useCloudSlice } from './useCloudStore';
 
 /* ---------------- Attendance ---------------- */
 

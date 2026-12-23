@@ -65,7 +65,7 @@ export interface ExerciseFormVideo {
   videoUrl: string;
   platform: FormVideoPlatform;
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 export interface ExerciseFormVideoInput {
@@ -179,7 +179,7 @@ export interface WorkoutPlan {
   splitName: string;
   days: CustomDayPlan[];
   activeWorkoutSplitId: string | null;
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 /**
@@ -188,13 +188,13 @@ export interface WorkoutPlan {
  */
 export interface WorkoutSplitTemplate {
   id: string;
-  ownerId: string;
+  ownerId?: string;
   /** Profile that created it (or that it was migrated from). Null if that profile was deleted. */
   sourceProfileId: string | null;
   splitName: string;
   days: CustomDayPlan[];
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 /** What the weekly plan currently shows. */
@@ -210,7 +210,7 @@ export interface BodyWeightEntry {
   profileId: string;
   date: DateKey;
   weightKg: number;
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 /* ---------- Muscle hierarchy ---------- */
@@ -404,7 +404,7 @@ export interface DailyTrackerState {
   date: DateKey;
   /** Zero-based indexes of completed sets. */
   completedSets: number[];
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 /** Manually managed best result per profile + exercise (`exercise_personal_records`). */
@@ -418,7 +418,7 @@ export interface PersonalRecord {
   reps: number;
   sets: number | null;
   notes: string | null;
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 export type PersonalRecordInput = Omit<PersonalRecord, 'id' | 'profileId' | 'exerciseId' | 'updatedAt'>;
@@ -453,6 +453,8 @@ export type AttendanceMap = ReadonlyMap<DateKey, AttendanceStatus>;
 /** Screens of the shared Profiles section (no profile open): its own bottom bar, nothing saved per profile. */
 export type HubRoute =
   | { name: 'profiles' }
+  /** Add profile as a full page, opened from Profiles. */
+  | { name: 'profile-new' }
   | { name: 'leaderboard' }
   | { name: 'shared-exercises' }
   | { name: 'shared-exercise'; exerciseId: string }
@@ -467,7 +469,11 @@ export type Route =
   | { name: 'consistency'; profileId: string }
   | { name: 'overview'; profileId: string }
   /** Edit profile as a full page, opened from Profile settings. */
-  | { name: 'profile-edit'; profileId: string }
+  | { name: 'profile-edit'; profileId: string; step?: 'body' | 'look' }
+  /** The PIN and what it locks, opened from Profile settings. */
+  | { name: 'security'; profileId: string }
+  /** Rate the app and suggest something, opened from Profile settings. */
+  | { name: 'feedback'; profileId: string }
   /** Full exercise library: browsable regardless of the active split's selections. */
   | { name: 'library'; profileId: string }
   | { name: 'library-favorites'; profileId: string }
@@ -533,7 +539,7 @@ export interface SplitDayBackground extends CardBackgroundSettings {
   /** Private storage path; several days / splits may reference the same file. */
   storagePath: string;
   imageUrl: string | null;
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 export interface CardBackground extends CardBackgroundSettings {
@@ -544,5 +550,5 @@ export interface CardBackground extends CardBackgroundSettings {
   storagePath: string;
   /** Short-lived signed URL (null while signing or if signing failed). */
   imageUrl: string | null;
-  updatedAt: string;
+  updatedAt?: string;
 }

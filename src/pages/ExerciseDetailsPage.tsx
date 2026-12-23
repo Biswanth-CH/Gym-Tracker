@@ -117,7 +117,7 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
         <span className="target-visual__swatch target-visual__swatch--group" aria-hidden="true" /> Rest of {group.name.toLowerCase()}
       </p>
       <button type="button" className="button button--ghost button--compact card-bottom-action" onClick={() => setShowTargets(true)} data-testid="view-target-muscles">
-        <Eye size={14} aria-hidden="true" /> View
+        <Eye size={16} aria-hidden="true" /> View
       </button>
     </section>
   );
@@ -131,7 +131,7 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
         <AnimatedNumber value={String(formVideoCount)} className="form-card__count" /> shared {formVideoCount === 1 ? 'video' : 'videos'} for this variation.
       </p>
       <button type="button" className="button button--primary button--compact card-bottom-action" onClick={onOpenForm} data-testid="open-form-videos">
-        <Video size={14} aria-hidden="true" /> Open form videos
+        <Video size={16} aria-hidden="true" /> Open form videos
       </button>
     </section>
   );
@@ -169,10 +169,10 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
               onClick={() => void toggleFavoriteExercise()}
               data-testid="exercise-favorite"
             >
-              <Star size={18} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'} />
+              <Star size={20} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'} />
             </button>
             <button type="button" className="button button--ghost button--compact" onClick={restTimer.open} data-testid="open-rest-timer">
-              <Timer size={14} aria-hidden="true" /> Rest timer
+              <Timer size={16} aria-hidden="true" /> Rest timer
             </button>
             <button
               type="button"
@@ -181,7 +181,7 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
               aria-label={record ? `${prButtonLabel(exercise, record)}. Edit personal record` : 'Add personal record'}
               data-testid="open-pr"
             >
-              <Trophy size={14} aria-hidden="true" /> {prShortLabel(exercise, record)}
+              <Trophy size={16} aria-hidden="true" /> {prShortLabel(exercise, record)}
             </button>
           </div>
         </div>
