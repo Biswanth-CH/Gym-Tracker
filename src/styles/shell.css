@@ -405,7 +405,7 @@ html[data-motion='reduced'] *::after {
 
 html[data-motion='reduced'] :is(
   .page, .toast, .update-pop, .notice, .modal, .select-menu, .colour-info__panel, .page-transition > *, .page-transition .page > *,
-  .profile-step, .rest-island, .weight-chart__dot--enter, .trend-line__plot svg, .chart-transition, .card-stack__body, .animated-check path,
+  .profile-step, .rest-island, .trend-line__plot svg, .trend-bars__bar, .chart-transition, .card-stack__body, .animated-check path,
   .summary-ring__value, .segmented__option, .stopwatch__laps li, .shared-timer-page__card, .save-button__check,
   .save-button__check path, .icon-toggle, .chip-button, .today-heading,
   .profile-grid > *
@@ -421,4 +421,12 @@ html[data-motion='reduced'] .modal-backdrop.is-closing .modal,
 html[data-motion='reduced'] .select-menu.is-closing,
 html[data-motion='reduced'] .colour-info__panel.is-closing {
   animation-name: lg-fade-out !important;
+}
+
+/* "Leaderboard" fits its slot, and so the pill, on the narrowest phones too. */
+@media (max-width: 23.4em) {
+  .bottom-nav__item {
+    font-size: 10px;
+    letter-spacing: -0.03em;
+  }
 }

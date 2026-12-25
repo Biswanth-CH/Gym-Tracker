@@ -1,0 +1,1104 @@
+/*
+ * Cards drawn as things from a gym (components/art). A thing has no border: one light edge on top
+ * and one soft shadow below make it stand out. The theme colour is mixed into its surface, metal
+ * stays grey in every theme. A card with a custom background has neither the class nor the drawing.
+ */
+:root,
+[data-theme] {
+  --paper: color-mix(in srgb, rgb(var(--color-brand-rgb)) 9%, #1a1d22);
+  --paper-under: color-mix(in srgb, #000 20%, var(--paper));
+  --paper-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 10px -2px rgba(0, 0, 0, 0.35);
+  --metal: linear-gradient(180deg, #aab2bc, #8d96a1 38%, #6b747f 88%, #8d96a1);
+  --metal-upright: linear-gradient(90deg, #7e8792, #eef1f4 45%, #8d96a1);
+}
+
+.thing {
+  position: relative;
+  isolation: isolate;
+}
+
+.thing:is(.detail-card, .summary-hero, .exercise-card, .library-row, .stretch-card, .profile-tile, .day-card, .scale-top) {
+  border-color: transparent;
+  background-color: var(--paper);
+  background-image: none;
+  box-shadow: var(--paper-shadow);
+}
+
+.card-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.card-art > svg,
+.page-art > svg {
+  position: absolute;
+  color: rgb(var(--color-brand-rgb));
+}
+
+/* The same drawing at the top of a page. It never pushes the title. */
+:is(.dashboard-header, .day-heading, .exercise-header, .region-header):has(> .page-art) {
+  position: relative;
+  isolation: isolate;
+}
+
+.page-art {
+  position: absolute;
+  top: -48px;
+  right: 0;
+  z-index: -1;
+  width: 72px;
+  height: 88px;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.page-art > svg {
+  right: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Paints of the drawings ---------- */
+.art-tone {
+  fill: color-mix(in srgb, currentcolor 45%, #3a3f47);
+}
+
+.art-metal {
+  fill: #7d8691;
+}
+
+.art-line,
+.art-frost,
+.art-shackle,
+.art-pin {
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.art-pin {
+  stroke: #dfe4ea;
+  stroke-width: 3;
+}
+
+.art-pin-head {
+  fill: #dfe4ea;
+}
+
+.art-shackle {
+  stroke: #a4adb8;
+  stroke-width: 6;
+}
+
+.art-hole {
+  fill: #23272d;
+}
+
+.art-gold {
+  fill: #d9a531;
+}
+
+.art-gold-ring {
+  fill: #edc255;
+  stroke: #b9862070;
+  stroke-width: 2;
+}
+
+.art-frost {
+  stroke: #9fd4ff;
+  stroke-width: 1.2;
+}
+
+.art-stamp {
+  fill: color-mix(in srgb, currentcolor 14%, #2b3036);
+  stroke: #c3c9d1;
+  stroke-dasharray: 2 3;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.art-flap {
+  fill: rgba(255, 255, 255, 0.025);
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ---------- Attendance: a wall planner on two metal rings ---------- */
+.detail-card.thing--planner {
+  margin-top: 24px;
+  padding-top: 24px;
+}
+
+.card-art--planner {
+  overflow: visible;
+}
+
+.card-art__rings {
+  position: absolute;
+  top: -8px;
+  right: 40px;
+  left: 40px;
+  height: 20px;
+}
+
+.card-art__rings::before,
+.card-art__rings::after {
+  position: absolute;
+  top: 0;
+  width: 6px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--metal-upright);
+  /* The hole in the paper, below the ring. */
+  box-shadow: 0 0 0 3px transparent, 0 3px 0 2px rgba(0, 0, 0, 0.45);
+  clip-path: inset(0 -4px -6px);
+  content: '';
+}
+
+.card-art__rings::before {
+  left: 0;
+}
+
+.card-art__rings::after {
+  right: 0;
+}
+
+/* A day is a stamped box: a coloured frame, a thin gap, the ink. */
+.heatmap__cell--attended,
+.heatmap__cell--missed {
+  opacity: 1;
+}
+
+:is(.attendance-month, .week-strip) .heatmap__cell--attended {
+  box-shadow: inset 0 0 0 2px var(--heat-attended), inset 0 0 0 3px rgba(0, 0, 0, 0.28);
+}
+
+:is(.attendance-month, .week-strip) .heatmap__cell--missed {
+  box-shadow: inset 0 0 0 2px var(--heat-missed), inset 0 0 0 3px rgba(0, 0, 0, 0.28);
+}
+
+.page-art--planner {
+  top: -24px;
+  height: 20px;
+}
+
+/* ---------- Weekly report: a trainer's clipboard, two sheets below ---------- */
+.detail-card.thing--clipboard {
+  margin-top: 28px;
+  margin-bottom: 28px;
+  padding-top: 28px;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 9px 0 -3px var(--paper-under), 0 17px 0 -7px color-mix(in srgb, #000 25%, var(--paper-under)), 0 18px 14px -8px rgba(0, 0, 0, 0.5);
+}
+
+.card-art--clipboard {
+  overflow: visible;
+}
+
+.card-art__clip {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 84px;
+  height: 16px;
+  border-radius: 5px 5px 7px 7px;
+  background: var(--metal);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 2px rgba(0, 0, 0, 0.28), 0 5px 8px rgba(0, 0, 0, 0.2);
+  translate: -50% 0;
+}
+
+.card-art__clip::after {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 28px;
+  height: 7px;
+  border: 3px solid #8d96a1;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  content: '';
+  translate: -50% 0;
+}
+
+.page-art--clipboard {
+  top: -28px;
+  width: 84px;
+  height: 24px;
+}
+
+/* ---------- Consistency: a weight plate, seen from the front ---------- */
+.thing--weight-plate .summary-ring {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  box-shadow: 0 6px 12px -2px rgba(0, 0, 0, 0.5);
+}
+
+.summary-ring .summary-ring__plate {
+  fill: color-mix(in srgb, rgb(var(--color-brand-rgb)) 7%, #2b2f36);
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 1;
+}
+
+.summary-ring .summary-ring__groove {
+  stroke: rgba(0, 0, 0, 0.32);
+  stroke-width: 2;
+}
+
+.summary-ring .summary-ring__hub {
+  fill: #15181c;
+  stroke: #7d8691;
+  stroke-width: 2.5;
+}
+
+.summary-ring .summary-ring__track {
+  stroke: rgba(0, 0, 0, 0.3);
+}
+
+.summary-ring .summary-ring__value {
+  filter: none;
+}
+
+.thing--weight-plate .summary-ring__number {
+  font-size: var(--text-lg);
+}
+
+.summary-tile {
+  border-color: transparent;
+}
+
+/* ---------- Weight: a bathroom scale with its dial window ---------- */
+.thing--scale:is(.weight-card, .scale-top) {
+  border-radius: 28px;
+}
+
+.scale-top {
+  padding: 12px;
+}
+
+.scale-window {
+  position: relative;
+  width: 100%;
+  max-width: 232px;
+  margin: 12px auto 16px;
+  overflow: hidden;
+  border-radius: 116px 116px 20px 20px;
+  background: #0d0f12;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7), 0 0 0 3px #69727d, 0 1px 0 3px #b4bcc5;
+}
+
+.scale-top .scale-window {
+  margin-bottom: 4px;
+}
+
+.scale-window > svg {
+  display: block;
+  width: 100%;
+}
+
+.scale-window__tick {
+  stroke: #7d8691;
+  stroke-width: 1.5;
+}
+
+.scale-window__tick.is-major {
+  stroke: #dfe4ea;
+}
+
+.scale-window__mark {
+  fill: #a4adb8;
+  font-size: 11px;
+  font-weight: var(--weight-strong);
+}
+
+.scale-window__needle {
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+  transition: transform 300ms var(--ease);
+}
+
+.scale-window__needle > path {
+  stroke: rgb(var(--color-brand-rgb));
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.scale-window__value {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  left: 0;
+  margin: 0;
+  color: #f4f6f8;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 28px;
+  text-align: center;
+}
+
+.scale-window__value small,
+.scale-window__empty {
+  color: #a4adb8;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
+.card-art--scale > svg {
+  right: 16px;
+  bottom: 0;
+  width: 112px;
+  opacity: 0.3;
+}
+
+html:is([data-motion='reduced'], [data-motion='off']) .scale-window__needle {
+  transition: none;
+}
+
+/* ---------- Profiles: membership cards ---------- */
+.profile-grid .profile-tile.thing--member,
+.profile-tile.thing--member {
+  align-items: flex-start;
+  min-height: 148px;
+  padding: 32px 12px 16px;
+  border-top: 0;
+  background-color: color-mix(in srgb, rgb(var(--color-brand-rgb)) 13%, #1a1d22);
+}
+
+/* The hole for the strap, and a stripe in the profile's own colour. */
+.card-art__slot {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 32px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--color-bg);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.14);
+  translate: -50% 0;
+}
+
+.card-art--member::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: rgb(var(--color-brand-rgb));
+  content: '';
+}
+
+/* The first letter of the name fills the card. The shade over it keeps the name readable. */
+.profile-tile__letter {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  background: radial-gradient(110% 90% at 50% 30%, rgba(var(--color-brand-rgb), 0.34), transparent);
+  padding-bottom: 20px;
+  color: rgba(var(--color-brand-rgb), 0.85);
+  font-size: 116px;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.profile-tile__letter::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 30%, rgba(12, 14, 17, 0.7) 74%, rgba(12, 14, 17, 0.86));
+  content: '';
+}
+
+.thing--member .profile-tile__streak {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.thing--member .profile-tile__name {
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.profile-tile.thing--member .profile-tile__name .profile-tile__streak {
+  top: 32px;
+}
+
+/* The profile picture fills the card. The shade below keeps the name readable on a bright picture. */
+.profile-tile--photo .card-bg__overlay {
+  background: linear-gradient(180deg, transparent 24%, rgba(0, 0, 0, 0.62) 62%, rgba(0, 0, 0, 0.84)) !important;
+  opacity: 1 !important;
+}
+
+/* ---------- A muscle group or region to choose: Exercises, a workout day and Videos ---------- */
+.muscle-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* An odd last one takes the whole row, like Sunday on Plan. */
+.muscle-tiles > li:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.muscle-tile {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+  min-height: 116px;
+  padding: 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: #08090b;
+  box-shadow: inset 0 0 0 1.5px #59606b, inset 0 0 0 3px #1d2025, 0 6px 14px rgba(0, 0, 0, 0.4);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.muscle-tile > .muscle-art {
+  inset: 7px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, transparent 30%, rgba(8, 9, 11, 0.6)), color-mix(in srgb, rgb(var(--color-brand-rgb)) 14%, #15181d);
+}
+
+.muscle-tile > .muscle-art > .muscle-shape {
+  top: 6px;
+  right: 0;
+  width: 88px;
+  height: 72px;
+  opacity: 0.45;
+}
+
+.muscle-tile > .muscle-art > .muscle-art__motif {
+  display: none;
+}
+
+/* Narrow phones: the muscle makes room for its name. */
+@media (max-width: 23.4em) {
+  .muscle-tile > .muscle-art > .muscle-shape {
+    top: 4px;
+    width: 72px;
+    height: 56px;
+  }
+}
+
+.muscle-tile__name {
+  font-size: var(--text-base);
+  font-weight: var(--weight-title);
+  line-height: 20px;
+}
+
+.muscle-tile__detail {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+
+/* ---------- Plan: bumper plates on a rubber floor ---------- */
+.day-card.thing--plate:not(.has-card-background) {
+  align-items: flex-start;
+  overflow: hidden;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background-color: var(--paper);
+  background-image: none;
+  box-shadow: var(--paper-shadow);
+}
+
+/* The plate stands at the right and is cut by the card. */
+.card-art--plate > svg {
+  top: 50%;
+  right: -56px;
+  width: 144px;
+  height: 144px;
+  opacity: 0.36;
+  translate: 0 -50%;
+}
+
+.card-art--rest > svg {
+  top: 50%;
+  right: 56px;
+  width: 44px;
+  opacity: 0.4;
+  translate: 0 -50%;
+}
+
+.art-rubber {
+  fill: #121418;
+  stroke: rgba(255, 255, 255, 0.1);
+}
+
+.art-groove {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 1.5;
+}
+
+.art-stripe {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 7;
+}
+
+.art-bore {
+  fill: #0a0b0d;
+}
+
+.art-play {
+  fill: #0d0f12;
+}
+
+/* The day at the top, its workout at the bottom, both on one left line. */
+.day-card.thing--plate .day-card__text {
+  flex: 1;
+  align-items: flex-start;
+  width: 100%;
+  margin: 0;
+  padding: 0 28px 0 0;
+  text-align: left;
+}
+
+.day-card.thing--plate .day-card__text .day-card__day {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  line-height: 20px;
+}
+
+.day-card.thing--plate .day-card__category {
+  margin: auto 0 0;
+  color: var(--color-text);
+  font-size: var(--text-base);
+  font-weight: var(--weight-title);
+  line-height: 20px;
+}
+
+.day-card.thing--plate .day-card__chevron {
+  right: 8px;
+  bottom: 14px;
+  color: var(--color-text);
+}
+
+.day-card .day-card__today {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--color-brand);
+  font-size: var(--text-xs);
+}
+
+/* Today: the whole card in the theme colour, the others stay dark. */
+.day-card.day-card--today.thing--plate:not(.has-card-background) {
+  background-color: var(--color-brand);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 50%);
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-brand), 0 10px 32px -6px rgba(var(--color-brand-rgb), 0.55);
+}
+
+.day-card.day-card--today.thing--plate .day-card__text :is(.day-card__day, .day-card__category),
+.day-card.day-card--today.thing--plate .day-card__chevron {
+  color: var(--color-brand-ink);
+  text-shadow: none;
+}
+
+/* Its plate is only drawn in lines, so the dark words stay readable over it. */
+.day-card.day-card--today.thing--plate .card-art > svg {
+  color: var(--color-brand-ink);
+  opacity: 0.3;
+}
+
+.day-card.day-card--today.thing--plate :is(.art-rubber, .art-bore) {
+  fill: transparent;
+}
+
+.day-card.day-card--today.thing--plate :is(.art-rubber, .art-groove) {
+  stroke: currentcolor;
+}
+
+/* On a picture the ring and the badge do it. */
+.day-card.day-card--today.has-card-background .day-card__chevron {
+  color: #fff;
+}
+
+.day-card.day-card--today.has-card-background {
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-brand), 0 10px 32px -6px rgba(var(--color-brand-rgb), 0.55);
+}
+
+.day-card.day-card--today .day-card__today {
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-brand);
+  color: var(--color-brand-ink);
+  font-weight: var(--weight-title);
+  line-height: 16px;
+  text-shadow: none;
+}
+
+.day-card.day-card--today.thing--plate .day-card__today {
+  background: var(--color-brand-ink);
+  color: var(--color-brand);
+}
+
+/* The name and "Log today" on one line. A long name wraps, the button keeps its size. */
+.plan-page .dashboard-identity-row {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 374px) {
+  .plan-page .dashboard-identity-row {
+    gap: 8px;
+  }
+
+  .plan-page .profile-identity {
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  .plan-page .profile-identity .profile-identity__name {
+    font-size: var(--text-base);
+  }
+}
+
+/* "Log today" is a loaded barbell: two plates at each end, in the colour of its state. */
+.plan-page .today-log-button {
+  position: relative;
+  padding: 0 24px;
+  border-color: color-mix(in srgb, currentcolor 45%, transparent);
+  border-radius: 12px;
+}
+
+.plan-page .today-log-button::before,
+.plan-page .today-log-button::after {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 12px;
+  height: 28px;
+  background: linear-gradient(currentcolor, currentcolor) 100% 50% / 5px 28px no-repeat, linear-gradient(currentcolor, currentcolor) 0 50% / 5px 18px no-repeat;
+  content: '';
+  translate: 0 -50%;
+}
+
+.plan-page .today-log-button::after {
+  right: 6px;
+  left: auto;
+  scale: -1 1;
+}
+
+/* Rubber gym flooring with its coloured specks, behind the Plan and Videos pages. */
+.gym-floor {
+  position: relative;
+}
+
+.gym-floor::before {
+  position: absolute;
+  inset: 0 calc(-1 * var(--space-4));
+  z-index: -1;
+  background: currentcolor;
+  color: rgb(var(--color-brand-rgb));
+  content: '';
+  opacity: 0.16;
+  pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M12 14l3 1-1 2-3-1zM47 8l2 2-2 1zM83 21l4 1-2 2zM106 9l2 3-3 0zM27 39l3-1 0 3zM64 46l2 3-3 1zM98 52l3 1-2 2-2-1zM9 69l2 2-3 1zM42 78l4 1-3 2zM77 84l2-2 1 3zM111 91l3 2-3 1zM22 104l3 1-2 2zM59 110l2 2-3 0zM91 114l3-2 0 3z'/%3E%3C/svg%3E") 0 0 / 120px 120px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M12 14l3 1-1 2-3-1zM47 8l2 2-2 1zM83 21l4 1-2 2zM106 9l2 3-3 0zM27 39l3-1 0 3zM64 46l2 3-3 1zM98 52l3 1-2 2-2-1zM9 69l2 2-3 1zM42 78l4 1-3 2zM77 84l2-2 1 3zM111 91l3 2-3 1zM22 104l3 1-2 2zM59 110l2 2-3 0zM91 114l3-2 0 3z'/%3E%3C/svg%3E") 0 0 / 120px 120px;
+}
+
+/* Quieter on the black pages. */
+html[data-section='hub'] .gym-floor::before {
+  opacity: 0.09;
+}
+
+.page-art--plate {
+  top: -56px;
+  right: -40px;
+  width: 136px;
+  height: 136px;
+  opacity: 0.7;
+}
+
+.page-art--rest {
+  top: -32px;
+  width: 48px;
+  height: 48px;
+  opacity: 0.5;
+}
+
+/* ---------- Leaderboard: medals on the steps, a scoreboard below ---------- */
+.podium__crown {
+  animation: none;
+}
+
+.podium__place .podium__block {
+  border: 0;
+  padding-top: 12px;
+  background: linear-gradient(180deg, #2b2f36, #17191d);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.podium__medal {
+  --medal: #b97a4b;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--medal);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, #fff 26%, var(--medal)), 0 2px 4px rgba(0, 0, 0, 0.4);
+  color: #16130c;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.podium__medal--1 {
+  --medal: #e2ae35;
+}
+
+.podium__medal--2 {
+  --medal: #b3bbc5;
+}
+
+.rank-list {
+  gap: 0;
+  padding: 8px;
+  border-radius: 16px;
+  background: #101215;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.rank-list .rank-row {
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  box-shadow: none;
+}
+
+.rank-list > li:nth-child(odd) .rank-row {
+  background: var(--row-b);
+}
+
+.rank-list > li:nth-child(even) .rank-row {
+  background: var(--row-a);
+}
+
+/* The digits of a scoreboard. */
+.rank-row__value {
+  text-align: center;
+}
+
+.rank-row__value > :first-child {
+  min-width: 40px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: #050607;
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Exercises: a weight stack with its pin, or a dumbbell ---------- */
+:is(.card-art--stack, .card-art--dumbbell) > svg {
+  top: 50%;
+  right: -12px;
+  width: 52px;
+  opacity: 0.18; /* Quiet: the arrow stands on it. */
+  translate: 0 -50%;
+}
+
+.card-art--dumbbell > svg {
+  right: -20px;
+  width: 80px;
+  rotate: -18deg;
+}
+
+.page-art--stack {
+  top: -52px;
+  width: 40px;
+  height: 56px;
+}
+
+.page-art--dumbbell {
+  top: -52px;
+  height: 44px;
+  rotate: -18deg;
+}
+
+/* ---------- Sets: plates of a weight stack, a finished one is pushed in ---------- */
+.set-table__rows {
+  gap: 4px;
+}
+
+.set-table__rows > .set-row {
+  position: relative;
+  padding: 4px 4px 4px 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 1px rgba(0, 0, 0, 0.3);
+  transition: translate 300ms var(--ease), background-color 200ms var(--ease);
+}
+
+.set-row--head {
+  padding: 0 4px 0 8px;
+}
+
+.set-table__rows > .set-row::before {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 16px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--metal);
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease);
+  translate: 8px -50%;
+}
+
+.set-table__rows > .set-row.is-completed {
+  background-color: rgba(var(--color-done-rgb), 0.12);
+  translate: 6px 0;
+}
+
+.set-table__rows > .set-row.is-completed::before {
+  opacity: 1;
+}
+
+html:is([data-motion='reduced'], [data-motion='off']) .set-table__rows > .set-row {
+  transition: none;
+}
+
+/* ---------- Personal record: a medal on a ribbon ---------- */
+.card-art--medal > svg {
+  top: 0;
+  right: 16px;
+  width: 44px;
+}
+
+.thing--record .pr-panel__header {
+  min-height: 72px;
+  padding-right: 60px;
+  align-items: flex-start;
+}
+
+/* ---------- Timer and stopwatch: a stopwatch with its crown ---------- */
+:is(.rest-timer__dial, .stopwatch__dial) {
+  margin-top: 20px;
+}
+
+:is(.rest-timer__dial, .stopwatch__dial)::before {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 50%;
+  width: 28px;
+  height: 14px;
+  border-radius: 5px 5px 2px 2px;
+  background: var(--metal-upright);
+  box-shadow: 0 5px 0 -3px #6b747f;
+  content: '';
+  translate: -50% 0;
+}
+
+.rest-timer__dial {
+  border-radius: 50%;
+  background: #101216;
+  box-shadow: 0 0 0 4px #69727d, 0 -1px 0 4px #b4bcc5, 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+
+.stopwatch__dial {
+  background: #101216;
+  box-shadow: 0 0 0 4px #69727d, 0 -1px 0 4px #b4bcc5, 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+
+.rest-timer__ticks {
+  fill: none;
+  stroke: #7d8691;
+  stroke-dasharray: 0.8 5.2;
+  stroke-width: 6;
+}
+
+.rest-timer__track {
+  stroke: rgba(255, 255, 255, 0.07);
+}
+
+.rest-timer__hand {
+  stroke: var(--color-text);
+  stroke-linecap: round;
+  stroke-width: 4;
+  transform-box: view-box;
+  transform-origin: 100px 100px;
+}
+
+/* ---------- Warm-up and cool-down ---------- */
+.stretch-toggle {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+}
+
+.stretch-toggle > svg:not(.stretch-toggle__chevron) {
+  flex: none;
+}
+
+.thing--warm > svg {
+  color: #ff9a57;
+}
+
+.thing--cool > svg {
+  color: #9fd4ff;
+}
+
+.card-art--warm {
+  background: radial-gradient(110% 90% at 50% 110%, rgba(255, 84, 46, 0.36), rgba(255, 146, 60, 0.14) 55%, transparent);
+}
+
+.card-art--cool {
+  background: linear-gradient(215deg, rgba(110, 178, 255, 0.24), rgba(110, 178, 255, 0.06) 70%);
+}
+
+.card-art--cool > svg {
+  top: 0;
+  right: 0;
+  height: 100%;
+  max-height: 72px;
+  opacity: 0.4;
+}
+
+.stretch-card .card-art--warm {
+  background: linear-gradient(0deg, rgba(255, 84, 46, 0.16), transparent 96px);
+}
+
+.stretch-card .card-art--cool {
+  background: linear-gradient(180deg, rgba(110, 178, 255, 0.12), transparent 96px);
+}
+
+/* ---------- Security: a padlock plate, held by four screws ---------- */
+.detail-card.thing--lock-plate {
+  background-color: color-mix(in srgb, rgb(var(--color-brand-rgb)) 5%, #23272d);
+}
+
+.card-art__screws {
+  --screw: radial-gradient(circle at 5px 5px, #8d96a1 1px, #59616b 4px, transparent 4.5px);
+  position: absolute;
+  inset: 6px;
+  background: var(--screw) 0 0 / 10px 10px, var(--screw) 100% 0 / 10px 10px, var(--screw) 0 100% / 10px 10px, var(--screw) 100% 100% / 10px 10px;
+  background-repeat: no-repeat;
+  opacity: 0.8;
+}
+
+.card-art--lock-plate > svg {
+  top: 12px;
+  right: 48px;
+  height: 40px;
+  opacity: 0.35;
+}
+
+.page-art--lock-plate > .card-art__screws,
+.security-page .card-art--lock-plate > svg {
+  display: none;
+}
+
+.page-art--lock-plate,
+.page-art--stamp {
+  top: -24px;
+  width: 56px;
+  height: 64px;
+}
+
+/* ---------- Feedback: an envelope with a stamp ---------- */
+.detail-card.thing--envelope {
+  border-radius: 8px;
+}
+
+.card-art--envelope > svg {
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: min(48%, 96px);
+}
+
+.settings-card .card-art--envelope::after {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  width: 24px;
+  height: 28px;
+  border: 2px dotted #a4adb8;
+  background: color-mix(in srgb, rgb(var(--color-brand-rgb)) 40%, #2b3036);
+  content: '';
+  opacity: 0.7;
+}
+
+/* ---------- Muscle groups: the muscle, and one quiet motif ---------- */
+.muscle-art > .muscle-shape {
+  top: 8%;
+  right: 36px;
+  width: 104px;
+  height: 84%;
+  opacity: 0.3;
+}
+
+.muscle-art > .muscle-art__motif {
+  top: 50%;
+  right: 44px;
+  width: 152px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%);
+  mask-image: linear-gradient(90deg, transparent, #000 55%);
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  opacity: 0.12;
+  translate: 0 -50%;
+}
+
+.page-art.muscle-art {
+  top: -56px;
+  width: 200px;
+  height: 112px;
+  opacity: 0.75;
+}
+
+.page-art.muscle-art > .muscle-shape {
+  right: 0;
+}
+
+.page-art.muscle-art > .muscle-art__motif {
+  right: 24px;
+  height: auto;
+}
+
+.video-still > .muscle-art > .muscle-shape {
+  top: 9%;
+  right: 15%;
+  bottom: auto;
+  width: 70%;
+  height: 36%;
+  opacity: 0.55;
+}
+
+.video-still > .muscle-art > .muscle-art__motif {
+  top: auto;
+  right: auto;
+  bottom: 8%;
+  left: 8%;
+  width: 84%;
+  height: auto;
+  opacity: 0.18;
+}

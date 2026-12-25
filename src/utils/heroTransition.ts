@@ -8,7 +8,7 @@ import { currentMotionLevel } from './motion';
 
 /** Cards that open a page. */
 export const HERO_SELECTOR =
-  '.day-card, .profile-tile, .profile-card, .muscle-card, .exercise-card, .library-row__open, .region-card, .split-option';
+  '.day-card, .profile-tile, .profile-card, .muscle-tile, .exercise-card, .library-row__open, .region-card, .split-option';
 
 const ARM_WINDOW_MS = 900;
 let armed: { element: HTMLElement; at: number } | null = null;

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
 interface EmptyStateProps {
-  icon: ReactNode;
+  /** Left out on a card that is drawn as a thing. */
+  icon?: ReactNode;
   title: string;
   message?: string;
   /** A button, where one helps. */
@@ -16,9 +17,11 @@ export function EmptyState({ icon, title, message, action, size = 'section', tes
   if (size === 'line') {
     return (
       <div className="empty-line" data-testid={testId}>
-        <span className="empty-line__icon" aria-hidden="true">
-          {icon}
-        </span>
+        {icon && (
+          <span className="empty-line__icon" aria-hidden="true">
+            {icon}
+          </span>
+        )}
         <span className="empty-line__title">{title}</span>
         {action}
       </div>

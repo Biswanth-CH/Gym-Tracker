@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { PageArt } from '../components/art/CardArt';
 import { celebrate } from '../utils/celebrate';
 import { AlertTriangle, Dumbbell, Eye, ListChecks, Star, Target, Timer, Trophy, Video, Wrench } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
@@ -13,7 +14,7 @@ import { useRestTimer } from '../components/restTimer/RestTimerProvider';
 import { CardStack } from '../components/ui/CardStack';
 import { InfoCarousel } from '../components/ui/InfoCarousel';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
-import { useFormVideos } from '../hooks/useFormVideos';
+import { useVideos } from '../hooks/useVideos';
 import { EXERCISES_BY_ID } from '../constants/exerciseLibrary';
 import { useFavoriteExercises } from '../hooks/useFavoriteExercises';
 import { haptic } from '../utils/haptics';
@@ -66,7 +67,7 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
   const { isFavorite, toggleFavorite } = useFavoriteExercises(profile.id);
   const favorite = isFavorite(exercise.id);
   const restTimer = useRestTimer();
-  const { videos: formVideos } = useFormVideos(profile.id, exercise.id);
+  const { videos: formVideos } = useVideos({ place: { kind: 'exercise', id: exercise.id }, profileId: profile.id });
   const formVideoCount = formVideos.length;
 
   // Phase 9: remember this exercise in the profile's "Recently viewed" list (this device).
@@ -154,6 +155,7 @@ export function ExerciseDetailsPage({ profile, group, region, exercise, onBack, 
       </nav>
 
       <header className="exercise-header">
+        <PageArt kind={exercise.category === 'MACHINE' ? 'stack' : 'dumbbell'} />
         <div className="exercise-heading-row">
           <div>
             <h1 className="page-title">{exercise.name}</h1>

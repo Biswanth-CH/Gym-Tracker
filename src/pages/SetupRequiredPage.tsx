@@ -1,4 +1,5 @@
 import { Database, Dumbbell } from 'lucide-react';
+import { MAKER } from '../constants/maker';
 
 /** Shown when the build was made without valid Supabase settings. Local data is left untouched. */
 export function SetupRequiredPage({ problems }: { problems: string[] }) {
@@ -12,7 +13,7 @@ export function SetupRequiredPage({ problems }: { problems: string[] }) {
           <h1 className="brand__name">
             Gym<span>Track</span>
           </h1>
-          <p className="brand__caption">Built by Bisss!</p>
+          <p className="brand__caption">{MAKER.credit}</p>
         </div>
       </div>
       <section className="detail-card auth-card" aria-labelledby="setup-heading">

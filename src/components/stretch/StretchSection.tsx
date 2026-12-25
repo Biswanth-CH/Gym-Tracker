@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { CardArt } from '../art/CardArt';
 import { Flame, ImageOff, Snowflake, Timer } from 'lucide-react';
 import { getExerciseImages } from '../../constants/exerciseMedia';
 import type { Stretch } from '../../types/gym';
 import { ImageCredit } from '../workout/ExerciseMediaViewer';
+import { InfoHint } from '../ui/InfoHint';
 import { DragSegmented } from '../ui/DragSegmented';
 
 const STYLE_LABEL = { DYNAMIC: 'Dynamic', STATIC: 'Static hold', CARDIO: 'Light cardio' } as const;
@@ -16,7 +18,8 @@ export function StretchCard({ stretch }: { stretch: Stretch }) {
   const isWarmup = stretch.phase === 'WARMUP';
 
   return (
-    <article className="stretch-card" data-stretch={stretch.id} data-phase={stretch.phase}>
+    <article className={`stretch-card thing thing--${isWarmup ? 'warm' : 'cool'}`} data-stretch={stretch.id} data-phase={stretch.phase}>
+      <CardArt kind={isWarmup ? 'warm' : 'cool'} />
       <div className="stretch-card__media">
         {current && !failed.has(current.url) ? (
           <img
@@ -50,7 +53,7 @@ export function StretchCard({ stretch }: { stretch: Stretch }) {
         <div className="stretch-card__badges">
           <span className={`pill stretch-pill stretch-pill--${isWarmup ? 'warmup' : 'cooldown'}`}>
             {isWarmup ? <Flame size={16} aria-hidden="true" /> : <Snowflake size={16} aria-hidden="true" />}
-            {isWarmup ? 'Warm-up' : 'Cooldown'} · {STYLE_LABEL[stretch.style]}
+            {isWarmup ? 'Warm-up' : 'Cool-down'} · {STYLE_LABEL[stretch.style]}
           </span>
           {stretch.optional && <span className="pill">Optional</span>}
         </div>
@@ -80,10 +83,12 @@ interface StretchSectionProps {
 export function StretchSection({ id, title, intro, stretches }: StretchSectionProps) {
   return (
     <section className="section stretch-section" aria-labelledby={`${id}-heading`} data-testid={id}>
-      <h2 id={`${id}-heading`} className="section__title">
-        {title}
-      </h2>
-      <p className="section__meta stretch-section__intro">{intro}</p>
+      <div className="with-info">
+        <h2 id={`${id}-heading`} className="section__title">
+          {title}
+        </h2>
+        <InfoHint about={title} text={intro} />
+      </div>
       <ul className="stretch-list">
         {stretches.map((stretch) => (
           <li key={stretch.id}>

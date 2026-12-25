@@ -1,0 +1,374 @@
+/* Videos: the row that slides sideways, its cards, adding one, and the Videos tab. */
+
+.video-section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-top: var(--space-5);
+}
+
+.video-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.video-section__head .section__title {
+  margin: 0;
+}
+
+.video-section__head .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+
+.video-section__count {
+  margin-left: 4px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.video-section__buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.video-section__buttons > .button:first-child {
+  flex: 1;
+}
+
+/* ---------- The carousel ---------- */
+.video-carousel {
+  min-width: 0;
+}
+
+.video-carousel__track {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.video-carousel__track::-webkit-scrollbar {
+  display: none;
+}
+
+/* An upright phone needs little more than half the width, so the next one always looks in. */
+.video-carousel__item {
+  flex: 0 0 61%;
+  min-width: 0;
+  max-width: 240px;
+  scroll-snap-align: start;
+}
+
+.video-carousel__dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: var(--space-3);
+}
+
+.video-carousel__dots > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-subtle);
+  opacity: 0.5;
+  transition: background-color 200ms var(--ease), opacity 200ms var(--ease);
+}
+
+.video-carousel__dots > .is-active {
+  background: var(--color-brand);
+  opacity: 1;
+}
+
+/* ---------- A card: a phone that stands upright on a gym bench ---------- */
+.video-card {
+  min-width: 0;
+}
+
+.video-card__phone {
+  position: relative;
+  margin: 0 10px;
+  padding: 6px;
+  border-radius: 28px;
+  background: #08090b;
+  box-shadow: inset 0 0 0 1.5px #59606b, inset 0 0 0 3px #1d2025, 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+/* The button at its side. */
+.video-card__phone::after {
+  position: absolute;
+  top: 27%;
+  right: -2px;
+  width: 2px;
+  height: 36px;
+  border-radius: 0 2px 2px 0;
+  background: #59606b;
+  content: '';
+}
+
+.video-card__screen {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #0b0d10;
+}
+
+/* The camera at the top. */
+.video-card__phone::before {
+  position: absolute;
+  z-index: 1;
+  top: 13px;
+  left: 50%;
+  width: 44px;
+  height: 13px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 34px 50%, #2c3750 2px, transparent 3px), #050608;
+  content: '';
+  pointer-events: none;
+  translate: -50% 0;
+}
+
+/* The bench: a pad in the theme colour with a seam. */
+.video-card__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 60px;
+  margin-top: 6px;
+  padding: 8px 0 4px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 8px), color-mix(in srgb, rgb(var(--color-brand-rgb)) 14%, #1b1e23);
+  box-shadow: var(--paper-shadow);
+}
+
+.video-card__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.video-card__exercise {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-card__screen > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-card__screen > .is-wide {
+  scale: 1.35;
+}
+
+.video-card__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.video-card__play > span {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(10, 12, 16, 0.66);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+  transition: scale 200ms var(--ease);
+}
+
+.video-card__play:active > span {
+  scale: 0.92;
+}
+
+.video-card__platform {
+  flex: none;
+  color: var(--color-brand);
+}
+
+.video-card__name {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: #f4f6f8;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.video-still {
+  position: absolute;
+  inset: 0;
+  isolation: isolate; /* keeps the drawing in front of this background */
+  background: radial-gradient(120% 120% at 80% 20%, rgba(var(--color-brand-rgb), 0.26), transparent 70%), color-mix(in srgb, rgb(var(--color-brand-rgb)) 10%, #12151a);
+}
+
+.video-still__icon {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.muscle-shape {
+  fill: currentcolor;
+}
+
+.muscle-shape__rest {
+  opacity: 0.35;
+}
+
+/* ---------- The menu of a card ---------- */
+.action-menu .select-menu__option {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  text-align: left;
+  text-decoration: none;
+}
+
+.action-menu .select-menu__option:focus {
+  outline: none;
+}
+
+.action-menu .select-menu__option:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.action-menu .action-menu__danger,
+.action-menu .action-menu__danger svg {
+  color: var(--color-danger);
+}
+
+/* ---------- Adding one ---------- */
+.video-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: var(--space-3) 0;
+}
+
+.video-path__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--color-text-subtle);
+}
+
+.video-path .chip-button {
+  min-height: 44px;
+  color: var(--color-text);
+  text-align: left;
+}
+
+.video-step {
+  animation: page-fade 200ms var(--ease);
+}
+
+.video-step__title {
+  margin: var(--space-3) 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
+.video-step__note {
+  display: block;
+  color: var(--color-text-muted);
+  font-weight: var(--weight-hint);
+}
+
+.video-step .filter-option:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.hidden-video__name > small {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+/* ---------- The tab ---------- */
+.videos-page__buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.videos-page__group {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  margin-top: var(--space-5);
+}
+
+.videos-page__group > .section__title {
+  margin: 0;
+}
+
+.videos-page {
+  min-height: 100%;
+}
+
+.videos-page__empty-art {
+  position: relative;
+  display: block;
+  height: 96px;
+  margin-top: var(--space-5);
+}
+
+.videos-page__empty-art > .page-art {
+  top: 0;
+  right: auto;
+  left: 50%;
+  width: 128px;
+  height: 96px;
+  opacity: 0.9;
+  translate: -50% 0;
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.hidden-video-list {
+  margin-top: var(--space-3);
+}

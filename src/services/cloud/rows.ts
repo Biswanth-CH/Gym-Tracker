@@ -133,10 +133,13 @@ export function toPersonalRecord(row: RecordRow): PersonalRecord | null {
 
 export function toFormVideo(row: FormVideoRow): ExerciseFormVideo | null {
   if (!isFormVideoPlatform(row.platform) || !row.video_name?.trim() || !/^https?:\/\//i.test(row.video_url ?? '')) return null;
+  if (!row.exercise_id && !row.region_id && !row.muscle_id) return null;
   return {
     id: row.id,
     createdBy: row.created_by ?? null,
     exerciseId: row.exercise_id,
+    regionId: row.region_id ?? null,
+    muscleId: row.muscle_id ?? null,
     videoName: row.video_name.trim(),
     videoUrl: row.video_url,
     platform: row.platform,

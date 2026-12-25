@@ -2,8 +2,7 @@ import type { FormVideoPlatform } from '../types/gym';
 
 /**
  * Form-reference video links (Phase 7). Pure helpers: validation, platform detection and
- * official embed URLs. Nothing here fetches or scrapes a page; previews only use each
- * platform's own public embed endpoint, and only for URLs we can parse with certainty.
+ * the link that opens a video in its own app. Nothing here fetches or scrapes a page.
  */
 
 export const VIDEO_NAME_MAX_LENGTH = 80;
@@ -23,7 +22,6 @@ const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com'
 const YOUTU_BE_HOSTS = new Set(['youtu.be', 'www.youtu.be']);
 const INSTAGRAM_HOSTS = new Set(['instagram.com', 'www.instagram.com', 'm.instagram.com']);
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
-const INSTAGRAM_CODE = /^[A-Za-z0-9_-]{5,64}$/;
 
 export type ParsedVideoUrl =
   | { ok: true; url: string; detectedPlatform: FormVideoPlatform }
@@ -78,42 +76,18 @@ export function youtubeVideoId(rawUrl: string): string | null {
   return candidate && YOUTUBE_ID.test(candidate) ? candidate : null;
 }
 
-/** Instagram post / Reel / IGTV short code. */
-export function instagramPost(rawUrl: string): { kind: 'p' | 'reel' | 'tv'; code: string } | null {
-  let url: URL;
-  try {
-    url = new URL(rawUrl);
-  } catch {
-    return null;
-  }
-  if (!INSTAGRAM_HOSTS.has(url.hostname.toLowerCase())) return null;
-  const segments = url.pathname.split('/').filter(Boolean);
-  const kindSegment = segments[0] === 'reels' ? 'reel' : segments[0];
-  if ((kindSegment === 'p' || kindSegment === 'reel' || kindSegment === 'tv') && segments[1] && INSTAGRAM_CODE.test(segments[1])) {
-    return { kind: kindSegment, code: segments[1] };
-  }
-  return null;
+/**
+ * The link a tap opens. The YouTube app knows its normal links but not the ones made for embedding,
+ * so those become a normal one. Everything else stays as it was saved.
+ */
+export function videoLinkFor(rawUrl: string): string {
+  const id = /\/(?:embed|v)\/|youtube-nocookie\.com/i.test(rawUrl) ? youtubeVideoId(rawUrl) : null;
+  return id ? `https://www.youtube.com/watch?v=${id}` : rawUrl;
 }
 
-export type VideoPreview =
-  | { kind: 'youtube'; embedUrl: string; videoId: string }
-  | { kind: 'instagram'; embedUrl: string }
-  | { kind: 'link' };
-
-/**
- * Official embed URL when the link is certainly a public YouTube video or Instagram post/Reel;
- * otherwise a plain link card. YouTube uses the privacy-enhanced domain and never autoplays.
- */
-export function videoPreviewFor(rawUrl: string, platform: FormVideoPlatform): VideoPreview {
-  if (platform === 'YOUTUBE') {
-    const videoId = youtubeVideoId(rawUrl);
-    if (videoId) return { kind: 'youtube', videoId, embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&autoplay=0` };
-  }
-  if (platform === 'INSTAGRAM') {
-    const post = instagramPost(rawUrl);
-    if (post) return { kind: 'instagram', embedUrl: `https://www.instagram.com/${post.kind}/${post.code}/embed/` };
-  }
-  return { kind: 'link' };
+/** Shorts are filmed upright, so their picture already fills a phone. */
+export function fillsUpright(rawUrl: string): boolean {
+  return youtubeVideoId(rawUrl) !== null && /\/shorts\//i.test(rawUrl);
 }
 
 /** "youtube.com/watch?v=…" style label: host + path, without protocol or a trailing slash. */

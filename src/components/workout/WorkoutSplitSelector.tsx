@@ -183,9 +183,7 @@ export function WorkoutSplitSelector({
                   {
                     id: 'duplicate',
                     label: `Duplicate ${BUILT_IN_PPL_NAME} as a custom split`,
-                    text: 'Duplicate',
-                    icon: <Copy size={20} aria-hidden="true" />,
-                    tone: 'accent',
+                    icon: <Copy size={18} aria-hidden="true" />,
                     disabled: busyKey !== null,
                     onSelect: () => void run('duplicate:ppl', () => onDuplicateWorkoutSplit(BUILT_IN_PPL_NAME, PPL_DAYS), false),
                   },
@@ -219,9 +217,9 @@ export function WorkoutSplitSelector({
                     {
                       id: 'save',
                       label: `Save ${activeWorkoutSplit.splitName} as a split`,
-                      text: 'Save',
-                      icon: <Pencil size={20} aria-hidden="true" />,
-                      tone: 'accent',
+                      word: 'Save',
+                      icon: <Pencil size={18} aria-hidden="true" />,
+                      tone: 'done',
                       onSelect: () => {
                         setIsOpen(false);
                         onSaveLegacySplit(activeWorkoutSplit.splitName, activeWorkoutSplit.days);
@@ -255,8 +253,8 @@ export function WorkoutSplitSelector({
                       {
                         id: 'edit',
                         label: `Edit ${template.splitName}`,
-                        text: 'Edit',
-                        icon: <Pencil size={20} aria-hidden="true" />,
+                        icon: <Pencil size={18} aria-hidden="true" />,
+                        tone: 'edit',
                         disabled: busyKey !== null,
                         testId: 'split-edit',
                         onSelect: () => {
@@ -267,9 +265,7 @@ export function WorkoutSplitSelector({
                       {
                         id: 'duplicate',
                         label: `Duplicate ${template.splitName}`,
-                        text: 'Duplicate',
-                        icon: <Copy size={20} aria-hidden="true" />,
-                        tone: 'accent',
+                        icon: <Copy size={18} aria-hidden="true" />,
                         disabled: busyKey !== null,
                         testId: 'split-duplicate',
                         onSelect: () => void run(`duplicate:${template.id}`, () => onDuplicateWorkoutSplit(template.splitName, template.days, template.id), false),
@@ -277,8 +273,7 @@ export function WorkoutSplitSelector({
                       {
                         id: 'delete',
                         label: `Delete ${template.splitName}`,
-                        text: 'Delete',
-                        icon: <Trash2 size={20} aria-hidden="true" />,
+                        icon: <Trash2 size={18} aria-hidden="true" />,
                         tone: 'danger',
                         disabled: busyKey !== null,
                         testId: 'split-delete',

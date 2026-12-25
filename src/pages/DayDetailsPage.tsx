@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { BedDouble, ChevronDown, Droplets, StretchHorizontal } from 'lucide-react';
+import { CardArt, PageArt } from '../components/art/CardArt';
+import { BedDouble, ChevronDown, Droplets, Flame, Snowflake, StretchHorizontal } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
-import { MuscleGroupCard } from '../components/workout/MuscleCards';
+import { MuscleGroupTile } from '../components/workout/MuscleTile';
 import { StretchSection } from '../components/stretch/StretchSection';
 import { REST_DAY_RECOVERY } from '../constants/stretches';
 import { MUSCLE_GROUPS_BY_ID } from '../constants/muscleGroups';
@@ -28,15 +29,17 @@ const RECOVERY_TIPS = [
 
 type StretchPane = 'pre' | 'post' | 'recovery' | null;
 
-function StretchToggle({ label, isOpen, controls, onToggle }: { label: string; isOpen: boolean; controls: string; onToggle: () => void }) {
+function StretchToggle({ label, feel, isOpen, controls, onToggle }: { label: string; feel: 'warm' | 'cool'; isOpen: boolean; controls: string; onToggle: () => void }) {
   return (
     <button
       type="button"
-      className={`button button--ghost stretch-toggle${isOpen ? ' is-active' : ''}`}
+      className={`button button--ghost stretch-toggle thing--${feel}${isOpen ? ' is-active' : ''}`}
       aria-expanded={isOpen}
       aria-controls={controls}
       onClick={onToggle}
     >
+      <CardArt kind={feel} />
+      {feel === 'warm' ? <Flame size={16} aria-hidden="true" /> : <Snowflake size={16} aria-hidden="true" />}
       {label}
       <ChevronDown size={16} className="stretch-toggle__chevron" aria-hidden="true" />
     </button>
@@ -65,6 +68,7 @@ export function DayDetailsPage({ day, onBack, onSelectMuscleGroup }: DayDetailsP
       </nav>
 
       <header className="day-heading" aria-labelledby="day-heading">
+        <PageArt kind={isRestDay ? 'rest' : 'plate'} />
         <h1 id="day-heading" className="page-title">
           {day.dayName}
         </h1>
@@ -84,7 +88,7 @@ export function DayDetailsPage({ day, onBack, onSelectMuscleGroup }: DayDetailsP
               Stretches
             </h2>
             <div className="stretch-toggle-row stretch-toggle-row--single">
-              <StretchToggle label="Recovery" isOpen={pane === 'recovery'} controls="rest-recovery" onToggle={() => toggle('recovery')} />
+              <StretchToggle label="Recovery" feel="cool" isOpen={pane === 'recovery'} controls="rest-recovery" onToggle={() => toggle('recovery')} />
             </div>
           </section>
           {pane === 'recovery' && (
@@ -113,8 +117,8 @@ export function DayDetailsPage({ day, onBack, onSelectMuscleGroup }: DayDetailsP
               Stretches
             </h2>
             <div className="stretch-toggle-row" role="group" aria-label="Stretches">
-              <StretchToggle label="Warm-up" isOpen={pane === 'pre'} controls="pre-workout" onToggle={() => toggle('pre')} />
-              <StretchToggle label="Cool-down" isOpen={pane === 'post'} controls="post-workout" onToggle={() => toggle('post')} />
+              <StretchToggle label="Warm-up" feel="warm" isOpen={pane === 'pre'} controls="pre-workout" onToggle={() => toggle('pre')} />
+              <StretchToggle label="Cool-down" feel="cool" isOpen={pane === 'post'} controls="post-workout" onToggle={() => toggle('post')} />
             </div>
           </section>
           {pane === 'pre' && (
@@ -137,7 +141,7 @@ export function DayDetailsPage({ day, onBack, onSelectMuscleGroup }: DayDetailsP
             <h2 id="train-heading" className="section__title">
               Choose Muscle Group
             </h2>
-            <ul className="card-list">
+            <ul className="muscle-tiles">
               {muscleGroups.map((group) => {
                 // Only the regions / variations chosen in the active split for this day.
                 const regionIds = selectedRegionIds(selection, group.id);
@@ -145,7 +149,7 @@ export function DayDetailsPage({ day, onBack, onSelectMuscleGroup }: DayDetailsP
                 const exerciseCount = new Set(regionIds.flatMap((regionId) => selectedExerciseIds(selection, group.id, regionId))).size;
                 return (
                   <li key={group.id}>
-                    <MuscleGroupCard group={group} regions={regions} exerciseCount={exerciseCount} onSelect={onSelectMuscleGroup} />
+                    <MuscleGroupTile group={group} regions={regions} exerciseCount={exerciseCount} onSelect={onSelectMuscleGroup} />
                   </li>
                 );
               })}

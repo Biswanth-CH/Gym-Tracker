@@ -1,6 +1,6 @@
 import { DataGate } from '../components/DataGate';
 import { EXERCISES_BY_ID } from '../constants/exerciseLibrary';
-import { ExerciseLibraryPage, LeaderboardPage, SharedExercisePage, SharedTimerPage } from '../pages';
+import { ExerciseLibraryPage, LeaderboardPage, SharedExercisePage, SharedTimerPage, VideosPage } from '../pages';
 import { tablesFor } from '../store/routeTables';
 import type { HubRoute, Profile, Route } from '../types/gym';
 
@@ -10,6 +10,13 @@ export function HubScreens({ route, profiles, navigate }: { route: Exclude<HubRo
     return (
       <DataGate page={route.name} needs={tablesFor(route)}>
         {() => <LeaderboardPage profiles={profiles} onOpenProfile={(profile) => navigate({ name: 'dashboard', profileId: profile.id })} />}
+      </DataGate>
+    );
+  }
+  if (route.name === 'videos') {
+    return (
+      <DataGate page={route.name} needs={tablesFor(route)}>
+        {() => <VideosPage muscleId={route.muscleId} regionId={route.regionId} navigate={navigate} />}
       </DataGate>
     );
   }

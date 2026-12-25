@@ -154,20 +154,8 @@ export function ProfileDashboard({ profile, onSelectDay, onOpenToday, onOpenSett
   }
 
   return (
-    <div className="page page--wide plan-page">
-      {/* Today's data status at the right of the title. It opens the Today page. */}
-      <TabHeader title="Plan">
-        <button
-          type="button"
-          className={`today-log-button today-log-button--${todayStatus.tone}`}
-          onClick={onOpenToday}
-          aria-label={`${todayStatus.label} (${todayStatus.done} of ${todayStatus.total} logged). Open today’s attendance and weight`}
-          data-testid="today-log-button"
-          data-tone={todayStatus.tone}
-        >
-          <CalendarCheck size={16} aria-hidden="true" /> {todayStatus.label}
-        </button>
-      </TabHeader>
+    <div className="page page--wide plan-page gym-floor">
+      <TabHeader title="Plan" />
       <div className="dashboard-header">
         <div className="dashboard-identity-row" data-testid="dashboard-identity-row">
           <button type="button" className="profile-identity profile-identity--button" onClick={onOpenSettings} aria-label={`${profile.name}: open profile settings`} data-testid="weekly-profile-settings">
@@ -175,6 +163,17 @@ export function ProfileDashboard({ profile, onSelectDay, onOpenToday, onOpenSett
             <span className="profile-identity__text">
               <span className="profile-identity__name">{profile.name}</span>
             </span>
+          </button>
+          {/* Today's data status. It opens the Today page. */}
+          <button
+            type="button"
+            className={`today-log-button today-log-button--${todayStatus.tone}`}
+            onClick={onOpenToday}
+            aria-label={`${todayStatus.label} (${todayStatus.done} of ${todayStatus.total} logged). Open today’s attendance and weight`}
+            data-testid="today-log-button"
+            data-tone={todayStatus.tone}
+          >
+            <CalendarCheck size={16} aria-hidden="true" /> {todayStatus.label}
           </button>
         </div>
         <div className="plan-heading">

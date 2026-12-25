@@ -114,6 +114,7 @@ export function RestTimerControls({ live, onHide }: { live: boolean; onHide?: ()
       <div className={`rest-timer rest-timer--${state.status}`} data-testid="rest-timer">
         <div className="rest-timer__dial">
           <svg viewBox="0 0 200 200" className="rest-timer__ring" aria-hidden="true">
+            <circle className="rest-timer__ticks" cx="100" cy="100" r={74} pathLength={360} />
             <circle className="rest-timer__track" cx="100" cy="100" r={RADIUS} />
             <circle
               className="rest-timer__progress"
@@ -125,6 +126,7 @@ export function RestTimerControls({ live, onHide }: { live: boolean; onHide?: ()
               data-testid="rest-timer-progress"
               data-progress={progress.toFixed(3)}
             />
+            <path className="rest-timer__hand" d="M162 100h16" style={{ transform: `rotate(${progress * 360}deg)` }} />
           </svg>
           <div className="rest-timer__readout">
             {/* role=timer is not announced continuously; completion is announced via the provider's live region. */}

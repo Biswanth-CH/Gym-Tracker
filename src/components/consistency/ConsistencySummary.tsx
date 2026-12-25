@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, Dumbbell, Flame, Gauge, Trophy, XCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Dumbbell, Flame, Trophy, XCircle } from 'lucide-react';
+import { InfoHint } from '../ui/InfoHint';
 import { AnimatedNumber } from '../ui/AnimatedNumber';
 import { formatPercentage, type MonthInfo, type PeriodStats } from '../../utils/consistencyUtils';
 
@@ -50,10 +51,13 @@ export function ConsistencySummary({
       </div>
 
       {/* Ring with just the percentage, then three matching tiles: same layout, icon and units in each. */}
-      <div className="summary-hero" data-testid="stat-row-attendance">
+      <div className="summary-hero thing thing--weight-plate" data-testid="stat-row-attendance">
         <div className="summary-hero__top">
           <div className="summary-ring" role="img" aria-label={`Consistency ${formatPercentage(stats.percentage)}`}>
             <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle className="summary-ring__plate" cx="60" cy="60" r="59" />
+              <circle className="summary-ring__groove" cx="60" cy="60" r="42" />
+              <circle className="summary-ring__hub" cx="60" cy="60" r="33" />
               <circle className="summary-ring__track" cx="60" cy="60" r="52" pathLength={100} />
               <circle className="summary-ring__value" cx="60" cy="60" r="52" pathLength={100} style={{ strokeDasharray: `${percentage} 100`, opacity: percentage > 0 ? 1 : 0 }} />
             </svg>
@@ -63,7 +67,7 @@ export function ConsistencySummary({
           </div>
           <div className="summary-hero__text">
             <p className="summary-hero__title">
-              <Gauge size={16} aria-hidden="true" /> Consistency
+              Consistency <InfoHint about="consistency" text="Gym days you went, out of all gym days so far. Sundays don’t break a streak." />
             </p>
             <p className="summary-hero__sub">
               <span data-testid="stat-visits-of">{stats.visits}</span> of <span data-testid="stat-valid">{stats.validDays}</span> gym days{isCurrentMonth ? ' so far' : ''}
@@ -90,7 +94,7 @@ export function ConsistencySummary({
             </dd>
             <dd className="summary-tile__unit">days</dd>
           </div>
-          <div className="summary-tile summary-tile--streak" title="Sundays don’t break a streak">
+          <div className="summary-tile summary-tile--streak">
             <dt>
               <Flame size={16} aria-hidden="true" /> Streak
             </dt>

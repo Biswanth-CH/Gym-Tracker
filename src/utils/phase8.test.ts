@@ -322,8 +322,8 @@ describe('shared form videos', () => {
     expect(splitVisibleVideos(all, new Set()).visible.map((v) => v.id)).toEqual(['a', 'b', 'c']); // another profile / unhidden
   });
   it('edit and delete warnings say they affect everyone', () => {
-    expect(EDIT_SHARED_VIDEO_WARNING).toBe('Editing this form video will update it for all users and profiles. Are you sure you want to continue?');
-    expect(DELETE_SHARED_VIDEO_WARNING).toBe('Deleting this form video will remove it for all users and profiles. Are you sure you want to continue?');
+    expect(EDIT_SHARED_VIDEO_WARNING).toBe('This changes it for everyone.');
+    expect(DELETE_SHARED_VIDEO_WARNING).toBe('This removes it for everyone.');
   });
 });
 

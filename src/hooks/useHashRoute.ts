@@ -11,6 +11,7 @@ import { parentRoute, routeChain, routeKey } from '../utils/routeParent';
  *
  *   #/
  *   #/new-profile                (Add profile)
+ *   #/videos[/<muscle>[/<region>]]
  *   #/leaderboard | #/exercises[/<exercise>] | #/timer   (shared Profiles section)
  *   #/profile/<id>
  *   #/profile/<id>/today         (today's attendance + weight)
@@ -45,6 +46,7 @@ export function parseHash(hash: string): Route {
   if (s[0] === 'leaderboard') return { name: 'leaderboard' };
   if (s[0] === 'new-profile') return { name: 'profile-new' };
   if (s[0] === 'timer') return { name: 'shared-timer' };
+  if (s[0] === 'videos') return { name: 'videos', ...(s[1] ? { muscleId: s[1] } : {}), ...(s[1] && s[2] ? { regionId: s[2] } : {}) };
   if (s[0] === 'exercises') return s[1] ? { name: 'shared-exercise', exerciseId: s[1] } : { name: 'shared-exercises' };
   if (s[0] !== 'profile' || !s[1]) return { name: 'profiles' };
   const profileId = s[1];
@@ -107,6 +109,8 @@ export function routeToHash(route: Route): string {
       return '#/new-profile';
     case 'leaderboard':
       return '#/leaderboard';
+    case 'videos':
+      return ['#/videos', route.muscleId, route.muscleId && route.regionId].filter(Boolean).map((part, i) => (i === 0 ? part : enc(part as string))).join('/');
     case 'shared-timer':
       return '#/timer';
     case 'shared-exercises':

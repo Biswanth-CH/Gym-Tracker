@@ -49,7 +49,7 @@ export function LibraryFilterBar({ filters, onChange, showFavorites }: LibraryFi
 
   const option = (key: string, label: string, selected: boolean, onPick: () => void) => (
     <li key={key}>
-      <button type="button" role="radio" aria-checked={selected} className={`filter-option${selected ? ' is-selected' : ''}`} onClick={onPick} data-testid={`filter-option-${key}`}>
+      <button type="button" role="radio" aria-checked={selected} className={`filter-option row-light${selected ? ' is-selected' : ''}`} onClick={onPick} data-testid={`filter-option-${key}`}>
         <span>{label}</span>
         {selected && <Check size={20} aria-hidden="true" />}
       </button>

@@ -1,4 +1,5 @@
 import { currentMotionLevel } from './motion';
+import { LIT_ROW } from './rowLight';
 
 /** A finger that starts to scroll is gone before this, so scrolling never presses anything. */
 const TOUCH_DELAY_MS = 40;
@@ -9,10 +10,10 @@ const UP_MS = 240;
 const EASE = 'cubic-bezier(0.25, 0.9, 0.3, 1)';
 
 const CONTROLS = 'button, a[href], [role="button"], [role="option"], summary';
-/** These move by themselves: two effects on one control would fight. */
-const OWN_MOTION = '.bottom-nav, .drag-seg, input, [data-no-press]';
+/** These move or light up by themselves: two effects on one control would fight. */
+const OWN_MOTION = `.bottom-nav, .drag-seg, input, [data-no-press], ${LIT_ROW}`;
 /** Cards that are one big button. Some hold a button stretched over the whole card. */
-const CARDS = '.profile-tile, .day-card, .muscle-card, .exercise-card, .profile-card, .library-row, .stat-card, .split-option';
+const CARDS = '.profile-tile, .day-card, .muscle-tile, .exercise-card, .profile-card, .stat-card';
 
 interface Press {
   id: number;

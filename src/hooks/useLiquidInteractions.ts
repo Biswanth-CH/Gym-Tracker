@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { HERO_SELECTOR, armHeroTransition } from '../utils/heroTransition';
 import { currentMotionLevel } from '../utils/motion';
 import { startPress } from '../utils/press';
+import { startRowLight } from '../utils/rowLight';
 import { bounceNav, setNavSize } from '../utils/navMotion';
 import { navAt, nextNavScroll, sizeFor, type NavScroll } from '../utils/navSize';
 import { scroller } from '../utils/scroller';
@@ -9,7 +10,7 @@ import { PAGE_EVENT } from './useHashRoute';
 
 /** Surfaces that light up under the finger (a soft specular spot follows the touch point). */
 const PRESSABLE =
-  '.button, .chip-button, .day-card, .muscle-card, .profile-tile, .profile-card, .overview-link, .library-row__open, .exercise-card, .split-option, .leaderboard__item, .stat-card, .segmented__option, .quick-actions__item';
+  '.button, .chip-button, .day-card, .muscle-tile, .profile-tile, .profile-card, .exercise-card, .leaderboard__item, .stat-card, .segmented__option, .quick-actions__item';
 
 /**
  * Liquid Glass interactions (one listener each, passive, rAF-throttled):
@@ -84,10 +85,11 @@ export function useLiquidInteractions(): void {
       const card = event.target instanceof Element ? (event.target.closest(HERO_SELECTOR) as HTMLElement | null) : null;
       if (!card || card.closest('.modal')) return;
       // A button stretched over a card (e.g. the profile tile) morphs the whole card.
-      armHeroTransition((card.closest('.profile-tile, .day-card, .muscle-card') as HTMLElement | null) ?? card);
+      armHeroTransition((card.closest('.profile-tile, .day-card, .muscle-tile') as HTMLElement | null) ?? card);
     };
 
     const stopPress = startPress();
+    const stopRowLight = startRowLight();
     // Scroll events of an element don't bubble, so they are caught on the way down.
     document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     document.addEventListener('touchstart', onHand, { passive: true, capture: true });
@@ -98,6 +100,7 @@ export function useLiquidInteractions(): void {
     update();
     return () => {
       stopPress();
+      stopRowLight();
       document.removeEventListener('scroll', onScroll, { capture: true });
       document.removeEventListener('touchstart', onHand, { capture: true });
       document.removeEventListener('wheel', onHand, { capture: true });

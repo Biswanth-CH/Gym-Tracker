@@ -16,6 +16,8 @@ export function tablesFor(route: Route): readonly LoadKey[] {
     case 'leaderboard':
     case 'monthly-statistics':
       return ['attendance_records:all'];
+    case 'videos':
+      return ['exercise_form_videos', 'account_hidden_form_videos'];
     case 'weight-data':
       return ['body_weight_entries:all'];
     case 'day':
@@ -29,7 +31,7 @@ export function tablesFor(route: Route): readonly LoadKey[] {
       return ['profile_workout_plans', 'profile_favorite_exercises', 'daily_exercise_selections', 'exercise_personal_records'];
     case 'exercise':
     case 'library-exercise':
-      return ['profile_workout_plans', 'profile_favorite_exercises', 'daily_exercise_selections', 'exercise_personal_records', 'exercise_set_templates', 'daily_set_tracker_states', 'exercise_form_videos', 'profile_hidden_form_videos'];
+      return ['profile_workout_plans', 'profile_favorite_exercises', 'daily_exercise_selections', 'exercise_personal_records', 'exercise_set_templates', 'daily_set_tracker_states'];
     default:
       return [];
   }

@@ -26,6 +26,7 @@ import type { LockedArea } from '../services/tabLocks';
 import { tablesFor } from '../store/routeTables';
 import type { HubRoute, Profile, ProfileInput, Route } from '../types/gym';
 import { activeNavTab } from '../utils/navTabs';
+import { videosRoute } from '../utils/videoPlaces';
 import { allowedExerciseIdsByRegion } from '../utils/workoutSelection';
 
 /** The part of the profile a page belongs to, for the PIN lock. */
@@ -105,6 +106,7 @@ export function ProfileScreens({
           onOpenWeightData={() => navigate({ name: 'weight-data', profileId, from: 'overview' })}
           onOpenMonthlyStatistics={() => navigate({ name: 'monthly-statistics', profileId, from: 'overview' })}
           onOpenEdit={() => navigate({ name: 'profile-edit', profileId })}
+          onSave={onUpdateProfile}
           onOpenBody={() => navigate({ name: 'profile-edit', profileId, step: 'body' })}
           onOpenLook={() => navigate({ name: 'profile-edit', profileId, step: 'look' })}
           onOpenSecurity={() => navigate({ name: 'security', profileId })}
@@ -179,6 +181,8 @@ export function ProfileScreens({
       if (route.name === 'library-muscle') {
         return (
           <MuscleGroupPage
+            profile={profile}
+            onSeeVideos={() => navigate({ name: 'videos', muscleId: libraryMuscleId })}
             backLabel="Exercises"
             group={libraryGroup}
             regions={libraryGroup.regions}
@@ -202,6 +206,7 @@ export function ProfileScreens({
             region={libraryRegion}
             category={route.category}
             onBack={openLibraryGroup}
+            onSeeVideos={() => navigate({ name: 'videos', muscleId: libraryMuscleId, regionId: libraryRegionId })}
             onChangeCategory={(category) =>
               navigate({ name: 'library-region', profileId, muscleId: libraryMuscleId, regionId: libraryRegionId, category }, { replace: true })
             }
@@ -231,6 +236,7 @@ export function ProfileScreens({
             region={libraryRegion}
             exercise={libraryExercise}
             onBack={() => navigate(libraryExerciseRoute)}
+            onSeeAll={() => navigate(videosRoute({ kind: 'exercise', id: libraryExercise.id }))}
           />
         );
       }
@@ -277,6 +283,8 @@ export function ProfileScreens({
     if (route.name === 'muscle') {
       return (
         <MuscleGroupPage
+          profile={profile}
+          onSeeVideos={() => navigate({ name: 'videos', muscleId })}
           backLabel={day.dayName}
           group={group}
           regions={group.regions.filter((region) => allowedByRegion.has(region.id))}
@@ -303,6 +311,7 @@ export function ProfileScreens({
           category={route.category}
           allowedExerciseIds={allowedExerciseIds}
           onBack={openGroup}
+          onSeeVideos={() => navigate({ name: 'videos', muscleId, regionId })}
           onChangeCategory={(category) => navigate({ name: 'region', profileId, dayId, muscleId, regionId, category }, { replace: true })}
           onSelectExercise={(exercise) => navigate({ name: 'exercise', profileId, dayId, muscleId, regionId, exerciseId: exercise.id })}
         />
@@ -318,7 +327,7 @@ export function ProfileScreens({
     const exerciseRoute = { name: 'exercise' as const, profileId, dayId, muscleId, regionId, exerciseId: exercise.id };
     if (route.view === 'form') {
       return (
-        <ExerciseFormVideosPage key={`${profileId}:${exercise.id}:form`} profile={profile} group={group} region={region} exercise={exercise} onBack={() => navigate(exerciseRoute)} />
+        <ExerciseFormVideosPage key={`${profileId}:${exercise.id}:form`} profile={profile} group={group} region={region} exercise={exercise} onBack={() => navigate(exerciseRoute)} onSeeAll={() => navigate(videosRoute({ kind: 'exercise', id: exercise.id }))} />
       );
     }
 

@@ -94,8 +94,7 @@ body {
   margin-bottom: var(--space-3);
 }
 
-.page-subtitle,
-.section__meta {
+.page-subtitle {
   color: var(--color-text-muted);
 }
 
@@ -111,47 +110,7 @@ body::before {
   overflow: hidden;
   pointer-events: none;
   contain: strict;
-  background:
-    radial-gradient(120% 70% at 50% -20%, rgba(var(--color-brand-rgb), 0.1), transparent 60%),
-    var(--color-bg);
-}
-
-.liquid-backdrop__blob {
-  position: absolute;
-  width: 90vmax;
-  height: 90vmax;
-  border-radius: 50%;
-  opacity: 0.9;
-  will-change: transform;
-  animation: lg-drift 32s ease-in-out infinite alternate;
-}
-
-.liquid-backdrop__blob--a {
-  top: -45vmax;
-  left: -35vmax;
-  background: radial-gradient(closest-side, rgba(var(--color-brand-rgb), 0.24), rgba(var(--color-brand-rgb), 0) 100%);
-}
-
-.liquid-backdrop__blob--b {
-  top: 10vmax;
-  right: -50vmax;
-  background: radial-gradient(closest-side, rgba(110, 140, 255, 0.16), rgba(110, 140, 255, 0) 100%);
-  animation-duration: 40s;
-  animation-delay: -12s;
-}
-
-.liquid-backdrop__blob--c {
-  bottom: -55vmax;
-  left: -10vmax;
-  background: radial-gradient(closest-side, rgba(var(--color-brand-rgb), 0.13), rgba(var(--color-brand-rgb), 0) 100%);
-  animation-duration: 46s;
-  animation-delay: -24s;
-}
-
-@keyframes lg-drift {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(8vmax, 6vmax, 0) scale(1.08); }
-  100% { transform: translate3d(-6vmax, 10vmax, 0) scale(0.96); }
+  background: radial-gradient(130% 75% at 100% 0%, rgba(var(--color-brand-rgb), 0.12), rgba(var(--color-brand-rgb), 0.055) 40%, transparent), var(--color-bg);
 }
 
 /* ---------- Content glass ---------- */
@@ -159,15 +118,12 @@ body::before {
 .profile-tile,
 .profile-card,
 .stat-card,
-.overview-link,
-.muscle-card,
 .exercise-card,
 .library-row,
 .leaderboard__item,
 .today-log,
 .month-switcher,
 .media-viewer,
-.form-video-card,
 .empty-state,
 .month-card,
 .stretch-card,
@@ -180,7 +136,6 @@ body::before {
 }
 
 .detail-card,
-.muscle-card,
 .day-card,
 .today-log,
 .leaderboard__item,
@@ -191,14 +146,12 @@ body::before {
 .exercise-card,
 .stretch-card,
 .month-card,
-.form-video-card,
 .media-viewer,
 .empty-state {
   border-radius: var(--radius-lg);
 }
 
-.stat-card,
-.overview-link {
+.stat-card {
   border-radius: var(--radius-lg);
 }
 
@@ -206,7 +159,6 @@ body::before {
 .detail-card,
 .today-log,
 .month-card,
-.form-video-card,
 .profile-tile,
 .stretch-card,
 .card-stack__card,
@@ -216,7 +168,6 @@ body::before {
   --inner-radius: var(--radius-in-card);
 }
 
-.muscle-card,
 .exercise-card,
 .library-row,
 .media-viewer {
@@ -257,11 +208,10 @@ body::before {
 .icon-button,
 .segmented__option,
 .today-toggle,
-.muscle-card,
+.muscle-tile,
 .day-card,
 .profile-tile,
 .profile-card,
-.overview-link,
 .library-row__open,
 .exercise-card,
 .split-option,
@@ -275,14 +225,11 @@ body::before {
   -webkit-tap-highlight-color: transparent;
 }
 
-.muscle-card:active,
 .profile-tile:active,
 .profile-card:active,
 .exercise-card:active,
-.split-option:active,
 .stat-card:active,
 .leaderboard__item:active,
-.overview-link:active,
 .button--ghost:active:not(:disabled),
 .chip-button:active:not(:disabled) {
   background-image: var(--lg-press), var(--lg-sheen);
@@ -307,10 +254,6 @@ body::before {
     inset 0 1px 0.5px rgba(255, 255, 255, 0.55),
     inset 0 -1px 1px rgba(0, 0, 0, 0.18),
     0 8px 24px -8px rgba(var(--color-brand-rgb), 0.6);
-}
-
-.button--primary:hover {
-  background-color: var(--color-brand-hover);
 }
 
 .button--primary:active:not(:disabled) {
@@ -572,9 +515,6 @@ body::before {
     background-color: var(--color-surface-raised-solid);
   }
 
-  .liquid-backdrop__blob {
-    display: none;
-  }
 }
 
 /* ---------- Motion off / reduced (profile setting or OS) ---------- */
@@ -587,11 +527,6 @@ html[data-motion='reduced'] *::after {
   animation-delay: 0ms !important;
 }
 
-html[data-motion='off'] .liquid-backdrop__blob,
-html[data-motion='reduced'] .liquid-backdrop__blob {
-  animation: none !important;
-}
-
 html[data-motion='reduced'] .page-transition > *,
 html[data-motion='reduced'] .page-transition .page > * {
   animation-name: lg-fade-in !important;
@@ -602,10 +537,6 @@ html[data-motion='reduced'] .page-transition .page > * {
   *::before,
   *::after {
     animation-delay: 0ms !important;
-  }
-
-  .liquid-backdrop__blob {
-    animation: none !important;
   }
 
   .page-transition > *,
@@ -655,7 +586,6 @@ html::-webkit-scrollbar,
 .page,
 .page--wide,
 .page--tracker,
-.page--wide:has(.exercise-layout),
 .page--wide.page--exercise {
   max-width: var(--page-max);
 }
@@ -1083,19 +1013,16 @@ canvas {
   color: var(--color-text);
   font-size: var(--text-base);
   text-align: left;
+  text-decoration: none;
   transition: background-color 200ms var(--ease);
 }
 
 .settings-row + .settings-row {
-  border-top: 1px solid var(--color-border);
+  background: var(--line-fade) top / 100% 1px no-repeat;
 }
 
 .settings-row:last-child {
   margin-bottom: calc(-1 * var(--space-2));
-}
-
-.settings-row:is(button, label):active {
-  background-color: rgba(255, 255, 255, 0.06);
 }
 
 .settings-row.is-disabled {
@@ -1402,7 +1329,7 @@ html[data-hero='running'] .page-transition > * {
 
 .day-card,
 .profile-tile,
-.muscle-card,
+.muscle-tile,
 .exercise-card,
 .split-option {
   -webkit-touch-callout: none;
@@ -1835,8 +1762,15 @@ html[data-peek] .page-transition::after {
   opacity: 0.5;
 }
 
+/* Always two lines high, so the chart below doesn't jump while a finger slides over it. */
 .progress-summary--merged .progress-summary__range {
+  min-height: 40px;
   margin: 0;
+  line-height: 20px;
+}
+
+.progress-summary__range > span {
+  display: block;
 }
 
 .progress-summary__more {
@@ -1905,9 +1839,23 @@ html[data-section='hub'] {
   background-color: #000;
 }
 
-/* Plain black here, no coloured glow. */
+/* Black, with a very dim white light from the top right and the bottom left corner that dissolves. */
+html[data-section='hub'] {
+  --hub-glow-low: radial-gradient(120% 62% at 0% 100%, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.075) 28%, rgba(255, 255, 255, 0.03) 58%, transparent);
+}
+
 html[data-section='hub'] .liquid-backdrop {
-  display: none;
+  background:
+    radial-gradient(120% 62% at 100% 0%, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.075) 28%, rgba(255, 255, 255, 0.03) 58%, transparent),
+    var(--hub-glow-low),
+    var(--color-bg);
+}
+
+/* The fade behind the bottom bar carries the same light, so the corner is not cut off by black. */
+html[data-section='hub'] .bottom-nav::before {
+  background: var(--hub-glow-low) left bottom / 100% 100vh no-repeat, var(--color-bg);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 24px);
+  mask-image: linear-gradient(180deg, transparent, #000 24px);
 }
 
 /* Primary buttons read as polished black ink with a white rim. */
@@ -2038,12 +1986,6 @@ html[data-section='hub'] .button--primary {
 
 .leaderboard-page__metrics .segmented__option {
   flex: 1;
-}
-
-.leaderboard-page__empty {
-  margin: var(--space-3) 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
 }
 
 .podium {
@@ -2624,10 +2566,6 @@ html[data-motion='off'] .rank-list > li {
   border-radius: 50%;
   background: none;
   box-shadow: none;
-}
-
-.theme-picker .theme-swatch__label {
-  display: none;
 }
 
 .theme-picker .theme-swatch__dot {
@@ -3282,10 +3220,6 @@ html[data-motion='reduced'] .leaderboard-page .odometer__reel {
   cursor: pointer;
 }
 
-.filter-option:hover {
-  background: rgba(255, 255, 255, 0.05);
-}
-
 .filter-option.is-selected {
   border-color: rgba(var(--color-brand-rgb), 0.5);
   background: rgba(var(--color-brand-rgb), 0.12);
@@ -3346,12 +3280,6 @@ html[data-motion='reduced'] .leaderboard-page .odometer__reel {
    ========================================================= */
 :root {
   --lg-blur-floating: blur(18px) saturate(150%);
-}
-
-/* The background glow stays still (moving it forced every glass layer to re-blur each frame). */
-.liquid-backdrop__blob {
-  animation: none;
-  will-change: auto;
 }
 
 /* Full-screen dim behind a lifted card: plain dark tint, no blur layer sitting over every page. */
@@ -3590,11 +3518,6 @@ html[data-motion='off'] .drag-seg__pill {
   margin: 0 0 var(--space-2);
 }
 
-.stretch-section__intro {
-  margin: 0 0 var(--space-4);
-  line-height: 1.45;
-}
-
 .stretch-card__body {
   gap: 4px;
 }
@@ -3618,17 +3541,6 @@ html[data-motion='off'] .drag-seg__pill {
 
 .info-carousel__card .detail-card > :nth-last-child(2):not(.card-bottom-action) {
   margin-bottom: var(--space-3);
-}
-
-.info-carousel__card .pr-panel__empty {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.info-carousel__card .pr-panel__empty > .button {
-  margin-top: auto;
 }
 
 /* ---------- Going back (swipe or the phone's Back): the parent page dissolves in ---------- */
@@ -3686,24 +3598,6 @@ html[data-enter='dissolve'] .podium * {
 }
 
 /* ---------- Profile cards: background only; with no picture, the initial is the art ---------- */
-.profile-tile--name-art {
-  background-color: color-mix(in srgb, var(--color-brand) 18%, #0b0c0f);
-  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 55%);
-}
-
-.profile-tile__name-art {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding-bottom: 18%;
-  color: rgba(255, 255, 255, 0.16);
-  font-size: clamp(4rem, 22vw, 6.5rem);
-  font-weight: var(--weight-brand);
-  letter-spacing: -0.04em;
-  line-height: 1;
-  pointer-events: none;
-}
 
 /* Released mid-drag: the pill glides back (or on) slowly with a soft overshoot, not a snap. */
 :root {
@@ -3909,8 +3803,7 @@ html[data-enter='dissolve'] .podium * {
 }
 
 /* ---------- Carousel card buttons: one size, full card width, bottom centre ---------- */
-.info-carousel__card .card-bottom-action,
-.info-carousel__card .pr-panel__empty > .button {
+.info-carousel__card .card-bottom-action {
   align-self: stretch;
   width: 100%;
   min-width: 0;
@@ -3919,11 +3812,6 @@ html[data-enter='dissolve'] .podium * {
   padding-block: 8px;
   justify-content: center;
   font-size: var(--text-sm);
-}
-
-.info-carousel__card .pr-panel__empty {
-  align-items: stretch;
-  text-align: center;
 }
 
 /* Same inner padding on every carousel card, so their buttons are the same width. */

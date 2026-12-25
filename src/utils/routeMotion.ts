@@ -13,6 +13,7 @@ const DEPTH: Record<Route['name'], number> = {
   profiles: 0,
   'profile-new': 1,
   leaderboard: 0,
+  videos: 0,
   'shared-exercises': 0,
   'shared-timer': 0,
   'shared-exercise': 1,
@@ -37,6 +38,7 @@ const DEPTH: Record<Route['name'], number> = {
 };
 
 export function routeDepth(route: Route): number {
+  if (route.name === 'videos') return route.regionId ? 2 : route.muscleId ? 1 : 0;
   return DEPTH[route.name] ?? 0;
 }
 

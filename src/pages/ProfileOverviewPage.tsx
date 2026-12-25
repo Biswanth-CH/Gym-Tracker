@@ -1,21 +1,23 @@
 import { useMemo, useState } from 'react';
-import { BarChart3, Flame, Lock, LogOut, Palette, Pencil, Scale, Star, Users } from 'lucide-react';
+import { BarChart3, Flame, Github, Globe, Lock, LogOut, Palette, Pencil, Scale, Star, Users } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ProfileAvatar } from '../components/ProfileAvatar';
+import { ProfilePhotoViewer } from '../components/ProfilePhotoViewer';
 import { Toast } from '../components/Toast';
 import { useAttendanceTracker } from '../hooks/useAttendanceTracker';
 import { useBodyWeight } from '../hooks/useBodyWeight';
 import { useToast } from '../hooks/useToast';
 import { errorMessage } from '../services/cloud/cloudErrors';
-import type { Profile } from '../types/gym';
+import type { Profile, ProfileInput } from '../types/gym';
 import { calculateCurrentStreak, calculateMonthStats, formatPercentage, getTrackedMonths } from '../utils/consistencyUtils';
 import { calculateBmi, formatFeetInches } from '../utils/profileDetails';
 import { formatNumber } from '../utils/workoutUtils';
 import { DeviceSettingsCard } from '../components/AppStatusNotices';
 import { OverviewFacts, type OverviewFact } from '../components/OverviewFacts';
 import { getGenderLabel } from '../constants/profileOptions';
-import { SettingsCard, SettingsRow } from '../components/ui/SettingsRow';
+import { LinkRow, SettingsCard, SettingsRow } from '../components/ui/SettingsRow';
+import { MAKER } from '../constants/maker';
 import { TabHeader } from '../components/TabHeader';
 import { DEFAULT_PROFILE_THEME, getProfileTheme } from '../constants/profileThemes';
 import { useProfileLocks } from '../hooks/useProfileLocks';
@@ -28,6 +30,8 @@ interface ProfileOverviewPageProps {
   onOpenMonthlyStatistics: () => void;
   /** Opens Edit profile as its own page. */
   onOpenEdit: () => void;
+  /** Saves a new profile picture, or none. */
+  onSave: (input: ProfileInput) => Promise<void>;
   /** Opens Edit profile on its Body step: age and height. */
   onOpenBody: () => void;
   /** Opens Edit profile on its Look step. */
@@ -47,6 +51,7 @@ export function ProfileOverviewPage({
   onOpenWeightData,
   onOpenMonthlyStatistics,
   onOpenEdit,
+  onSave,
   onOpenBody,
   onOpenLook,
   onOpenSecurity,
@@ -59,6 +64,7 @@ export function ProfileOverviewPage({
   const { todayKey, attendance, context } = useAttendanceTracker(profile, showToast);
   const { entries } = useBodyWeight(profile.id);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const currentMonth = useMemo(() => getTrackedMonths(todayKey, 1)[0], [todayKey]);
@@ -100,7 +106,7 @@ export function ProfileOverviewPage({
       <TabHeader title="Profile" />
       <SettingsCard label="You">
         <div className={`profile-head${profile.name.length > LONG_NAME ? ' is-long' : ''}`}>
-          <button type="button" className="profile-head__avatar" onClick={onOpenEdit} aria-label="Edit profile picture and details">
+          <button type="button" className="profile-head__avatar" onClick={() => setPhotoOpen(true)} aria-label="Open the profile picture" data-testid="overview-photo">
             <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={76} />
           </button>
           <div className="profile-head__text">
@@ -142,12 +148,17 @@ export function ProfileOverviewPage({
 
       <DeviceSettingsCard />
 
-      <SettingsCard title="Security">
+      <SettingsCard title="Security" art="lock-plate">
         <SettingsRow icon={<Lock size={20} />} label="PIN and tabs" value={isProfileLocked(profile.id) ? 'On' : 'Off'} onClick={onOpenSecurity} testId="overview-security" />
       </SettingsCard>
 
-      <SettingsCard title="Feedback">
+      <SettingsCard title="Feedback" art="envelope">
         <SettingsRow icon={<Star size={20} />} label="Rate and suggest" onClick={onOpenFeedback} testId="overview-feedback" />
+      </SettingsCard>
+
+      <SettingsCard title="About" value={MAKER.credit} testId="overview-about">
+        <LinkRow icon={<Github size={20} />} label="GitHub" hint={MAKER.githubName} href={MAKER.github} testId="overview-github" />
+        <LinkRow icon={<Globe size={20} />} label="Portfolio" hint="My work" href={MAKER.portfolio} testId="overview-portfolio" />
       </SettingsCard>
 
       <SettingsCard label="Account">
@@ -164,6 +175,16 @@ export function ProfileOverviewPage({
         destructive
         onCancel={() => setLogoutOpen(false)}
         onConfirm={() => void confirmLogout()}
+      />
+      <ProfilePhotoViewer
+        profile={profile}
+        isOpen={photoOpen}
+        onClose={() => setPhotoOpen(false)}
+        onSave={onSave}
+        onSaved={(message) => {
+          setPhotoOpen(false);
+          showToast(message);
+        }}
       />
       <Toast toast={toast} />
     </div>

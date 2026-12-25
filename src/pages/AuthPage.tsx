@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { CheckCircle2, Dumbbell, Eye, EyeOff, KeyRound, Loader2, LogIn, MailCheck, UserPlus } from 'lucide-react';
+import { MAKER } from '../constants/maker';
 import { FieldError } from '../components/ui/FieldError';
 import { useProblem } from '../hooks/useProblem';
 import { useAuth } from '../auth/AuthProvider';
@@ -32,7 +33,7 @@ export function PasswordField({
   const [visible, setVisible] = useState(false);
   return (
     <div className="field">
-      <label htmlFor={id} className="field__label">
+      <label htmlFor={id} className="field__label" data-required>
         {label}
       </label>
       <div className="field__password">
@@ -72,7 +73,7 @@ function Brand() {
         <h1 className="brand__name">
           Gym<span>Track</span>
         </h1>
-        <p className="brand__caption">Built by Bisss!</p>
+        <p className="brand__caption">{MAKER.credit}</p>
       </div>
     </div>
   );
@@ -179,7 +180,7 @@ export function AuthPage() {
 
         <form className="form auth-form" onSubmit={handleSubmit} noValidate>
           <div className="field">
-            <label htmlFor={emailId} className="field__label">
+            <label htmlFor={emailId} className="field__label" data-required>
               Email
             </label>
             <input id={emailId} className="field__input" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} {...problem.input('email')} data-testid="auth-email" />

@@ -138,7 +138,7 @@ export function ProfileLockSettings({ profileId, profileName }: ProfileLockSetti
 
   return (
     <>
-      <SettingsCard title="PIN" value={<span data-testid="pin-state">{locked ? 'On' : 'Off'}</span>} testId="profile-lock">
+      <SettingsCard title="PIN" art="lock-plate" value={<span data-testid="pin-state">{locked ? 'On' : 'Off'}</span>} testId="profile-lock">
         {success && (
           <p className="inline-success settings-card__note" role="status">
             <CheckCircle2 size={16} aria-hidden="true" /> {success}
@@ -220,10 +220,11 @@ export function ProfileLockSettings({ profileId, profileName }: ProfileLockSetti
         </div>
       </SettingsCard>
 
-      <SettingsCard title="What to lock" testId="lock-choice">
+      <SettingsCard title="What to lock" info="Kept on this device. Other devices lock the whole profile." testId="lock-choice">
         <SwitchRow
           icon={<Lock size={20} />}
           label="Whole profile"
+          hint={whole ? 'Turn off to lock only some tabs' : undefined}
           checked={whole}
           // Off starts with every tab still locked, so nothing opens by accident.
           onChange={(on) => choose(on ? 'profile' : locked ? [...LOCKABLE_TABS] : [])}
@@ -250,7 +251,6 @@ export function ProfileLockSettings({ profileId, profileName }: ProfileLockSetti
             Keep one tab locked, or remove the PIN.
           </p>
         )}
-        <p className="settings-card__note">{whole ? 'Turn this off to lock only some tabs. ' : ''}This choice is kept on this device. Other devices lock the whole profile.</p>
       </SettingsCard>
     </>
   );

@@ -1,4 +1,5 @@
 import { BackButton } from '../components/BackButton';
+import { CardArt } from '../components/art/CardArt';
 import { Toast } from '../components/Toast';
 import { CompactAttendance } from '../components/consistency/CompactAttendance';
 import { TodayWeight } from '../components/consistency/TodayWeight';
@@ -32,10 +33,12 @@ export function TodayLogPage({ profile, onBack }: TodayLogPageProps) {
           {profile.name} · {formatShortDate(context.todayKey)}
         </p>
       </header>
-      <section className="detail-card today-page__card" aria-label="Today's attendance">
+      <section className="detail-card today-page__card thing thing--planner" aria-label="Today's attendance">
+        <CardArt kind="planner" />
         <CompactAttendance attendance={attendance} context={context} onChoose={choose} allowClear />
       </section>
-      <section className="detail-card today-page__card" aria-label="Today's weight">
+      <section className="detail-card today-page__card thing thing--scale" aria-label="Today's weight">
+        <CardArt kind="scale" />
         <TodayWeight profileId={profile.id} todayKey={context.todayKey} onToast={showToast} />
       </section>
       <Toast toast={toast} />

@@ -144,42 +144,6 @@
   position: relative;
 }
 
-.weight-chart__plot {
-  border-radius: 12px;
-  cursor: crosshair;
-  /* Up and down still scrolls the page, sideways picks a day. */
-  touch-action: pan-y;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-.weight-chart__dot {
-  pointer-events: none;
-}
-
-.weight-chart__guide {
-  stroke: var(--color-brand);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-  opacity: 0.6;
-}
-
-.weight-chart__marker-dot {
-  fill: var(--color-brand);
-  stroke: var(--color-text);
-  stroke-width: 2;
-}
-
-.weight-chart__marker,
-.weight-chart__marker-dot {
-  transition: transform 260ms var(--ease);
-}
-
-.weight-chart__plot.is-sliding .weight-chart__marker,
-.weight-chart__plot.is-sliding .weight-chart__marker-dot {
-  transition: none;
-}
-
 .weight-chart__caption {
   display: flex;
   align-items: center;
@@ -263,8 +227,7 @@ html:is([data-motion='off'], [data-motion='reduced']) :is(.save-button__ring.sav
   letter-spacing: var(--tracking-title);
   }
 
-  .progress-summary__today .today-log,
-  .weight-card__toolbar.weight-card__toolbar {
+  .progress-summary__today .today-log {
     flex-wrap: wrap;
     gap: 8px;
   }
@@ -275,11 +238,6 @@ html:is([data-motion='off'], [data-motion='reduced']) :is(.save-button__ring.sav
 
   .progress-summary__today .today-log__actions .chip-button {
     flex: 1;
-  }
-
-  .weight-card__toolbar > .segmented,
-  .weight-card__toolbar > .weight-card__log {
-    flex: 1 1 100%;
   }
 }
 

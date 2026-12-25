@@ -131,6 +131,7 @@ export function SignedInApp({ userId }: { userId: string }) {
 /** Page-level transition key: a new key replays the enter animation (sub-pages of one screen share it). */
 function routeTransitionKey(route: Route): string {
   if (route.name === 'shared-exercise') return `shared-exercise:${route.exerciseId}`;
+  if (route.name === 'videos') return `videos:${route.muscleId ?? ''}:${route.regionId ?? ''}`;
   if (isHubRoute(route)) return route.name;
   return `${route.name}:${route.profileId}`;
 }

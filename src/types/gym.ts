@@ -59,13 +59,21 @@ export interface ExerciseFormVideo {
   id: string;
   /** Account that added the video (only it may edit / delete); null if that account was deleted. */
   createdBy: string | null;
-  /** Stable library id of the exercise variation. */
-  exerciseId: string;
+  /** Where it belongs: exactly one of these ids is set (see VideoPlace). */
+  exerciseId: string | null;
+  regionId?: string | null;
+  muscleId?: string | null;
   videoName: string;
   videoUrl: string;
   platform: FormVideoPlatform;
   createdAt: string;
   updatedAt?: string;
+}
+
+/** What a video shows: a whole muscle group, one target region, or one exercise variation. */
+export interface VideoPlace {
+  kind: 'muscle' | 'region' | 'exercise';
+  id: string;
 }
 
 export interface ExerciseFormVideoInput {
@@ -456,6 +464,8 @@ export type HubRoute =
   /** Add profile as a full page, opened from Profiles. */
   | { name: 'profile-new' }
   | { name: 'leaderboard' }
+  /** Every shared video, or only those of one muscle group or target region. */
+  | { name: 'videos'; muscleId?: string; regionId?: string }
   | { name: 'shared-exercises' }
   | { name: 'shared-exercise'; exerciseId: string }
   | { name: 'shared-timer' };

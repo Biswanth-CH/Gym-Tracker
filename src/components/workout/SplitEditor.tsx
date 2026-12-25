@@ -323,7 +323,7 @@ export function SplitEditor({ isOpen, mode, splitName, days, isNameTaken, shared
     >
       <div className="form split-editor">
         <div className="field">
-          <label className="field__label" htmlFor={nameId}>
+          <label className="field__label" htmlFor={nameId} data-required>
             Split name
           </label>
           <input

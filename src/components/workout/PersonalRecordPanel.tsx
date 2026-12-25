@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { CardArt } from '../art/CardArt';
 import { CalendarDays, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
 import { errorMessage } from '../../services/cloud/cloudErrors';
 import { findRecordProblem, type RecordField } from '../../services/cloud/trackingServices';
@@ -62,10 +63,11 @@ export function PersonalRecordPanel({ exercise, record, onSave, onDelete, onToas
   if (hideSummary) return modal;
 
   return (
-    <section className="detail-card pr-panel" aria-labelledby="pr-heading" data-testid="pr-panel">
+    <section className="detail-card pr-panel thing thing--record" aria-labelledby="pr-heading" data-testid="pr-panel">
+      <CardArt kind="medal" />
       <div className="pr-panel__header">
         <h2 id="pr-heading" className="detail-card__title pr-card__title">
-          <Trophy size={16} aria-hidden="true" /> Personal Record
+          Personal Record
         </h2>
       </div>
 
@@ -109,7 +111,6 @@ export function PersonalRecordPanel({ exercise, record, onSave, onDelete, onToas
       ) : (
         <EmptyState
           size="line"
-          icon={<Trophy size={16} />}
           title="No PR yet"
           action={
             <button type="button" className="button button--primary button--compact" onClick={() => setEditing(true)} data-testid="pr-add">
@@ -219,7 +220,7 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onSave
           {weightLabel && (
             <div className="pr-form__row">
               <div className="field">
-                <label htmlFor={ids.weight} className="field__label">
+                <label htmlFor={ids.weight} className="field__label" data-required={exercise.loadType === 'WEIGHTED' || exercise.loadType === 'ASSISTED' || undefined}>
                   {weightLabel === 'Assist' ? 'Assistance' : weightLabel === 'Added' ? 'Added weight' : 'Weight'}
                 </label>
                 <NumberInput
@@ -254,7 +255,7 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onSave
           )}
           <div className="pr-form__row">
             <div className="field">
-              <label htmlFor={ids.reps} className="field__label">
+              <label htmlFor={ids.reps} className="field__label" data-required>
                 {exercise.measure === 'SECONDS' ? 'Seconds' : 'Repetitions'}
               </label>
               <NumberInput
@@ -271,7 +272,7 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onSave
             </div>
             <div className="field">
               <label htmlFor={ids.sets} className="field__label">
-                Sets (optional)
+                Sets <span className="field__optional">optional</span>
               </label>
               <NumberInput
                 id={ids.sets}
@@ -287,7 +288,7 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onSave
             </div>
           </div>
           <div className="field">
-            <label htmlFor={ids.date} className="field__label">
+            <label htmlFor={ids.date} className="field__label" data-required>
               Date achieved
             </label>
             <input id={ids.date} className="field__input" type="date" max={today} value={date} onChange={(event) => event.target.value && setDate(event.target.value)} {...problem.input('date')} data-testid="pr-date" />
@@ -295,7 +296,7 @@ function PersonalRecordModal({ isOpen, exercise, record, onClose, onSave, onSave
           </div>
           <div className="field">
             <label htmlFor={ids.notes} className="field__label">
-              Notes (optional)
+              Notes <span className="field__optional">optional</span>
             </label>
             <textarea id={ids.notes} className="field__input field__textarea" rows={3} maxLength={500} value={notes} onChange={(event) => setNotes(event.target.value)} {...problem.input('notes')} data-testid="pr-notes" />
             <FieldError problem={problem} at="notes" />

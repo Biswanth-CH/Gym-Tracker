@@ -1,11 +1,14 @@
 import { Target } from 'lucide-react';
+import { MuscleArt } from '../components/art/MuscleArt';
 import { BackButton } from '../components/BackButton';
 import { EmptyState } from '../components/EmptyState';
-import { MuscleRegionCard } from '../components/workout/MuscleCards';
+import { MuscleRegionTile } from '../components/workout/MuscleTile';
 import { MuscleAnatomyDiagram } from '../components/workout/MuscleAnatomyDiagram';
-import type { MuscleGroup, MuscleRegion } from '../types/gym';
+import { VideoSection } from '../components/videos/VideoSection';
+import type { MuscleGroup, MuscleRegion, Profile } from '../types/gym';
 
 interface MuscleGroupPageProps {
+  profile: Profile;
   backLabel: string;
   group: MuscleGroup;
   /** Regions to offer: the active split's selection on a workout day, or all of them in the library. */
@@ -14,10 +17,12 @@ interface MuscleGroupPageProps {
   allowedExerciseIdsByRegion?: ReadonlyMap<string, ReadonlySet<string>>;
   onBack: () => void;
   onSelectRegion: (region: MuscleRegion) => void;
+  /** Opens this muscle group in the Videos tab. */
+  onSeeVideos: () => void;
 }
 
-/** Muscle group name, its anatomy illustration and the selectable target regions — nothing else. */
-export function MuscleGroupPage({ backLabel, group, regions, allowedExerciseIdsByRegion, onBack, onSelectRegion }: MuscleGroupPageProps) {
+/** Muscle group name, the selectable target regions, its videos and its anatomy illustration. */
+export function MuscleGroupPage({ profile, backLabel, group, regions, allowedExerciseIdsByRegion, onBack, onSelectRegion, onSeeVideos }: MuscleGroupPageProps) {
   const regionWord = group.id === 'triceps' ? 'head' : 'region';
   return (
     <div className="page page--wide">
@@ -26,6 +31,7 @@ export function MuscleGroupPage({ backLabel, group, regions, allowedExerciseIdsB
       </nav>
 
       <header className="dashboard-header">
+        <MuscleArt groupId={group.id} page />
         <h1 className="page-title">{group.name}</h1>
       </header>
 
@@ -38,15 +44,16 @@ export function MuscleGroupPage({ backLabel, group, regions, allowedExerciseIdsB
           {regions.length === 0 ? (
             <EmptyState icon={<Target size={28} aria-hidden="true" />} title="No regions selected" message="Edit the split to add some." />
           ) : (
-            <ul className="card-list" data-testid="region-list">
+            <ul className="muscle-tiles" data-testid="region-list">
               {regions.map((region) => (
                 <li key={region.id}>
-                  <MuscleRegionCard region={region} allowedExerciseIds={allowedExerciseIdsByRegion?.get(region.id)} onSelect={onSelectRegion} />
+                  <MuscleRegionTile group={group} region={region} allowedExerciseIds={allowedExerciseIdsByRegion?.get(region.id)} onSelect={onSelectRegion} />
                 </li>
               ))}
             </ul>
           )}
         </section>
+        <VideoSection place={{ kind: 'muscle', id: group.id }} profile={profile} onSeeAll={onSeeVideos} />
         <div className="detail-card anatomy-card muscle-overview__image">
           <MuscleAnatomyDiagram muscleGroupId={group.id} />
         </div>

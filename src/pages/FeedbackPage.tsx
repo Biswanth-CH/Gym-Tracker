@@ -1,4 +1,5 @@
 import { useId, useState, type KeyboardEvent } from 'react';
+import { CardArt, PageArt } from '../components/art/CardArt';
 import { Heart, Star } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
 import { EmptyState } from '../components/EmptyState';
@@ -60,6 +61,7 @@ export function FeedbackPage({ onBack }: { onBack: () => void }) {
         <BackButton label="Profile" onClick={onBack} />
       </nav>
       <header className="dashboard-header">
+        <PageArt kind="stamp" />
         <h1 className="page-title">Feedback</h1>
       </header>
       {sent ? (
@@ -77,7 +79,7 @@ export function FeedbackPage({ onBack }: { onBack: () => void }) {
         </div>
       ) : (
         <form
-          className="detail-card form feedback-form"
+          className="detail-card form feedback-form thing thing--envelope"
           noValidate
           data-unsaved={feedback.rating > 0 || feedback.message !== '' || undefined}
           onSubmit={(event) => {
@@ -85,6 +87,7 @@ export function FeedbackPage({ onBack }: { onBack: () => void }) {
             void send();
           }}
         >
+          <CardArt kind="envelope" />
           <div className="feedback-stars" role="radiogroup" aria-label="Your rating" aria-required="true" onKeyDown={onStarKey} {...problem.input('rating')}>
             {STARS.map((star) => (
               <button
@@ -105,7 +108,7 @@ export function FeedbackPage({ onBack }: { onBack: () => void }) {
           <FieldError problem={problem} at="rating" testId="feedback-error" />
           <div className="field">
             <label htmlFor={messageId} className="field__label">
-              What should be better? <span className="muted">(optional)</span>
+              What should be better? <span className="field__optional">optional</span>
             </label>
             <textarea
               id={messageId}

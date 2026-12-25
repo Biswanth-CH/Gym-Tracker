@@ -74,7 +74,7 @@ export function LeaderboardPage({ profiles, onOpenProfile }: LeaderboardPageProp
                     </span>
                   </button>
                   <span className="podium__block" aria-hidden="true">
-                    {ordinal(rank)}
+                    <span className={`podium__medal podium__medal--${Math.min(rank, 3)}`}>{rank}</span>
                   </span>
                 </li>
               ))}
@@ -85,7 +85,7 @@ export function LeaderboardPage({ profiles, onOpenProfile }: LeaderboardPageProp
             <ol className="rank-list" start={podium.length + 1} key={`list-${metricId}`} style={{ ['--lead' as string]: podium.length > 0 ? '90ms' : '0ms' }}>
               {rest.map(({ profile, rank, stats: s }, index) => (
                 <li key={profile.id} style={{ ['--i' as string]: Math.min(index, 5) }}>
-                  <button type="button" className="rank-row" onClick={() => onOpenProfile(profile)} data-testid="rank-row">
+                  <button type="button" className="rank-row row-light" onClick={() => onOpenProfile(profile)} data-testid="rank-row">
                     <span className="rank-row__rank">{rank}</span>
                     <ProfileAvatar seed={profile.id} name={profile.name} photoUrl={profile.photoUrl} size={36} />
                     <span className="rank-row__main">

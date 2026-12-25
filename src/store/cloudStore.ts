@@ -16,6 +16,7 @@ import {
   type FormVideoRow,
   type CardBackgroundRow,
   type HiddenFormVideoRow,
+  type AccountHiddenVideoRow,
   type SplitBackgroundRow,
   type BackgroundImageRow,
   type FavoriteExerciseRow,
@@ -41,6 +42,7 @@ import {
  *
  * Supabase is the single source of truth:
  *  - after sign-in the first screen's tables load first, then the others (see `loaded`),
+ *    and the videos only once a page shows them (ON_DEMAND),
  *  - long histories start with their newest part (historyWindow.ts),
  *  - every successful write is applied here immediately,
  *  - Realtime change events (any device) trigger a re-read of that table,
@@ -78,6 +80,8 @@ export interface CloudSnapshot {
   /** Phase 8: shared by every account (RLS: any signed-in user can read). */
   formVideos: FormVideoRow[];
   hiddenFormVideos: HiddenFormVideoRow[];
+  /** Hidden by this account, in all its profiles. */
+  accountHiddenVideos: AccountHiddenVideoRow[];
   cardBackgrounds: CardBackgroundRow[];
   splitBackgrounds: SplitBackgroundRow[];
   /** Phase 8b: the account's shared background gallery. */
@@ -102,6 +106,7 @@ type RowsByTable = {
   account_workout_split_templates: SplitTemplateRow;
   exercise_form_videos: FormVideoRow;
   profile_hidden_form_videos: HiddenFormVideoRow;
+  account_hidden_form_videos: AccountHiddenVideoRow;
   profile_card_backgrounds: CardBackgroundRow;
   account_split_day_backgrounds: SplitBackgroundRow;
   account_background_images: BackgroundImageRow;
@@ -120,6 +125,7 @@ const SLICE: { [T in CloudTable]: keyof CloudSnapshot } = {
   account_workout_split_templates: 'splitTemplates',
   exercise_form_videos: 'formVideos',
   profile_hidden_form_videos: 'hiddenFormVideos',
+  account_hidden_form_videos: 'accountHiddenVideos',
   profile_card_backgrounds: 'cardBackgrounds',
   account_split_day_backgrounds: 'splitBackgrounds',
   account_background_images: 'backgroundImages',
@@ -145,6 +151,7 @@ const INITIAL: CloudSnapshot = {
   splitTemplates: [],
   formVideos: [],
   hiddenFormVideos: [],
+  accountHiddenVideos: [],
   cardBackgrounds: [],
   splitBackgrounds: [],
   backgroundImages: [],
@@ -172,6 +179,10 @@ const journal = new Map<CloudTable, Array<(rows: Row[]) => Row[]>>();
 const reading = new Map<CloudTable, number>();
 /** The first screen: the profiles, their locks and their cards. */
 const FIRST: readonly CloudTable[] = ['gym_profiles', 'profile_card_backgrounds'];
+/** Read only when a page with videos opens, and kept in sync from then on. */
+const ON_DEMAND = new Set<CloudTable>(['exercise_form_videos', 'profile_hidden_form_videos', 'account_hidden_form_videos']);
+/** What a full read covers: everything but the videos nobody has opened yet. */
+const inUse = (): CloudTable[] => CLOUD_TABLES.filter((table) => !ON_DEMAND.has(table) || state.loaded.has(table));
 /** Signed URLs with their expiry (mirrors state.photoUrls; persisted per user for browser-cache reuse). */
 let signedUrls: SignedUrlMap = {};
 const IMAGE_TABLES = new Set<CloudTable>(['gym_profiles', 'profile_card_backgrounds', 'account_split_day_backgrounds', 'account_background_images']);
@@ -335,9 +346,9 @@ async function refreshEverything(quick: boolean): Promise<void> {
       await Promise.all([lockProfiles(), ...FIRST.map((table) => load(table))]);
       if (myGeneration !== generation) return;
       setState({ phase: 'ready', error: null, lastSyncedAt: Date.now() });
-      await Promise.all([streaks, ...CLOUD_TABLES.map((table) => load(table)), load('attendance_records:all')]);
+      await Promise.all([streaks, ...inUse().map((table) => load(table)), load('attendance_records:all')]);
     } else {
-      await Promise.all([lockProfiles(), ...CLOUD_TABLES.map((table) => readTable(table, quick))]);
+      await Promise.all([lockProfiles(), ...inUse().map((table) => readTable(table, quick))]);
       await load('attendance_records:all');
     }
     if (myGeneration !== generation) return;
@@ -389,6 +400,7 @@ async function readTable(table: CloudTable, quick = false): Promise<void> {
     return older.length > 0 ? [...older, ...fetched] : fetched;
   }, [table]);
   if (IMAGE_TABLES.has(table)) void refreshPhotoUrls();
+  if (OWN_CHANNEL.has(table) && !ownChannels.has(table)) listenAlone(table);
 }
 
 /** Reads the part of a long history that comes before its window. */
@@ -429,12 +441,18 @@ async function readInto(table: CloudTable, filters: RowFilter[], merge: (fetched
   }
 }
 
+/** Tables the database turned out not to have yet. */
+const missingTables = new Set<CloudTable>();
+/** Not in every database yet. A channel that names a missing table gets no changes at all, so these have one of their own. */
+const OWN_CHANNEL = new Set<CloudTable>(['account_hidden_form_videos']);
+
 const OPTIONAL_TABLES = new Set<CloudTable>([
   'profile_workout_plans',
   'body_weight_entries',
   'account_workout_split_templates',
   'exercise_form_videos',
   'profile_hidden_form_videos',
+  'account_hidden_form_videos',
   'profile_card_backgrounds',
   'account_split_day_backgrounds',
   'account_background_images',
@@ -452,9 +470,14 @@ function isMissingOptionalTable(table: CloudTable, error: unknown): boolean {
 
 async function rowsOrEmpty(table: CloudTable, filters: RowFilter[]): Promise<unknown[]> {
   try {
-    return await fetchAllRows(table, filters);
+    const rows = await fetchAllRows(table, filters);
+    missingTables.delete(table);
+    return rows;
   } catch (error) {
-    if (isMissingOptionalTable(table, error)) return [];
+    if (isMissingOptionalTable(table, error)) {
+      missingTables.add(table);
+      return [];
+    }
     throw error;
   }
 }
@@ -500,18 +523,38 @@ async function refreshPhotoUrls(): Promise<void> {
   if (changed) setState({ photoUrls: next });
 }
 
+const ownChannels = new Map<CloudTable, RealtimeChannel>();
+
+function listenTo(target: RealtimeChannel, table: CloudTable): RealtimeChannel {
+  return target.on('postgres_changes', { event: '*', schema: 'public', table }, (change) => {
+    if (ON_DEMAND.has(table) && !state.loaded.has(table)) return; // nobody looks at it, and opening it reads it
+    // The echo of this device's own save changes nothing here, so it isn't read again.
+    if (reading.get(table) || !isKnownChange(change, state[SLICE[table]] as unknown as Row[])) cloudStore.refreshTable(table);
+  });
+}
+
+/** Listens to one table that is known to exist. */
+function listenAlone(table: CloudTable): void {
+  if (!state.loaded.has(table) || missingTables.has(table)) return;
+  const own = listenTo(getSupabase().channel(`gymtrack-${table}-${state.userId}-${generation}-${retryAttempt}`), table);
+  ownChannels.set(table, own);
+  own.subscribe();
+}
+
+function closeOwnChannels(): void {
+  ownChannels.forEach((own) => void getSupabase().removeChannel(own));
+  ownChannels.clear();
+}
+
 function subscribeRealtime(myGeneration: number): void {
   const supabase = getSupabase();
   if (channel) void supabase.removeChannel(channel);
+  closeOwnChannels();
+  OWN_CHANNEL.forEach(listenAlone);
   setState({ connection: retryAttempt > 0 ? 'reconnecting' : 'connecting' });
 
   let next = supabase.channel(`gymtrack-sync-${state.userId}-${myGeneration}-${retryAttempt}`);
-  for (const table of CLOUD_TABLES) {
-    next = next.on('postgres_changes', { event: '*', schema: 'public', table }, (change) => {
-      // The echo of this device's own save changes nothing here, so it isn't read again.
-      if (reading.get(table) || !isKnownChange(change, state[SLICE[table]] as unknown as Row[])) cloudStore.refreshTable(table);
-    });
-  }
+  for (const table of CLOUD_TABLES) if (!OWN_CHANNEL.has(table)) next = listenTo(next, table);
   channel = next;
   channel.subscribe((status) => {
     if (myGeneration !== generation) return;
@@ -570,8 +613,10 @@ function stopInternal(): void {
   reading.clear();
   refreshing = null;
   retryAttempt = 0;
+  missingTables.clear();
   if (channel) {
     try {
+      closeOwnChannels();
       void getSupabase().removeChannel(channel);
     } catch {
       // Client unavailable — nothing to unsubscribe.

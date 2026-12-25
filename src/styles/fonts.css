@@ -107,7 +107,6 @@ body {
 }
 
 .page-subtitle,
-.section__meta,
 .field__label,
 .field__error {
   font-size: var(--text-label);

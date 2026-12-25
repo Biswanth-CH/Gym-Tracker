@@ -1,4 +1,5 @@
 import { BackButton } from '../components/BackButton';
+import { PageArt } from '../components/art/CardArt';
 import { ProfileLockSettings } from '../components/profileLock/ProfileLockSettings';
 import type { Profile } from '../types/gym';
 
@@ -15,6 +16,7 @@ export function SecurityPage({ profile, onBack }: SecurityPageProps) {
         <BackButton label="Profile" onClick={onBack} />
       </nav>
       <header className="dashboard-header">
+        <PageArt kind="lock-plate" />
         <h1 className="page-title">Security</h1>
       </header>
       <ProfileLockSettings profileId={profile.id} profileName={profile.name} />

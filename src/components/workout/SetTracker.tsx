@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ClipboardCheck, CopyCheck, Minus, Plus, Save, Trash2, Trophy, Undo2 } from 'lucide-react';
+import { Check, CopyCheck, Minus, Plus, Save, Trash2, Trophy, Undo2 } from 'lucide-react';
 import { errorMessage } from '../../services/cloud/cloudErrors';
 import { findSetPlanProblem } from '../../services/cloud/trackingServices';
 import type { LibraryExercise, PersonalRecord, SetPlan, SetTemplate, WeightUnit } from '../../types/gym';
@@ -12,6 +12,7 @@ import type { ToastTone } from '../../hooks/useToast';
 import { useProblem } from '../../hooks/useProblem';
 import { useSave } from '../../hooks/useSave';
 import { DragSegmented } from '../ui/DragSegmented';
+import { InfoHint } from '../ui/InfoHint';
 import { FieldError } from '../ui/FieldError';
 import { NumberInput } from '../ui/NumberInput';
 import { SaveButton } from '../ui/SaveButton';
@@ -225,15 +226,15 @@ export function SetTracker({ exercise, template, completed, record, onSavePlan, 
   return (
     <section className="detail-card logger set-tracker" aria-labelledby="set-tracker-heading" data-unsaved={dirty || undefined} data-testid="set-tracker">
       <div className="logger__header">
-        <h2 id="set-tracker-heading" className="logger__title">
-          <ClipboardCheck size={16} aria-hidden="true" /> Set Tracker
+        <h2 id="set-tracker-heading" className="visually-hidden">
+          Set Tracker
         </h2>
         <span className="logger__status" data-testid="tracker-status">
           Today: {doneCount}/{rows.length} sets done
           {dirty && <span className="logger__unsaved"> · plan not saved</span>}
         </span>
+        <InfoHint about="the Set Tracker" text="Tick sets as you finish them. Ticks reset tomorrow, weights and reps stay." />
       </div>
-      <p className="logger__hint set-tracker__hint">Tick sets as you finish them. Ticks reset tomorrow, weights and reps stay.</p>
 
       {hasWeight && (
         <div className="set-tracker__unit">

@@ -4,8 +4,8 @@ import type { ExerciseFormVideo } from '../types/gym';
 const byCreated = (a: ExerciseFormVideo, b: ExerciseFormVideo) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
 
 /**
- * Shared videos of one variation, split by the selected profile's hidden set.
- * Hiding only affects that profile's view; the shared video list itself is unchanged.
+ * Shared videos, split by what this account and the open profile have hidden.
+ * Hiding only changes what they see. The shared list itself stays the same.
  */
 export function splitVisibleVideos(
   videos: readonly ExerciseFormVideo[],
@@ -19,5 +19,5 @@ export function splitVisibleVideos(
 }
 
 /** Phase 8: editing / deleting a shared video affects every account, so both ask first. */
-export const EDIT_SHARED_VIDEO_WARNING = 'Editing this form video will update it for all users and profiles. Are you sure you want to continue?';
-export const DELETE_SHARED_VIDEO_WARNING = 'Deleting this form video will remove it for all users and profiles. Are you sure you want to continue?';
+export const EDIT_SHARED_VIDEO_WARNING = 'This changes it for everyone.';
+export const DELETE_SHARED_VIDEO_WARNING = 'This removes it for everyone.';

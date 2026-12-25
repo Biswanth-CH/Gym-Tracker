@@ -67,6 +67,10 @@ RLS, so each signed-in device only receives events for its own account's rows.
 
 - `migrations/20261219_phase9_favorites_motion.sql` (Phase 9: `gym_profiles.motion_preference`, `profile_favorite_exercises`). See `../SUPABASE_SETUP.md` §8i.
 
+- `migrations/20261223_feedback.sql` (feedback, see `../notes/FEEDBACK_EMAIL.md`).
+
+- `migrations/20261225_videos_for_groups_and_regions.sql` (videos for a muscle group or region, and hiding a video for the account).
+
 ## Verified locally (Phase 9)
 `schema.sql` (fresh, twice) and the Phase 9 migration (twice on a Phase 8c project) in PGlite: 15 checks — refuses to run before 8b; existing profiles default to `system`; only the four motion values allowed; favourites add / unique / remove; no UPDATE right; other accounts can't read or change them; anon denied; cascade on profile delete; RLS on every table; Realtime entry. Not run against the real project.
 

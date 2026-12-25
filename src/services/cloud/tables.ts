@@ -100,7 +100,11 @@ export interface SplitTemplateRow {
 export interface FormVideoRow {
   id: string;
   created_by: string | null;
-  exercise_id: string;
+  /** Exactly one of these three is set. */
+  exercise_id: string | null;
+  /** Absent until 20261225_videos_for_groups_and_regions.sql runs. */
+  region_id?: string | null;
+  muscle_id?: string | null;
   video_name: string;
   video_url: string;
   platform: string;
@@ -162,6 +166,12 @@ export interface HiddenFormVideoRow {
   created_at?: string;
 }
 
+/** A shared video this account has hidden for itself (`account_hidden_form_videos`). `id` is the video's id. */
+export interface AccountHiddenVideoRow {
+  id: string;
+  video_id: string;
+}
+
 export interface BodyWeightRow {
   id: string;
   profile_id: string;
@@ -182,6 +192,7 @@ export type CloudTable =
   | 'account_workout_split_templates'
   | 'exercise_form_videos'
   | 'profile_hidden_form_videos'
+  | 'account_hidden_form_videos'
   | 'profile_card_backgrounds'
   | 'account_split_day_backgrounds'
   | 'account_background_images'
@@ -199,6 +210,7 @@ export const CLOUD_TABLES: readonly CloudTable[] = [
   'account_workout_split_templates',
   'exercise_form_videos',
   'profile_hidden_form_videos',
+  'account_hidden_form_videos',
   'profile_card_backgrounds',
   'account_split_day_backgrounds',
   'account_background_images',
@@ -222,8 +234,10 @@ const COLUMNS: Record<CloudTable, { base: string; newer?: string }> = {
   profile_workout_plans: { base: 'id,profile_id,plan_type,split_name,weekly_schedule', newer: 'active_account_split_id' },
   body_weight_entries: { base: 'id,profile_id,recorded_date,weight_kg' },
   account_workout_split_templates: { base: 'id,source_profile_id,split_name,weekly_schedule,created_at' },
-  exercise_form_videos: { base: 'id,created_by,exercise_id,video_name,video_url,platform,created_at' },
+  exercise_form_videos: { base: 'id,created_by,exercise_id,video_name,video_url,platform,created_at', newer: 'region_id,muscle_id' },
   profile_hidden_form_videos: { base: 'id,profile_id,video_id' },
+  // No id of its own: one row per account and video.
+  account_hidden_form_videos: { base: 'id:video_id,video_id' },
   profile_card_backgrounds: { base: 'id,profile_id,card_key,storage_path,dim_percent,blur_px,focal_x,focal_y', newer: 'zoom_percent' },
   account_split_day_backgrounds: { base: 'id,split_id,day_id,storage_path,dim_percent,blur_px,zoom_percent,focal_x,focal_y' },
   account_background_images: { base: 'id,uploader_profile_id,storage_path,created_at' },
@@ -231,6 +245,12 @@ const COLUMNS: Record<CloudTable, { base: string; newer?: string }> = {
 };
 
 const withoutNewer = new Set<CloudTable>();
+
+/** The column that puts a table's rows in a fixed order, so its pages never overlap. */
+export const orderOf = (table: CloudTable): string => (table === 'account_hidden_form_videos' ? 'video_id' : 'id');
+
+/** True once a read showed that the database lacks this table's newer columns. */
+export const lacksNewerColumns = (table: CloudTable): boolean => withoutNewer.has(table);
 
 /** The `select` list of a table. */
 export function columnsOf(table: CloudTable): string {

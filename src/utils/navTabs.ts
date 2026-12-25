@@ -1,10 +1,10 @@
 import type { HubRoute, Route } from '../types/gym';
 
 /** Tabs of the shared Profiles section (no profile open). */
-export const HUB_TABS = ['profiles', 'leaderboard', 'shared-exercises', 'shared-timer'] as const;
+export const HUB_TABS = ['profiles', 'leaderboard', 'videos', 'shared-exercises', 'shared-timer'] as const;
 export type HubTabId = (typeof HUB_TABS)[number];
 
-const HUB_ROUTE_NAMES: ReadonlySet<Route['name']> = new Set(['profiles', 'profile-new', 'leaderboard', 'shared-exercises', 'shared-exercise', 'shared-timer']);
+const HUB_ROUTE_NAMES: ReadonlySet<Route['name']> = new Set(['profiles', 'profile-new', 'leaderboard', 'videos', 'shared-exercises', 'shared-exercise', 'shared-timer']);
 
 export function isHubRoute(route: Route): route is HubRoute {
   return HUB_ROUTE_NAMES.has(route.name);

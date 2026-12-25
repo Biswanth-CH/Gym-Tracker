@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ScaleWindow } from '../art/ScaleWindow';
 import { useWeightUnitPreference } from '../../hooks/useWeightUnitPreference';
-import { BarChart3, CalendarDays, Plus, Scale } from 'lucide-react';
+import { BarChart3, CalendarDays, Plus } from 'lucide-react';
 import { useCloudSlice } from '../../hooks/useCloudStore';
 import { cloudStore } from '../../store/cloudStore';
 import { useBodyWeight } from '../../hooks/useBodyWeight';
@@ -23,6 +24,7 @@ import { AnimatedNumber } from '../ui/AnimatedNumber';
 import { useProblem } from '../../hooks/useProblem';
 import { useSave } from '../../hooks/useSave';
 import { refuse } from '../../utils/refuse';
+import { ChartFilter } from '../ui/ChartFilter';
 import { DragSegmented } from '../ui/DragSegmented';
 import { FieldError } from '../ui/FieldError';
 import { NumberInput } from '../ui/NumberInput';
@@ -52,6 +54,10 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
   const [appliedCustom, setAppliedCustom] = useState<{ start: DateKey; end: DateKey } | null>(null);
   const [rangeError, setRangeError] = useState<string | null>(null);
   const [logging, setLogging] = useState(false);
+  // The needle turns once the dialog is gone, so it is seen.
+  const latest = entries[entries.length - 1]?.weightKg ?? null;
+  const [shownWeight, setShownWeight] = useState(latest);
+  if (!logging && shownWeight !== latest) setShownWeight(latest);
 
   const window = useMemo(() => {
     if (mode === 'week') return rollingWindow(todayKey, 7);
@@ -99,14 +105,12 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
   };
 
   return (
-    <section className="detail-card weight-card" aria-labelledby="weight-heading">
-      <h2 id="weight-heading" className="detail-card__title">
-        <Scale size={16} aria-hidden="true" /> Body Weight
-      </h2>
-      {/* Phase 10: range buttons and the log button share one row. */}
-      <div className="weight-card__toolbar">
-        <DragSegmented
-          className="segmented--compact weight-card__ranges"
+    <section className="detail-card weight-card thing thing--scale" aria-labelledby="weight-heading">
+      <div className="card-head">
+        <h2 id="weight-heading" className="detail-card__title">
+          Body Weight
+        </h2>
+        <ChartFilter
           label="Weight graph range"
           options={[
             { id: 'week', label: 'Week', testId: 'weight-range-week' },
@@ -117,21 +121,18 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
           value={mode}
           onChange={setMode}
         />
-        <button type="button" className="button button--primary button--compact weight-card__log" onClick={() => setLogging(true)} aria-label="Log Today’s Weight" data-testid="weight-log-open">
-          <Plus size={16} aria-hidden="true" />
-          <span className="weight-card__log-full">Log Today’s Weight</span>
-          <span className="weight-card__log-short">Log</span>
-        </button>
       </div>
+
+      <ScaleWindow weightKg={shownWeight} unit={unit} />
 
       {mode === 'custom' && (
         <div className="weight-card__custom">
           <label className="field">
-            <span className="field__label">Start</span>
+            <span className="field__label" data-required>Start</span>
             <input className="field__input" type="date" max={todayKey} value={customStart} onChange={(event) => setCustomStart(event.target.value)} />
           </label>
           <label className="field">
-            <span className="field__label">End</span>
+            <span className="field__label" data-required>End</span>
             <input className="field__input" type="date" max={todayKey} value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} />
           </label>
           <div className="weight-card__custom-actions">
@@ -145,16 +146,19 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
         </div>
       )}
 
-      <p className="weight-card__summary" data-testid="weight-summary">
-        {summary}
-      </p>
+      {/* Without any weight the dial already says so. */}
+      {latest !== null && (
+        <p className="weight-card__summary" data-testid="weight-summary">
+          {summary}
+        </p>
+      )}
       {comparison && comparison.tone !== 'insufficient' && (
         <p className="weight-card__averages">
           Current average <AnimatedNumber value={formatAverage(comparison.currentAverageKg, unit)} /> · Previous average{' '}
           <AnimatedNumber value={formatAverage(comparison.previousAverageKg, unit)} />
         </p>
       )}
-      {window && (
+      {window && latest !== null && (
         // A new key per range replays the chart transition (Phase 10).
         <div className="chart-transition" key={`${mode}:${window.start}:${window.end}`} data-testid="weight-chart-transition">
           <BodyWeightChart points={visible} unit={unit} start={window.start} end={window.end} />
@@ -163,13 +167,16 @@ export function BodyWeightSection({ profile, todayKey, onToast, onOpenWeightData
 
       <div className="weight-card__views" data-testid="weight-view-buttons">
         <button type="button" className="button button--ghost" onClick={onOpenWeightData} data-testid="open-weight-data">
-          <CalendarDays size={16} aria-hidden="true" /> Weight history
+          <CalendarDays size={16} aria-hidden="true" /> History
         </button>
         {onOpenMonthlyStatistics && (
           <button type="button" className="button button--ghost" onClick={onOpenMonthlyStatistics} data-testid="open-monthly-statistics">
             <BarChart3 size={16} aria-hidden="true" /> Monthly statistics
           </button>
         )}
+        <button type="button" className="button button--primary" onClick={() => setLogging(true)} aria-label="Log Today’s Weight" data-testid="weight-log-open">
+          <Plus size={16} aria-hidden="true" /> Log
+        </button>
       </div>
 
       <WeightLogModal
@@ -278,12 +285,12 @@ export function WeightLogModal({
         }}
       >
         <label className="field">
-          <span className="field__label">Date</span>
+          <span className="field__label" data-required>Date</span>
           <input className="field__input" type="date" max={todayKey} value={date} onChange={(event) => changeDate(event.target.value)} {...problem.input('date')} />
           <FieldError problem={problem} at="date" />
         </label>
         <label className="field">
-          <span className="field__label">Weight</span>
+          <span className="field__label" data-required>Weight</span>
           <NumberInput
             decimals
             value={text}

@@ -1,9 +1,10 @@
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { CardArt } from '../components/art/CardArt';
 import { ChevronRight, Dumbbell, Search, Star, X } from 'lucide-react';
 import { getExerciseImages } from '../constants/exerciseMedia';
 import { BackButton } from '../components/BackButton';
 import { EmptyState } from '../components/EmptyState';
-import { MuscleGroupCard } from '../components/workout/MuscleCards';
+import { MuscleGroupTile } from '../components/workout/MuscleTile';
 import { LibraryFilterBar } from '../components/workout/LibraryFilterBar';
 import { EXERCISES_BY_ID, EXERCISE_LIBRARY } from '../constants/exerciseLibrary';
 import { MUSCLE_GROUPS, MUSCLE_GROUPS_BY_ID } from '../constants/muscleGroups';
@@ -50,8 +51,9 @@ const ExerciseRow = memo(function ExerciseRow({
   const thumbnail = images[images.length - 1];
   const [imageFailed, setImageFailed] = useState(false);
   return (
-    <li className="library-row" data-testid="library-exercise">
-      <button type="button" className="library-row__open" onClick={() => onOpen(exercise)}>
+    <li className="library-row thing" data-testid="library-exercise">
+      <CardArt kind={exercise.category === 'MACHINE' ? 'stack' : 'dumbbell'} />
+      <button type="button" className="library-row__open row-light" onClick={() => onOpen(exercise)}>
         <span className="library-row__thumb" aria-hidden="true">
           {thumbnail && !imageFailed ? (
             <img src={thumbnail.url} alt="" width={56} height={56} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
@@ -225,10 +227,10 @@ export function ExerciseLibraryPage({ profileId = '', shared = false, backLabel,
             <h2 id="library-groups-heading" className="section__title">
               Browse by muscle group
             </h2>
-            <ul className="card-list">
+            <ul className="muscle-tiles">
               {MUSCLE_GROUPS.map((group) => (
                 <li key={group.id}>
-                  <MuscleGroupCard group={group} onSelect={shared ? (picked) => update({ muscleGroupId: picked.id }) : onSelectMuscleGroup} />
+                  <MuscleGroupTile group={group} onSelect={shared ? (picked) => update({ muscleGroupId: picked.id }) : onSelectMuscleGroup} />
                 </li>
               ))}
             </ul>

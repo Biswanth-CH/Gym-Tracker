@@ -16,7 +16,7 @@ export function PinInput({ label, value, onChange, testId, autoFocus = false, in
   const inputId = useId();
   return (
     <div className="field pin-field">
-      <label htmlFor={inputId} className="field__label">
+      <label htmlFor={inputId} className="field__label" data-required>
         {label}
       </label>
       <input

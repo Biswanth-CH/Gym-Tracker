@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { PageArt } from '../components/art/CardArt';
 import { BackButton } from '../components/BackButton';
 import { Toast } from '../components/Toast';
 import { MonthlyStatistics } from '../components/consistency/MonthlyStatistics';
@@ -39,6 +40,7 @@ export function MonthlyStatisticsPage({ profile, backLabel, onBack }: MonthlySta
         <BackButton label={backLabel} onClick={onBack} />
       </nav>
       <header className="dashboard-header">
+        <PageArt kind="clipboard" />
         <h1 className="page-title">Monthly statistics</h1>
         <p className="page-subtitle" data-testid="year-summary">
           Last 12 months: {yearStats.visits} of {yearStats.validDays} gym days · <strong>{formatPercentage(yearStats.percentage)}</strong>

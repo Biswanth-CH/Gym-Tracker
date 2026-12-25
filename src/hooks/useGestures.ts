@@ -87,7 +87,7 @@ export function useGestures(): void {
       // Press and hold a card.
       const card = event.target instanceof Element ? (event.target.closest(HERO_SELECTOR) as HTMLElement | null) : null;
       if (!card || currentMotionLevel() === 'off') return;
-      const lifted = (card.closest('.profile-tile, .day-card, .muscle-card') as HTMLElement | null) ?? card;
+      const lifted = (card.closest('.profile-tile, .day-card, .muscle-tile') as HTMLElement | null) ?? card;
       hold = {
         id: event.pointerId,
         x: event.clientX,

@@ -1,4 +1,5 @@
 import { memo, useState } from 'react';
+import { CardArt } from '../art/CardArt';
 import { CalendarCheck2, ChevronRight, Dumbbell, Trophy } from 'lucide-react';
 import { getExerciseImages } from '../../constants/exerciseMedia';
 import { getEquipmentNames } from '../../constants/gymEquipment';
@@ -26,7 +27,8 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, record, selec
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
-    <button type="button" className="exercise-card" onClick={() => onSelect(exercise)} data-exercise={exercise.id}>
+    <button type="button" className="exercise-card thing" onClick={() => onSelect(exercise)} data-exercise={exercise.id}>
+      <CardArt kind={exercise.category === 'MACHINE' ? 'stack' : 'dumbbell'} />
       <span className="exercise-card__thumb">
         {thumbnail && !imageFailed ? (
           <img src={thumbnail.url} alt="" width={72} height={72} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />

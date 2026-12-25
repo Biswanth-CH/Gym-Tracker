@@ -1,6 +1,6 @@
 import { getSupabase } from '../../lib/supabaseClient';
 import { ensureOk, isMissingColumnError } from './cloudErrors';
-import { columnsOf, dropNewerColumns, type CloudTable } from './tables';
+import { columnsOf, dropNewerColumns, orderOf, type CloudTable } from './tables';
 
 /** Supabase returns at most 1000 rows per request; read every page. */
 const PAGE_SIZE = 1000;
@@ -21,7 +21,7 @@ export async function fetchAllRows<T>(table: CloudTable, filters: RowFilter[] = 
     const result = await withColumns(table, (columns) => {
       let query = getSupabase().from(table).select(columns);
       for (const filter of filters) query = query.filter(filter.column, filter.op, filter.value);
-      return query.order('id').range(from, from + PAGE_SIZE - 1);
+      return query.order(orderOf(table)).range(from, from + PAGE_SIZE - 1);
     });
     const page = ensureOk(result, `Could not load ${table.replace(/_/g, ' ')}.`) as T[];
     rows.push(...page);
@@ -30,7 +30,7 @@ export async function fetchAllRows<T>(table: CloudTable, filters: RowFilter[] = 
 }
 
 /** Runs a request with the table's columns; once more without the newer ones if the database lacks them. */
-async function withColumns<R extends { error: unknown }>(table: CloudTable, run: (columns: string) => PromiseLike<R>): Promise<R> {
+export async function withColumns<R extends { error: unknown }>(table: CloudTable, run: (columns: string) => PromiseLike<R>): Promise<R> {
   const result = await run(columnsOf(table));
   if (result.error && isMissingColumnError(result.error) && dropNewerColumns(table)) return run(columnsOf(table));
   return result;

@@ -4,7 +4,8 @@ import type { Route } from '../types/gym';
  * Where Back goes from a route: up the page hierarchy, never "the last page you saw".
  *
  *  Profiles                         → nothing (the top)
- *  Leaderboard / Exercises / Timer  → Profiles (tabs of the shared section)
+ *  Videos of a region → of its muscle group → all videos
+ *  Leaderboard / Videos / Exercises / Timer  → Profiles (tabs of the shared section)
  *  Plan, Add profile                → Profiles
  *  Track, Exercises, Profile        → Plan (a profile's other tabs sit on its Plan tab)
  *  Today, Day                       → Plan
@@ -26,6 +27,9 @@ export function parentRoute(route: Route): Route | null {
     case 'overview':
     case 'library':
       return { name: 'dashboard', profileId: route.profileId };
+    case 'videos':
+      if (route.regionId) return { name: 'videos', muscleId: route.muscleId };
+      return route.muscleId ? { name: 'videos' } : { name: 'profiles' };
     case 'shared-exercise':
       return { name: 'shared-exercises' };
     case 'today':

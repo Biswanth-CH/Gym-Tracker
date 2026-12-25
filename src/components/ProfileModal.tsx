@@ -492,7 +492,7 @@ export function ProfileModal({ isOpen, profile, firstStep = 'details', onClose, 
         )}
 
         <div className="field">
-          <label htmlFor={inputId} className="field__label">
+          <label htmlFor={inputId} className="field__label" data-required>
             Profile name
           </label>
           <input
@@ -527,7 +527,7 @@ export function ProfileModal({ isOpen, profile, firstStep = 'details', onClose, 
         </div>
 
         <div className="field">
-          <label htmlFor={startId} className="field__label">
+          <label htmlFor={startId} className="field__label" data-required>
             Tracking start date
           </label>
           <input
@@ -678,7 +678,7 @@ export function ProfileModal({ isOpen, profile, firstStep = 'details', onClose, 
         <div className="profile-details-row">
           <div className="field">
             <label htmlFor={ageId} className="field__label">
-              Age <span className="muted">(optional)</span>
+              Age <span className="field__optional">optional</span>
             </label>
             <NumberInput
               id={ageId}
@@ -696,7 +696,7 @@ export function ProfileModal({ isOpen, profile, firstStep = 'details', onClose, 
           <div className="field height-field">
             <div className="height-field__head">
               <label htmlFor={heightId} className="field__label">
-                Height <span className="muted">(optional)</span>
+                Height <span className="field__optional">optional</span>
               </label>
               <DragSegmented
                 className="segmented--compact height-field__units"

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { BookOpen, CalendarDays, ChartNoAxesColumnIncreasing, Timer, Trophy, Users } from 'lucide-react';
+import { BookOpen, CalendarDays, ChartNoAxesColumnIncreasing, Timer, Trophy, Users, Video } from 'lucide-react';
 import type { Profile, Route } from '../types/gym';
 import { haptic } from '../utils/haptics';
 import { currentMotionLevel } from '../utils/motion';
@@ -25,6 +25,7 @@ const LABEL: Record<AnyTab, string> = {
   library: 'Exercises',
   settings: 'Profile',
   leaderboard: 'Leaderboard',
+  videos: 'Videos',
   'shared-exercises': 'Exercises',
   'shared-timer': 'Timer',
 };
@@ -34,6 +35,7 @@ const ICON = {
   consistency: ChartNoAxesColumnIncreasing,
   library: BookOpen,
   leaderboard: Trophy,
+  videos: Video,
   'shared-exercises': BookOpen,
   'shared-timer': Timer,
 } as const;

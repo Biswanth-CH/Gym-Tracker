@@ -8,7 +8,7 @@ import type { AttendanceStatus, DateKey } from '../types/gym';
 import { calculateRangeStats } from './consistencyUtils';
 import { EMPTY_LIBRARY_FILTERS, filterExercises, isFiltering } from './libraryFilters';
 import { isMotionPreference, resolveMotionLevel } from './motion';
-import { periodRanges, summarizeRecentPeriods } from './progressSummary';
+import { calendarRanges, summarizeCalendar } from './progressSummary';
 import { MAX_RECENT_EXERCISES, parseRecentExercises, pushRecentExercise } from './recentExercises';
 import {
   DEFAULT_REST_MS,
@@ -158,21 +158,44 @@ describe('weekly / monthly summaries', () => {
   const selections = new Map<DateKey, string[]>([['2026-12-14', ['a', 'b']], ['2026-12-15', ['a']], ['2026-12-01', ['c']]]);
   const weights = [{ date: '2026-12-08', weightKg: 80 }, { date: '2026-12-15', weightKg: 79 }];
 
-  it('weeks run Monday–Sunday and months by calendar; the last period contains today', () => {
-    const weeks = periodRanges(todayKey, 'week', 3);
-    expect(weeks.map((w) => [w.start, w.end])).toEqual([['2026-11-30', '2026-12-06'], ['2026-12-07', '2026-12-13'], ['2026-12-14', '2026-12-19']]);
-    const months = periodRanges(todayKey, 'month', 2);
-    expect(months.map((m) => [m.start, m.end])).toEqual([['2026-11-01', '2026-11-30'], ['2026-12-01', '2026-12-19']]);
+  it('shows every week of this month, also the ones to come', () => {
+    const { before, ranges } = calendarRanges(todayKey, 'week');
+    expect(ranges.map((week) => [week.start, week.periodEnd])).toEqual([
+      ['2026-11-30', '2026-12-06'],
+      ['2026-12-07', '2026-12-13'],
+      ['2026-12-14', '2026-12-20'],
+      ['2026-12-21', '2026-12-27'],
+      ['2026-12-28', '2027-01-03'],
+    ]);
+    expect(ranges[2].end).toBe(todayKey);
+    expect(ranges.map((week) => week.shortLabel)).toEqual(['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5']);
+    expect(ranges[1].label).toContain('Week 2 (');
+    expect(before.start).toBe('2026-11-23');
+    // Four weeks when February starts on a Monday, six when a month starts on a Sunday.
+    expect(calendarRanges('2027-02-10', 'week').ranges).toHaveLength(4);
+    expect(calendarRanges('2026-03-31', 'week').ranges).toHaveLength(6);
+  });
+  it('shows January to December of this year', () => {
+    const { before, ranges } = calendarRanges(todayKey, 'month');
+    expect(ranges).toHaveLength(12);
+    expect([ranges[0].start, ranges[11].start, ranges[11].end]).toEqual(['2026-01-01', '2026-12-01', '2026-12-19']);
+    expect(before.start).toBe('2025-12-01');
+  });
+  it('counts nothing for weeks to come', () => {
+    const { periods, now } = summarizeCalendar(todayKey, 'week', attendance, context, selections, weights);
+    expect(now).toBe(2);
+    expect(periods.slice(3).map((week) => [week.attendance.validDays, week.attendance.visits, week.exercisesLogged])).toEqual([[0, 0, 0], [0, 0, 0]]);
   });
   it('uses the same attendance numbers as the Consistency page, plus exercises and weight', () => {
-    const [previous, current] = summarizeRecentPeriods(todayKey, 'week', 2, attendance, context, selections, weights);
+    const { periods, now } = summarizeCalendar(todayKey, 'week', attendance, context, selections, weights);
+    const [previous, current] = [periods[now - 1], periods[now]];
     expect(current.attendance).toEqual(calculateRangeStats('2026-12-14', '2026-12-19', attendance, context));
     expect(current.attendance.visits).toBe(3);
     expect(previous.attendance.visits).toBe(1);
     expect(current.exercisesLogged).toBe(2);
     expect(current.workoutDays).toBe(2);
     expect(current.weight.differenceKg).toBe(-1);
-    const month = summarizeRecentPeriods(todayKey, 'month', 1, attendance, context, selections, weights)[0];
+    const month = summarizeCalendar(todayKey, 'month', attendance, context, selections, weights).periods[11];
     expect(month.attendance.visits).toBe(4);
     expect(month.exercisesLogged).toBe(3);
   });

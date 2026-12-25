@@ -20,6 +20,7 @@ export const MuscleRegionPage = lazyPage(() => import('./pages/MuscleRegionPage'
 export const ExerciseDetailsPage = lazyPage(() => import('./pages/ExerciseDetailsPage').then((module) => module.ExerciseDetailsPage));
 export const TodayLogPage = lazyPage(() => import('./pages/TodayLogPage').then((module) => module.TodayLogPage));
 export const LeaderboardPage = lazyPage(() => import('./pages/LeaderboardPage').then((module) => module.LeaderboardPage));
+export const VideosPage = lazyPage(() => import('./pages/VideosPage').then((module) => module.VideosPage));
 export const SharedExercisePage = lazyPage(() => import('./pages/SharedExercisePage').then((module) => module.SharedExercisePage));
 export const SharedTimerPage = lazyPage(() => import('./pages/SharedTimerPage').then((module) => module.SharedTimerPage));
 export const WeightDataPage = lazyPage(() => import('./pages/WeightDataPage').then((module) => module.WeightDataPage));
@@ -50,6 +51,7 @@ const NEXT = [
   NewProfilePage,
   HubScreens,
   LeaderboardPage,
+  VideosPage,
   SharedExercisePage,
   SharedTimerPage,
   WeightDataPage,

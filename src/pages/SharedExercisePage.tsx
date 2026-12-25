@@ -7,6 +7,7 @@ import { CardStack } from '../components/ui/CardStack';
 import { DIFFICULTY_LABEL, formatRecommendation } from '../components/workout/ExerciseCard';
 import { ExerciseMediaViewer } from '../components/workout/ExerciseMediaViewer';
 import { MuscleAnatomyDiagram } from '../components/workout/MuscleAnatomyDiagram';
+import { VideoSection } from '../components/videos/VideoSection';
 import { getEquipmentNames } from '../constants/gymEquipment';
 import { MUSCLE_GROUPS_BY_ID, getMuscleRegion } from '../constants/muscleGroups';
 import type { LibraryExercise } from '../types/gym';
@@ -139,6 +140,7 @@ export function SharedExercisePage({ exercise, onBack }: SharedExercisePageProps
           },
         ]}
       />
+      <VideoSection place={{ kind: 'exercise', id: exercise.id }} />
       <p className="disclaimer">Open a profile to track sets and personal records.</p>
     </div>
   );

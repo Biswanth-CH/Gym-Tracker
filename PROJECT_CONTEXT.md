@@ -62,6 +62,7 @@ docs/                 GitHub Pages output (do not hand-edit; replace from dist/)
 | Hash | Page |
 |---|---|
 | `#/` | Profiles |
+| `#/videos[/:muscle[/:region]]` | Videos tab: the muscle groups to choose from, then one group by category, or one region (Dec 2026) |
 | `#/new-profile` | Add new profile (Dec 2026, a full page) |
 | `#/profile/:id` | Weekly plan |
 | `#/profile/:id/consistency` | Attendance calendar |
@@ -136,6 +137,7 @@ Idempotent script: `supabase/schema.sql`. Apply the whole file in the Supabase S
 | `profile_pin_security` | PK `profile_id` (FK, cascade) | Phase 6. bcrypt `pin_hash`, `failed_attempts`, `lockout_count`, `locked_until`. RLS on and **no grants** to `anon` / `authenticated`: reachable only through SECURITY DEFINER functions. Not published to Realtime. |
 | `workout_split_migration_log` | PK `source_key` | Phase 6 internal copy log (no grants) so re-running the migration never re-creates a deleted shared split. |
 | `body_weight_entries` | `(profile_id, recorded_date)` | `weight_kg` numeric, greater than 0 and at most 500. |
+| `exercise_form_videos` (more) | | Dec 2026, `migrations/20261225_videos_for_groups_and_regions.sql`. A video belongs to one place: `exercise_id`, `region_id` or `muscle_id`. Also adds hiding a video for the whole account. The app works without it and says that the update is needed. |
 | `feedback` | PK `id` (made on the device) | Dec 2026, `migrations/20261223_feedback.sql`. RLS on and **no grants**: written only through the function in that file, which also emails it. |
 | `local_data_backups` | `(owner_id, fingerprint)` | Import payload. No update/delete policy. |
 
@@ -210,7 +212,7 @@ Rules (`src/utils/workoutSelection.ts`, the only place they live): a selected gr
 
 **Copy a day (Phase 7).** Each day in `SplitEditor` has **Copy From Another Day**: pick a source day, see "Monday → Thursday", and — if the destination already has a workout — a warning plus a **Replace Thursday** button (otherwise **Copy to Thursday**). `copyDayWorkout` (utils/workoutPlan.ts) deep-copies the whole day: workout name, rest flag, muscle groups and every `muscleGroupSelections` entry verbatim, so ALL stays ALL (never frozen into today's exercise ids), explicit empty CUSTOM lists stay empty, and missing selections stay missing (= ALL). The destination keeps its weekday, is replaced (never merged), the source and other days are untouched, a day cannot be copied onto itself. The copy lives in the editor draft until **Save split**.
 
-**Form reference videos (Phase 7).** Exercise page: **Form** button next to **Target Muscles** → `…/exercise/:id/form` (day and library routes). `ExerciseFormVideosPage` lists every video of the active profile for that variation, with **Add Form Video**, and per video: platform icon (YouTube / Instagram / globe), title, readable URL, preview, **Open Video** (new tab, `rel="noopener noreferrer nofollow"`), Edit, Copy Link (Clipboard API with a fallback) and Delete (confirmation). `utils/formVideoLinks.ts` validates http(s) only (no `javascript:` / `data:`), auto-detects the platform (user can override), extracts YouTube ids from watch / youtu.be / shorts / embed / live and Instagram post / Reel codes. Previews: YouTube via the privacy embed `youtube-nocookie.com/embed/<id>?rel=0&autoplay=0` (sandboxed iframe, never autoplays); Instagram via its official `/embed/` page, loaded only when the user taps "Show Instagram preview"; everything else is a link card. Nothing is scraped and no HTML is injected. Storage: `formVideoService` → `profile_exercise_form_videos` (RLS via `owns_gym_profile`, Realtime, cascade on profile delete). The library's exercise id IS the stable variation id, so no separate variation column exists.
+**Form reference videos (Phase 7).** (The embeds and the preview described here are gone since 2026-12-25, see Videos below.) Exercise page: **Form** button next to **Target Muscles** → `…/exercise/:id/form` (day and library routes). `ExerciseFormVideosPage` lists every video of the active profile for that variation, with **Add Form Video**, and per video: platform icon (YouTube / Instagram / globe), title, readable URL, preview, **Open Video** (new tab, `rel="noopener noreferrer nofollow"`), Edit, Copy Link (Clipboard API with a fallback) and Delete (confirmation). `utils/formVideoLinks.ts` validates http(s) only (no `javascript:` / `data:`), auto-detects the platform (user can override), extracts YouTube ids from watch / youtu.be / shorts / embed / live and Instagram post / Reel codes. Previews: YouTube via the privacy embed `youtube-nocookie.com/embed/<id>?rel=0&autoplay=0` (sandboxed iframe, never autoplays); Instagram via its official `/embed/` page, loaded only when the user taps "Show Instagram preview"; everything else is a link card. Nothing is scraped and no HTML is injected. Storage: `formVideoService` → `profile_exercise_form_videos` (RLS via `owns_gym_profile`, Realtime, cascade on profile delete). The library's exercise id IS the stable variation id, so no separate variation column exists.
 
 **Consistency + body weight (Phase 7).** `ConsistencySummary` shows two rows of three: Valid Gym Days, Went, Missed (selected month, `calculateRangeStats`) and Highest Streak, Current Streak, Consistency %. Highest Streak is the new `calculateLongestStreak` (same rules as `calculateCurrentStreak`: Sundays skipped, missed / unmarked break, today unmarked doesn't), the single implementation of the historical record (the leaderboard ranks by `calculateCurrentStreak` instead). The calendar header's visit count was replaced by an info button (`AttendanceColourInfo`) whose popover shows the unchanged legend (closes on ✕, Escape or outside click). The body-weight card no longer lists previous entries; it ends with **Weight Data** and **Monthly Statistics** buttons, opening `#/profile/:id/(overview|consistency)/weight-data` and `…/monthly-statistics` (Back returns to the opening screen). Weight Data is a Monday-first month calendar (`utils/weightCalendar.ts`): recorded dates are tinted with the theme and show the value (kg / lb from `useWeightUnitPreference`, a per-device display setting; weights stay stored in kg); tapping a past date opens the existing `WeightLogModal` (now with a start date and Delete + confirmation) — one entry per profile per date via the existing upsert. Monthly Statistics is the existing 12-month attendance breakdown (`MonthlyStatistics`, same maths) moved from a modal to a page; there were no separate monthly weight statistics to move.
 
@@ -263,7 +265,7 @@ Rules (`src/utils/workoutSelection.ts`, the only place they live): a selected gr
 
 **Profile Overview.** `ProfileOverviewPage`: picture, name, gender, age | height, BMI, latest weight; stats (this month's consistency, current streak, this month's visits, latest weight) from `consistencyUtils`; the reused `BodyWeightSection`; shortcuts to Weekly Plan and Consistency Tracker; Switch Profile (to `#/`, session kept) and Logout Account (confirmation, then `AuthProvider.signOut`: stops sync and Realtime, clears the remembered profile and route, signs out). Edit Profile (corner pencil) has age, height, a weight field (saved as today's `body_weight_entries` row only when changed) and a live BMI (`calculateBmi`, never stored), plus a Danger zone with Delete Profile and a confirmation step.
 
-**Phase 6 UI.** Header: logo, "GymTrack", "Built by Bisss!" on the left; sync status (icon only on phones), signed-in email (≥ 640px), import, Logout Account and the profile name on the right; the landing hero was removed so "Your Profiles" follows the header. Profile tiles: "N 🔥" streak top-left (`useProfileStreaks`, same `calculateCurrentStreak` as the tracker), pencil top-right, lock icon before the name when PIN-locked, theme accent. Every streak uses `formatStreak` ("5 🔥"). Overview: picture left, name + gender and Age / Height / Weight / BMI on the right (two per row, one per row ≤ 440px). Weekly plan: smaller heading, larger "Eeroju Gym ki ellava?", training / rest day count removed. Weight graph X axis (`utils/weightAxis.ts`): weekday over date for 1–14 days, "Wk n" + start date for 15–90 days (Last Month), months for longer ranges; ≤ 7 labels; every point is placed at its real date.
+**Phase 6 UI.** Header: logo, "GymTrack", "App built by Biswanth CH" (`constants/maker.ts`) on the left; sync status (icon only on phones), signed-in email (≥ 640px), import, Logout Account and the profile name on the right; the landing hero was removed so "Your Profiles" follows the header. Profile tiles: "N 🔥" streak top-left (`useProfileStreaks`, same `calculateCurrentStreak` as the tracker), pencil top-right, lock icon before the name when PIN-locked, theme accent. Every streak uses `formatStreak` ("5 🔥"). Overview: picture left, name + gender and Age / Height / Weight / BMI on the right (two per row, one per row ≤ 440px). Weekly plan: smaller heading, larger "Eeroju Gym ki ellava?", training / rest day count removed. Weight graph X axis (`utils/weightAxis.ts`): weekday over date for 1–14 days, "Wk n" + start date for 15–90 days (Last Month), months for longer ranges; ≤ 7 labels; every point is placed at its real date.
 
 **Navigation.** `AppHeader` (sticky) shows the brand and, on profile screens, the active profile name with ▼ (no picture); it opens Profile Overview. `BottomNav` (Profiles / Weekly Plan / Consistency) is kept. On the weekly plan, "Eeroju Gym ki ellava?" (✓ / ✕ / ○, `CompactAttendance`) sits on the same row as the profile name and gender; the large Consistency Tracker button was removed (Overview links to it).
 
@@ -472,7 +474,7 @@ Where this section and an older one differ (animation times, spacing, scrolling,
 
 ### Track
 - `utils/smoothLine.ts` draws every line graph (monotone cubic). It meets every value and never overshoots. Don't replace it with a simple Bezier or Catmull-Rom curve. `heightOnLine` gives the height of the same curve.
-- `ui/TrendLine.tsx` is "This week" and "This month". Charts that compare things stay bars in one colour.
+- `ui/TrendBars.tsx` is "This week" and "This month": bars in front of what was possible. Week shows every week of this month as Week 1, Week 2 and so on, Month shows January to December of this year, the ones to come are empty (`summarizeCalendar`). `ui/TrendLine.tsx` is the smooth line of Body Weight. `utils/chartValues.ts` puts a number at every point when all of them fit and otherwise at none, `utils/weightScale.ts` the round values at its side.
 - The Attendance title and its info button share `.heatmap-card__heading`. The colour panel is tied to the card header, so it always fits.
 
 ### Profile, Security and the PIN
@@ -521,6 +523,7 @@ Where this section and an older one differ (animation times, spacing, scrolling,
 - `EmptyState` has `size: 'line'` for cards and `'section'`.
 - `BodyWeightChart` is a slider: slide a finger, or use the arrow keys.
 - Add new profile is a page (`NewProfilePage`). Saving without having opened Body or Look first suggests them, with "Save anyway".
+- About card on the Profile page: GitHub and portfolio links, `src/constants/maker.ts` and `LinkRow` in `ui/SettingsRow.tsx`. Opens outside the app. Never an email address or phone number there.
 - Feedback: `FeedbackPage`, `feedbackService`, setup steps in `notes/FEEDBACK_EMAIL.md`.
 
 ### Design rules
@@ -531,9 +534,36 @@ Where this section and an older one differ (animation times, spacing, scrolling,
 
 ### Animation rules
 - `--ease` or a spring, never linear. 200 to 300 ms. Lists come in 30 ms apart, six steps at most.
-- Exceptions: spinners, confetti, petals and the attendance reactions, the opening logo, the swipe hint, the timer ring, the rest-done pulse, the leaderboard crown, and anything dragged. A pill let go of after a drag still glides for 0.86 s. A tapped pill takes 0.3 s.
+- Exceptions: spinners, confetti, petals and the attendance reactions, the opening logo, the swipe hint, the timer ring, the rest-done pulse, and anything dragged. A pill let go of after a drag still glides for 0.86 s. A tapped pill takes 0.3 s.
 - `utils/press.ts` is the one press listener for every button and link (100 ms down, 240 ms back). The bar, the switches with a pill, inputs and `[data-no-press]` move by themselves and are left out. Don't add `:active { transform: scale() }`. A button whose tap area is stretched over a card must never be scaled itself: the tap area would shrink to the button and the tap would be lost, so the card is scaled (`isStretched`). It also remembers the last tap, and `growFromTap` opens dialogs from there. `useLeaving` plays the way back.
 - Reduced motion shows only fades (end of `styles/shell.css`). Add new entrance animations to that list.
 
 ### Checked
 221 unit tests. Browser scripts (not in this tree) ran against a local stand-in for Supabase at 320, 360, 375, 390, 412 and 430 px, and some widths between. The migration ran twice on a local PostgreSQL 16. Nothing ran against the live project, and nothing on a real iPhone.
+
+## Touch fixes, Videos and themed cards (2026-12-25)
+
+### Touch
+- The app is used on phones only, so there are no `:hover` rules. A tapped row lights up through `utils/rowLight.ts` (class `row-light`) and the light goes when the finger moves on.
+
+### Videos
+- `components/videos/`: `VideoCarousel` (upright phones, a tap opens the YouTube or Instagram app through the video's normal link, there is no player inside GymTrack), `AddVideo` (muscle, region, variation, then the link), `useVideoDesk` (menu, hide, edit, delete for one place) and `VideoSection` (on muscle, region and exercise pages). `utils/videoPlaces.ts` sorts videos into places.
+- Only the account that added a video can edit or delete it. Hiding works for the account, or for one profile.
+- `components/ui/ActionMenu.tsx` is the three-dot menu. `ChartFilter` is the filter of a chart and `InfoHint` a hint that closes after 2 seconds.
+
+### Calm surfaces and themes
+- `styles/calm.css`: quiet borders, alternating rows, chart lines, no shine.
+- `styles/things.css` and `components/art/`: a themed card has the class `thing` and a `CardArt` or `MuscleArt` behind its content. Its page shows the same thing with `PageArt`. A card with a custom background gets no drawing.
+- `hooks/useFormVideos.ts` and `components/workout/MuscleCards.tsx` are empty and can be deleted. `useVideos.ts` took its place.
+
+### Checked
+224 unit tests, the type check and the build. Browser scripts against a local stand-in at 390 px, with a look at 320 px and at a phone set to light. The new migration ran twice on a local PostgreSQL. Nothing ran against the live project or on a real phone.
+
+### Follow-up the same day (newer, so it wins)
+- Profiles: without a chosen card background the profile picture fills the card (`profile-tile--photo`, shaded at the bottom). Without either the first letter of the name fills it (`firstLetter`, whole Telugu letters and emoji), in the profile's colour.
+- Plan: bumper plates instead of the notebook (`CardArt kind="plate"`, `rest`). "Log today" is a loaded barbell in the colour of its state, in the row of the profile name. Today's card is filled with the theme colour, on a picture it has a ring and a badge.
+- `gym-floor` draws rubber gym flooring behind Plan and Videos. The hub pages (Profiles, Leaderboard, Videos, Exercises, Timer) are black with a very dim white light from the top right and the bottom left corner. Profile pages keep the glow in their theme colour.
+- This week and Body Weight share `hooks/useChartSlide.ts`: slide, tap or arrow keys pick a point. The numbers of the card follow.
+- `workout/MuscleTile.tsx` is the card to choose a muscle group or region, two in a row (`.muscle-tiles`): Exercises, a workout day, the regions of a group and Videos. Lists of single exercises stay rows.
+- Videos: the tab opens with the muscle groups (`countVideos`), a group shows "Overall Chest", "Upper Chest" and so on (`videoCategories`). A video card is a phone that stands upright on a gym bench. YouTube pictures are cropped to fill it, and wide ones are zoomed in so their black bars don't show (`fillsUpright`).
+- 225 unit tests.

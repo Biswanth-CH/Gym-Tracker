@@ -4,7 +4,7 @@ import { toFormVideo, toProfile, type ProfileRow } from '../services/cloud/rows'
 import { validateFormVideoInput } from '../services/cloud/formVideoService';
 import type { AttendanceStatus, CustomDayPlan, DateKey } from '../types/gym';
 import { calculateCurrentStreak, calculateLongestStreak } from './consistencyUtils';
-import { detectVideoPlatform, instagramPost, parseVideoUrl, readableUrl, videoPreviewFor, youtubeVideoId } from './formVideoLinks';
+import { detectVideoPlatform, fillsUpright, parseVideoUrl, readableUrl, videoLinkFor, youtubeVideoId } from './formVideoLinks';
 import { formatDayCount, ordinal, rankByCurrentStreak } from './leaderboard';
 import { MIN_CONTRAST, contrastRatio, deriveThemePalette, normalizeHexColor } from './themeColor';
 import { buildMonthWeeks, formatWeightCell, shiftMonth } from './weightCalendar';
@@ -123,17 +123,17 @@ describe('form video links', () => {
     expect(youtubeVideoId('https://www.youtube.com/@channel')).toBeNull();
   });
 
-  it('builds official, non-autoplay embeds only when certain; otherwise a link card', () => {
-    const youtube = videoPreviewFor('https://youtu.be/dQw4w9WgXcQ', 'YOUTUBE');
-    expect(youtube).toMatchObject({ kind: 'youtube' });
-    expect(youtube.kind === 'youtube' && youtube.embedUrl).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&autoplay=0');
-    expect(instagramPost('https://www.instagram.com/reels/C1a2b3c4d5/')).toEqual({ kind: 'reel', code: 'C1a2b3c4d5' });
-    expect(videoPreviewFor('https://www.instagram.com/p/C1a2b3c4d5/', 'INSTAGRAM')).toEqual({ kind: 'instagram', embedUrl: 'https://www.instagram.com/p/C1a2b3c4d5/embed/' });
-    expect(videoPreviewFor('https://www.instagram.com/someprofile/', 'INSTAGRAM')).toEqual({ kind: 'link' });
-    expect(videoPreviewFor('https://www.youtube.com/@channel', 'YOUTUBE')).toEqual({ kind: 'link' });
-    expect(videoPreviewFor('https://example.com/video', 'OTHER')).toEqual({ kind: 'link' });
-    // A YouTube link saved as "Other" is shown as a link card (the user's choice wins).
-    expect(videoPreviewFor('https://youtu.be/dQw4w9WgXcQ', 'OTHER')).toEqual({ kind: 'link' });
+  it('opens the saved link, and turns embed links into ones the YouTube app knows', () => {
+    for (const url of ['https://youtu.be/dQw4w9WgXcQ?t=30', 'https://www.youtube.com/shorts/dQw4w9WgXcQ', 'https://www.instagram.com/reel/C1a2b3c4d5/', 'https://example.com/embed/video']) {
+      expect(videoLinkFor(url)).toBe(url);
+    }
+    expect(videoLinkFor('https://www.youtube.com/embed/dQw4w9WgXcQ')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(videoLinkFor('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  });
+
+  it('knows which YouTube pictures are upright', () => {
+    expect(fillsUpright('https://www.youtube.com/shorts/dQw4w9WgXcQ')).toBe(true);
+    expect(fillsUpright('https://youtu.be/dQw4w9WgXcQ')).toBe(false);
   });
 
   it('validates the form like the service and database', () => {

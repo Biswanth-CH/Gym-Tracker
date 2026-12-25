@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Scale } from 'lucide-react';
+import { ScaleWindow } from '../components/art/ScaleWindow';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { BackButton } from '../components/BackButton';
-import { EmptyState } from '../components/EmptyState';
 import { Toast } from '../components/Toast';
 import { WeightLogModal } from '../components/consistency/BodyWeightSection';
 import { useBodyWeight } from '../hooks/useBodyWeight';
@@ -35,6 +35,10 @@ export function WeightDataPage({ profile, backLabel, onBack }: WeightDataPagePro
   const today = parseDateKey(todayKey);
   const [visibleMonth, setVisibleMonth] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [selectedDate, setSelectedDate] = useState<DateKey | null>(null);
+  // The needle turns once the dialog is gone, so it is seen.
+  const latest = entries[entries.length - 1]?.weightKg ?? null;
+  const [shownWeight, setShownWeight] = useState(latest);
+  if (selectedDate === null && shownWeight !== latest) setShownWeight(latest);
 
   // Navigation goes back to the earlier of the first entry and the tracking start, and never past this month.
   const earliestKey = [entries[0]?.date, profile.trackingStartDate].filter((key): key is string => Boolean(key)).sort()[0] ?? todayKey;
@@ -54,6 +58,10 @@ export function WeightDataPage({ profile, backLabel, onBack }: WeightDataPagePro
         <h1 className="page-title">Weight history</h1>
         <p className="page-subtitle">Tap a day to add, edit or delete its weight.</p>
       </header>
+
+      <div className="thing thing--scale scale-top">
+        <ScaleWindow weightKg={shownWeight} unit={unit} />
+      </div>
 
       <section className="detail-card weight-calendar" aria-labelledby="weight-month-heading">
         <div className="weight-calendar__toolbar">
@@ -132,10 +140,6 @@ export function WeightDataPage({ profile, backLabel, onBack }: WeightDataPagePro
           {monthEntryCount === 0 ? 'No weights logged this month.' : `${monthEntryCount} ${monthEntryCount === 1 ? 'day' : 'days'} logged · values in ${unitLabel(unit)}`}
         </p>
       </section>
-
-      {entries.length === 0 && (
-        <EmptyState icon={<Scale size={28} aria-hidden="true" />} title="No body weight yet" message="Tap a day in the calendar to add one." />
-      )}
 
       <WeightLogModal
         isOpen={selectedDate !== null}

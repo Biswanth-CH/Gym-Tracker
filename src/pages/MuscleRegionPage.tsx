@@ -1,8 +1,10 @@
 import { useId } from 'react';
 import { Cable, Dumbbell } from 'lucide-react';
+import { MuscleArt } from '../components/art/MuscleArt';
 import { BackButton } from '../components/BackButton';
 import { EmptyState } from '../components/EmptyState';
 import { ExerciseCard } from '../components/workout/ExerciseCard';
+import { VideoSection } from '../components/videos/VideoSection';
 import { getExercisesForRegion } from '../constants/exerciseLibrary';
 import { useExerciseSelections, usePersonalRecordsByExercise } from '../hooks/useCloud';
 import { useLatest } from '../hooks/useLatest';
@@ -19,6 +21,8 @@ interface MuscleRegionPageProps {
   onBack: () => void;
   onChangeCategory: (category: ExerciseCategory) => void;
   onSelectExercise: (exercise: LibraryExercise) => void;
+  /** Opens this region in the Videos tab. */
+  onSeeVideos: () => void;
 }
 
 const TABS: Array<{ id: ExerciseCategory; label: string }> = [
@@ -26,7 +30,7 @@ const TABS: Array<{ id: ExerciseCategory; label: string }> = [
   { id: 'ALTERNATIVE', label: 'Alternatives' },
 ];
 
-export function MuscleRegionPage({ profile, group, region, category, allowedExerciseIds, onBack, onChangeCategory, onSelectExercise }: MuscleRegionPageProps) {
+export function MuscleRegionPage({ profile, group, region, category, allowedExerciseIds, onBack, onChangeCategory, onSelectExercise, onSeeVideos }: MuscleRegionPageProps) {
   const records = usePersonalRecordsByExercise(profile.id);
   const { isSelected } = useExerciseSelections(profile.id);
   const todayKey = useToday();
@@ -45,6 +49,7 @@ export function MuscleRegionPage({ profile, group, region, category, allowedExer
       </nav>
 
       <header className="region-header">
+        <MuscleArt groupId={group.id} regionId={region.id} page />
         <div className="region-header__text">
           <h1 className="page-title">{region.name}</h1>
           <p className="eyebrow">{group.name}</p>
@@ -95,6 +100,8 @@ export function MuscleRegionPage({ profile, group, region, category, allowedExer
           </ul>
         )}
       </div>
+
+      <VideoSection place={{ kind: 'region', id: region.id }} profile={profile} onSeeAll={onSeeVideos} />
     </div>
   );
 }

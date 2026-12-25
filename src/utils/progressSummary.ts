@@ -32,26 +32,40 @@ export interface PeriodSummary {
   weight: WeightComparison;
 }
 
-/** The last `count` weeks (Monday–Sunday) or months, oldest first; the last one contains today. */
-export function periodRanges(todayKey: DateKey, period: SummaryPeriod, count: number): PeriodRange[] {
+/** `number` counts the weeks of a month, from 1. */
+function weekRange(monday: Date, number: number, todayKey: DateKey): PeriodRange {
+  const start = toDateKey(monday);
+  const periodEnd = toDateKey(addDays(monday, 6));
+  return { start, periodEnd, end: periodEnd < todayKey ? periodEnd : todayKey, label: `Week ${number} (${formatDayMonth(start)} to ${formatDayMonth(periodEnd)})`, shortLabel: `Week ${number}` };
+}
+
+function monthRange(year: number, month: number, todayKey: DateKey): PeriodRange {
+  const first = startOfMonth(year, month);
+  const start = toDateKey(first);
+  const periodEnd = toDateKey(endOfMonth(first.getFullYear(), first.getMonth()));
+  return {
+    start,
+    periodEnd,
+    end: periodEnd < todayKey ? periodEnd : todayKey,
+    label: formatMonthYear(first.getFullYear(), first.getMonth()),
+    shortLabel: formatMonth(first.getFullYear(), first.getMonth(), 'short'),
+  };
+}
+
+/**
+ * Every week (Monday to Sunday) with a day in this month, or January to December of this year, oldest first.
+ * `before` is the week or month in front of them, to compare the first one with.
+ */
+export function calendarRanges(todayKey: DateKey, period: SummaryPeriod): { before: PeriodRange; ranges: PeriodRange[] } {
   const today = parseDateKey(todayKey);
+  const year = today.getFullYear();
+  if (period === 'month') return { before: monthRange(year, -1, todayKey), ranges: Array.from({ length: 12 }, (_, month) => monthRange(year, month, todayKey)) };
+  const first = startOfMonth(year, today.getMonth());
+  const last = endOfMonth(year, today.getMonth());
   const ranges: PeriodRange[] = [];
-  for (let back = count - 1; back >= 0; back -= 1) {
-    if (period === 'week') {
-      const monday = addDays(today, -mondayIndex(today) - back * 7);
-      const sunday = addDays(monday, 6);
-      const start = toDateKey(monday);
-      const periodEnd = toDateKey(sunday);
-      ranges.push({ start, periodEnd, end: periodEnd < todayKey ? periodEnd : todayKey, label: `Week of ${formatDayMonth(start)}`, shortLabel: formatDayMonth(start) });
-    } else {
-      const first = startOfMonth(today.getFullYear(), today.getMonth() - back);
-      const last = endOfMonth(first.getFullYear(), first.getMonth());
-      const start = toDateKey(first);
-      const periodEnd = toDateKey(last);
-      ranges.push({ start, periodEnd, end: periodEnd < todayKey ? periodEnd : todayKey, label: formatMonthYear(first.getFullYear(), first.getMonth()), shortLabel: formatMonth(first.getFullYear(), first.getMonth(), 'short') });
-    }
-  }
-  return ranges;
+  const monday = addDays(first, -mondayIndex(first));
+  for (let day = monday; day <= last; day = addDays(day, 7)) ranges.push(weekRange(day, ranges.length + 1, todayKey));
+  return { before: weekRange(addDays(monday, -7), 0, todayKey), ranges };
 }
 
 function daysBetweenInclusive(start: DateKey, end: DateKey): number {
@@ -86,18 +100,31 @@ export function summarizePeriod(
   };
 }
 
-/** Summaries for the last `count` periods, oldest first (the last is the current period). */
-export function summarizeRecentPeriods(
+export interface CalendarSummary {
+  /** The weeks of this month or the months of this year, also the ones still to come. */
+  periods: PeriodSummary[];
+  /** The one in front of the first, for comparing. */
+  before: PeriodSummary;
+  /** Where today is. Everything after it is still to come. */
+  now: number;
+}
+
+/** What the "This week" and "This month" chart shows. */
+export function summarizeCalendar(
   todayKey: DateKey,
   period: SummaryPeriod,
-  count: number,
   attendance: AttendanceMap,
   context: TrackerContext,
   selectionsByDate: ReadonlyMap<DateKey, readonly string[]>,
   weights: readonly WeightPoint[],
-): PeriodSummary[] {
-  const ranges = periodRanges(todayKey, period, count);
-  return ranges.map((range, index) => summarizePeriod(range, ranges[index - 1] ?? null, attendance, context, selectionsByDate, weights));
+): CalendarSummary {
+  const { before, ranges } = calendarRanges(todayKey, period);
+  const summarize = (range: PeriodRange, previous: PeriodRange | null) => summarizePeriod(range, previous, attendance, context, selectionsByDate, weights);
+  return {
+    periods: ranges.map((range, index) => summarize(range, ranges[index - 1] ?? before)),
+    before: summarize(before, null),
+    now: ranges.findIndex((range) => range.start <= todayKey && todayKey <= range.periodEnd),
+  };
 }
 
 /** The seven dates (Monday → Sunday) of the week containing `todayKey`. */

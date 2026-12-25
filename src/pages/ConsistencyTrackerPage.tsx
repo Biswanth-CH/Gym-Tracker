@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { CardArt } from '../components/art/CardArt';
 import { Toast } from '../components/Toast';
 import { AttendanceCalendar } from '../components/consistency/AttendanceCalendar';
 import { AttendanceModal } from '../components/consistency/AttendanceModal';
@@ -26,7 +27,7 @@ import {
 } from '../utils/consistencyUtils';
 import { formatLongDate, formatWeekday, parseDateKey } from '../utils/dateUtils';
 import { weekDateKeys } from '../utils/progressSummary';
-import { DragSegmented } from '../components/ui/DragSegmented';
+import { ChartFilter } from '../components/ui/ChartFilter';
 import { TabHeader } from '../components/TabHeader';
 
 interface ConsistencyTrackerPageProps {
@@ -115,7 +116,8 @@ export function ConsistencyTrackerPage({ profile, onOpenWeightData, onOpenMonthl
         onNext={() => setSelectedMonthKey(months[Math.min(months.length - 1, visibleIndex + 1)].key)}
       />
 
-      <section className="detail-card heatmap-card" aria-labelledby="calendar-heading">
+      <section className="detail-card heatmap-card thing thing--planner" aria-labelledby="calendar-heading">
+        <CardArt kind="planner" />
         <div className="heatmap-card__header">
           <div className="heatmap-card__heading">
             <h2 id="calendar-heading" className="detail-card__title heatmap-card__title">
@@ -123,8 +125,7 @@ export function ConsistencyTrackerPage({ profile, onOpenWeightData, onOpenMonthl
             </h2>
             <AttendanceColourInfo />
           </div>
-          <DragSegmented
-            className="segmented--compact"
+          <ChartFilter
             label="Attendance range"
             options={ATTENDANCE_RANGES.map((range) => ({ id: range.id, label: range.label, testId: `attendance-range-${range.id}` }))}
             value={attendanceRange}

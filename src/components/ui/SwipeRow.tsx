@@ -5,11 +5,13 @@ export interface SwipeAction {
   id: string;
   /** Accessible name (e.g. "Delete Upper Lower"). */
   label: string;
-  /** Short visible text under the icon (e.g. "Delete"). */
-  text: string;
+  /** A word under the icon, only where the icon isn't clear by itself. */
+  word?: string;
+  /** An 18 px icon. */
   icon: ReactNode;
   onSelect: () => void;
-  tone?: 'neutral' | 'accent' | 'danger';
+  /** What it does. The colours are the same in every theme. */
+  tone?: 'neutral' | 'edit' | 'done' | 'danger';
   disabled?: boolean;
   testId?: string;
 }
@@ -44,6 +46,8 @@ export function SwipeRow({ rowId, openId, onOpenChange, actions, children, class
   const suppressClick = useRef(false);
 
   const offset = drag ?? (isOpen ? -width : 0);
+  /** Pulled further than the buttons are wide: they stretch along, so no gap opens behind the row. */
+  const pulled = Math.max(width, -offset);
   const reveal = width > 0 ? Math.min(1, Math.max(0, -offset / width)) : 0;
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -108,7 +112,7 @@ export function SwipeRow({ rowId, openId, onOpenChange, actions, children, class
     }
   };
 
-  const style = { '--swipe-reveal': reveal, '--swipe-width': `${width}px` } as CSSProperties;
+  const style = { '--swipe-reveal': reveal, '--swipe-width': `${pulled}px` } as CSSProperties;
 
   return (
     <li
@@ -118,7 +122,7 @@ export function SwipeRow({ rowId, openId, onOpenChange, actions, children, class
       data-testid={testId}
     >
       <div
-        className="swipe-row__content"
+        className="swipe-row__content row-light"
         style={{ transform: `translate3d(${offset}px, 0, 0)` }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -145,9 +149,11 @@ export function SwipeRow({ rowId, openId, onOpenChange, actions, children, class
             data-testid={action.testId}
           >
             {action.icon}
-            <span className="swipe-row__action-label" aria-hidden="true">
-              {action.text}
-            </span>
+            {action.word && (
+              <span className="swipe-row__action-label" aria-hidden="true">
+                {action.word}
+              </span>
+            )}
           </button>
         ))}
       </div>

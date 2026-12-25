@@ -1,21 +1,25 @@
 import { getSupabase } from '../../lib/supabaseClient';
 import { cloudStore } from '../../store/cloudStore';
-import type { ExerciseFormVideo, ExerciseFormVideoInput } from '../../types/gym';
+import type { ExerciseFormVideo, ExerciseFormVideoInput, VideoPlace } from '../../types/gym';
 import { isFormVideoPlatform, parseVideoUrl, validateVideoName } from '../../utils/formVideoLinks';
-import { CloudError, ensureOk, toCloudError } from './cloudErrors';
+import { CloudError, ensureOk, isMissingColumnError, toCloudError } from './cloudErrors';
+import { withColumns } from './db';
 import type { FormVideoRow, HiddenFormVideoRow } from './rows';
 import { columnsOf } from './tables';
 
 /**
- * Form-reference videos (Phase 8): SHARED by every signed-in account, per exercise
- * variation (`exercise_form_videos`). RLS: any signed-in user can read and add; only the
- * adding account (created_by) can edit or delete. Hiding is per profile and private
- * (`profile_hidden_form_videos`). URLs are validated here and by CHECK constraints in
+ * Videos SHARED by every signed-in account, for a muscle group, a target region or an
+ * exercise variation (`exercise_form_videos`). RLS: any signed-in user can read and add; only the
+ * adding account (created_by) can edit or delete. Hiding is private: for the whole account
+ * (`account_hidden_form_videos`) or for one profile (`profile_hidden_form_videos`). URLs are validated here and by CHECK constraints in
  * the database; only http(s) links are ever stored.
  */
 
-const MIGRATION_HINT =
-  'Shared form videos need the Phase 8 database update. Run supabase/migrations/20261125_phase8_shared_videos_split_backgrounds.sql in Supabase, then try again.';
+/** The SQL of a newer version has not been run yet. */
+export const NEEDS_UPDATE = 'This needs the latest database update.';
+
+const COLUMN: Record<VideoPlace['kind'], string> = { muscle: 'muscle_id', region: 'region_id', exercise: 'exercise_id' };
+const ALREADY_SHARED = 'This link is already here.';
 
 function isMissingTableError(error: unknown): boolean {
   const like = (typeof error === 'object' && error !== null ? error : {}) as { code?: unknown; message?: unknown };
@@ -25,7 +29,7 @@ function isMissingTableError(error: unknown): boolean {
 }
 
 function writeError(error: unknown, fallback: string): CloudError {
-  return isMissingTableError(error) ? new CloudError(MIGRATION_HINT, 'validation') : toCloudError(error, fallback);
+  return isMissingTableError(error) || isMissingColumnError(error) ? new CloudError(NEEDS_UPDATE, 'validation') : toCloudError(error, fallback);
 }
 
 /** Validates and normalises the form; throws a user-facing CloudError. */
@@ -44,12 +48,12 @@ function isDuplicateError(error: unknown): boolean {
 }
 
 export const formVideoService = {
-  async add(exerciseId: string, input: ExerciseFormVideoInput): Promise<void> {
+  async add(place: VideoPlace, input: ExerciseFormVideoInput): Promise<void> {
     const values = validateFormVideoInput(input);
     // created_by defaults to auth.uid() in the database (and RLS requires exactly that).
-    const result = await getSupabase().from('exercise_form_videos').insert({ exercise_id: exerciseId, ...values }).select(columnsOf('exercise_form_videos'));
+    const result = await withColumns('exercise_form_videos', (columns) => getSupabase().from('exercise_form_videos').insert({ [COLUMN[place.kind]]: place.id, ...values }).select(columns));
     if (result.error) {
-      if (isDuplicateError(result.error)) throw new CloudError('This link is already shared for this variation.', 'conflict');
+      if (isDuplicateError(result.error)) throw new CloudError(ALREADY_SHARED, 'conflict');
       throw writeError(result.error, 'Could not save the video.');
     }
     cloudStore.applyUpserts('exercise_form_videos', result.data as unknown as FormVideoRow[]);
@@ -58,9 +62,9 @@ export const formVideoService = {
   /** Updates the shared video for everyone (only its creator may; RLS enforces it). */
   async update(video: ExerciseFormVideo, input: ExerciseFormVideoInput): Promise<void> {
     const values = validateFormVideoInput(input);
-    const result = await getSupabase().from('exercise_form_videos').update(values).eq('id', video.id).select(columnsOf('exercise_form_videos'));
+    const result = await withColumns('exercise_form_videos', (columns) => getSupabase().from('exercise_form_videos').update(values).eq('id', video.id).select(columns));
     if (result.error) {
-      if (isDuplicateError(result.error)) throw new CloudError('This link is already shared for this variation.', 'conflict');
+      if (isDuplicateError(result.error)) throw new CloudError(ALREADY_SHARED, 'conflict');
       throw writeError(result.error, 'Could not update the video.');
     }
     const rows = result.data as unknown as FormVideoRow[];
@@ -75,6 +79,21 @@ export const formVideoService = {
     if (rows.length === 0) throw new CloudError('Only the account that added this video can delete it, or it no longer exists.', 'permission');
     cloudStore.applyDeletes('exercise_form_videos', (row) => row.id === videoId);
     cloudStore.applyDeletes('profile_hidden_form_videos', (row) => row.video_id === videoId);
+    cloudStore.applyDeletes('account_hidden_form_videos', (row) => row.video_id === videoId);
+  },
+
+  /** Hides a shared video for this account, in all its profiles. Others still see it. */
+  async hideForAccount(videoId: string): Promise<void> {
+    // user_id defaults to auth.uid() in the database (and RLS requires exactly that).
+    const result = await getSupabase().from('account_hidden_form_videos').upsert({ video_id: videoId }, { onConflict: 'user_id,video_id', ignoreDuplicates: true });
+    if (result.error) throw writeError(result.error, 'Could not hide the video.');
+    cloudStore.applyUpserts('account_hidden_form_videos', [{ id: videoId, video_id: videoId }]);
+  },
+
+  async unhideForAccount(videoId: string): Promise<void> {
+    const result = await getSupabase().from('account_hidden_form_videos').delete().eq('video_id', videoId);
+    if (result.error) throw writeError(result.error, 'Could not bring the video back.');
+    cloudStore.applyDeletes('account_hidden_form_videos', (row) => row.video_id === videoId);
   },
 
   /** Hides a shared video for ONE profile (private; the video itself is untouched). */

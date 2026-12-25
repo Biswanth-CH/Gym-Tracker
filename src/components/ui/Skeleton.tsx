@@ -17,12 +17,13 @@ const back: Shape = { height: 20, gap: 12, width: 0.25, round: true };
 const times = (count: number, shape: Shape): Shape[] => Array.from({ length: count }, () => shape);
 
 /** Measured on the real pages at 390 px, so little moves when the page takes over. */
-const LIBRARY: readonly Shape[] = [tab, row(52, 18, 3), title(16, 0.6), ...times(6, row(72))];
+const LIBRARY: readonly Shape[] = [tab, row(52, 18, 3), title(12, 0.6), ...times(4, row(116, 12, 2))];
 const FORM: readonly Shape[] = [back, title(28), row(44, 40), row(88), row(76), row(76)];
 const TILES: readonly Shape[] = [title(), row(52, 32), title(20), ...times(2, row(168, 16, 2))];
 const SHAPES: Partial<Record<Route['name'], readonly Shape[]>> = {
   profiles: TILES,
   leaderboard: [tab, row(44, 18), row(220, 20), row(60, 16)],
+  videos: [tab, row(116, 18, 2), ...times(3, row(116, 12, 2))],
   'shared-exercises': LIBRARY,
   'shared-timer': [tab, row(44, 18), row(480, 20)],
   'profile-new': FORM,
@@ -36,7 +37,7 @@ const SHAPES: Partial<Record<Route['name'], readonly Shape[]>> = {
   'profile-edit': FORM,
   security: [back, title(28), row(124, 20), row(320)],
   feedback: [back, title(28), row(360, 20)],
-  day: [back, title(28, 0.5), row(44, 72, 2), title(24, 0.6), ...times(3, row(72))],
+  day: [back, title(28, 0.5), row(44, 72, 2), title(24, 0.6), ...times(2, row(116, 12, 2))],
 };
 const PAGE: readonly Shape[] = [back, title(28, 0.5), ...times(4, row(116, 16))];
 

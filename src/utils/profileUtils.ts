@@ -59,3 +59,11 @@ export function getAvatarGradient(id: string): string {
   const [from, to] = AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length];
   return `linear-gradient(135deg, ${from}, ${to})`;
 }
+
+/** The first character of a name as a person sees it, so a Telugu letter keeps its vowel sign and an emoji stays whole. */
+export function firstLetter(name: string): string {
+  const text = name.trim();
+  // Older phones don't know Segmenter. There a letter with a vowel sign may lose the sign.
+  const first = 'Segmenter' in Intl && Intl.Segmenter ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)][0]?.segment : Array.from(text)[0];
+  return (first ?? '').toLocaleUpperCase();
+}

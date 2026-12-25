@@ -126,7 +126,7 @@ export function Select<T extends string>({ id, labelId, options, value, onChange
                 id={`${menuId}-${index}`}
                 role="option"
                 aria-selected={index === chosen}
-                className={`select-menu__option${index === active ? ' is-active' : ''}`}
+                className={`select-menu__option row-light${index === active ? ' is-active' : ''}`}
                 // The button keeps the focus.
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => isOpen && pick(index)}
