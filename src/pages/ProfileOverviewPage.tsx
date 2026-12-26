@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { BarChart3, Flame, Github, Globe, Lock, LogOut, Palette, Pencil, Scale, Star, Users } from 'lucide-react';
+import { BarChart3, Flame, Github, Globe, Lock, LogOut, Palette, Pencil, Scale, Star, Trash2, Users } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { DeleteAccountDialog } from '../components/DeleteAccountForm';
 import { ProfileAvatar } from '../components/ProfileAvatar';
 import { ProfilePhotoViewer } from '../components/ProfilePhotoViewer';
 import { Toast } from '../components/Toast';
@@ -64,6 +65,7 @@ export function ProfileOverviewPage({
   const { todayKey, attendance, context } = useAttendanceTracker(profile, showToast);
   const { entries } = useBodyWeight(profile.id);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -148,11 +150,11 @@ export function ProfileOverviewPage({
 
       <DeviceSettingsCard />
 
-      <SettingsCard title="Security" art="lock-plate">
+      <SettingsCard title="Security">
         <SettingsRow icon={<Lock size={20} />} label="PIN and tabs" value={isProfileLocked(profile.id) ? 'On' : 'Off'} onClick={onOpenSecurity} testId="overview-security" />
       </SettingsCard>
 
-      <SettingsCard title="Feedback" art="envelope">
+      <SettingsCard title="Feedback">
         <SettingsRow icon={<Star size={20} />} label="Rate and suggest" onClick={onOpenFeedback} testId="overview-feedback" />
       </SettingsCard>
 
@@ -164,6 +166,7 @@ export function ProfileOverviewPage({
       <SettingsCard label="Account">
         <SettingsRow icon={<Users size={20} />} label="Switch profile" onClick={onSwitchProfile} testId="overview-switch-profile" />
         <SettingsRow icon={<LogOut size={20} />} label="Log out" tone="danger" onClick={() => setLogoutOpen(true)} testId="overview-logout" />
+        <SettingsRow icon={<Trash2 size={20} />} label="Delete account" tone="danger" onClick={() => setDeleteOpen(true)} testId="overview-delete-account" />
       </SettingsCard>
 
       <ConfirmDialog
@@ -176,6 +179,7 @@ export function ProfileOverviewPage({
         onCancel={() => setLogoutOpen(false)}
         onConfirm={() => void confirmLogout()}
       />
+      <DeleteAccountDialog isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} />
       <ProfilePhotoViewer
         profile={profile}
         isOpen={photoOpen}

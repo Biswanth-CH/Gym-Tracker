@@ -71,6 +71,8 @@ RLS, so each signed-in device only receives events for its own account's rows.
 
 - `migrations/20261225_videos_for_groups_and_regions.sql` (videos for a muscle group or region, and hiding a video for the account).
 
+- `migrations/20261226_delete_account.sql` (lets an account delete itself. Adds two functions, changes no data. It stops and adds nothing if another app's tables belong to the same logins).
+
 ## Verified locally (Phase 9)
 `schema.sql` (fresh, twice) and the Phase 9 migration (twice on a Phase 8c project) in PGlite: 15 checks — refuses to run before 8b; existing profiles default to `system`; only the four motion values allowed; favourites add / unique / remove; no UPDATE right; other accounts can't read or change them; anon denied; cascade on profile delete; RLS on every table; Realtime entry. Not run against the real project.
 

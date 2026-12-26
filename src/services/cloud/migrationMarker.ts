@@ -4,6 +4,9 @@ import type { VerificationReport } from './dataMigrationService';
 /* Whether this device still holds the original LocalStorage data, and what was decided about it.
    Apart from dataMigrationService, because the start asks this every time and the import rarely runs. */
 
+/** A copy of the original data, made before the import. */
+export const LOCAL_BACKUP_KEY = 'gym-tracker-backup-before-cloud';
+
 const MARKER_PREFIX = 'gym-tracker-cloud-migration:';
 
 export interface MigrationMarker {

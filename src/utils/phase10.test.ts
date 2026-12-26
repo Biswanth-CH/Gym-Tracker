@@ -6,7 +6,7 @@ import { weekDateKeys } from './progressSummary';
 
 describe('bottom navigation tabs', () => {
   it('five tabs with Profile Settings last', () => {
-    expect(NAV_TABS).toEqual(['profiles', 'weekly', 'consistency', 'library', 'settings']);
+    expect(NAV_TABS).toEqual(['profiles', 'weekly', 'library', 'consistency', 'settings']);
   });
   it('maps every route to its tab', () => {
     expect(activeNavTab({ name: 'profiles' })).toBe('profiles');

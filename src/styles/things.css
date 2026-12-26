@@ -742,7 +742,7 @@ html[data-section='hub'] .gym-floor::before {
   opacity: 0.5;
 }
 
-/* ---------- Leaderboard: medals on the steps, a scoreboard below ---------- */
+/* ---------- Leaderboard: medals on the steps ---------- */
 .podium__crown {
   animation: none;
 }
@@ -774,42 +774,6 @@ html[data-section='hub'] .gym-floor::before {
 
 .podium__medal--2 {
   --medal: #b3bbc5;
-}
-
-.rank-list {
-  gap: 0;
-  padding: 8px;
-  border-radius: 16px;
-  background: #101215;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-}
-
-.rank-list .rank-row {
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  box-shadow: none;
-}
-
-.rank-list > li:nth-child(odd) .rank-row {
-  background: var(--row-b);
-}
-
-.rank-list > li:nth-child(even) .rank-row {
-  background: var(--row-a);
-}
-
-/* The digits of a scoreboard. */
-.rank-row__value {
-  text-align: center;
-}
-
-.rank-row__value > :first-child {
-  min-width: 40px;
-  padding: 0 8px;
-  border-radius: 4px;
-  background: #050607;
-  box-shadow: inset 0 1px 2px #000, 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 /* ---------- Exercises: a weight stack with its pin, or a dumbbell ---------- */
@@ -987,7 +951,7 @@ html:is([data-motion='reduced'], [data-motion='off']) .set-table__rows > .set-ro
   background: linear-gradient(180deg, rgba(110, 178, 255, 0.12), transparent 96px);
 }
 
-/* ---------- Security: a padlock plate, held by four screws ---------- */
+/* ---------- The Security page: a padlock plate, held by four screws ---------- */
 .detail-card.thing--lock-plate {
   background-color: color-mix(in srgb, rgb(var(--color-brand-rgb)) 5%, #23272d);
 }
@@ -1020,7 +984,7 @@ html:is([data-motion='reduced'], [data-motion='off']) .set-table__rows > .set-ro
   height: 64px;
 }
 
-/* ---------- Feedback: an envelope with a stamp ---------- */
+/* ---------- The Feedback page: an envelope ---------- */
 .detail-card.thing--envelope {
   border-radius: 8px;
 }
@@ -1030,18 +994,6 @@ html:is([data-motion='reduced'], [data-motion='off']) .set-table__rows > .set-ro
   right: 0;
   width: 100%;
   height: min(48%, 96px);
-}
-
-.settings-card .card-art--envelope::after {
-  position: absolute;
-  top: 12px;
-  right: 16px;
-  width: 24px;
-  height: 28px;
-  border: 2px dotted #a4adb8;
-  background: color-mix(in srgb, rgb(var(--color-brand-rgb)) 40%, #2b3036);
-  content: '';
-  opacity: 0.7;
 }
 
 /* ---------- Muscle groups: the muscle, and one quiet motif ---------- */

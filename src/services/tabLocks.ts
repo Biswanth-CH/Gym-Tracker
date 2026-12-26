@@ -5,7 +5,7 @@
  * one that can't be read, the whole profile is locked. It is read when the app starts, before the
  * first screen is drawn. This is a privacy lock inside a signed-in account: the server protects the data.
  */
-export const LOCKABLE_TABS = ['weekly', 'consistency', 'library', 'settings'] as const;
+export const LOCKABLE_TABS = ['weekly', 'library', 'consistency', 'settings'] as const;
 export type LockableTab = (typeof LOCKABLE_TABS)[number];
 export type LockChoice = 'profile' | readonly LockableTab[];
 

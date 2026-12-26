@@ -13,7 +13,7 @@ interface SettingsCardProps {
   info?: string;
   children: ReactNode;
   /** Draws the card as a thing. */
-  art?: 'lock-plate' | 'envelope';
+  art?: 'lock-plate';
   testId?: string;
 }
 

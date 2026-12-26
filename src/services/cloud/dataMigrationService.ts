@@ -12,7 +12,7 @@ import { getProfiles as getLocalProfiles } from '../profileStorageService';
 import { getAllLogsForProfile } from '../workoutStorageService';
 import { CloudError, ensureOk, toCloudError } from './cloudErrors';
 import { dataUrlToBlob, uploadProfilePhoto } from './profilePhotoService';
-import { setMigrationMarker } from './migrationMarker';
+import { LOCAL_BACKUP_KEY, setMigrationMarker } from './migrationMarker';
 import type { ProfileRow } from './rows';
 
 /**
@@ -28,7 +28,6 @@ import type { ProfileRow } from './rows';
  *  - Results are verified against the original data before completion is recorded.
  */
 
-export const LOCAL_BACKUP_KEY = 'gym-tracker-backup-before-cloud';
 const IMPORT_NOTE = 'Imported from this device’s GymTrack history';
 const BATCH = 500;
 

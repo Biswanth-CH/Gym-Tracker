@@ -2078,6 +2078,12 @@ button.heatmap__cell:focus-visible {
   font-size: var(--text-xs);
 }
 
+/* Under the empty Profiles page. */
+.profiles-section > .profiles-section__delete {
+  display: flex;
+  margin: var(--space-4) auto 0;
+}
+
 .link-button {
   display: inline-flex;
   align-items: center;

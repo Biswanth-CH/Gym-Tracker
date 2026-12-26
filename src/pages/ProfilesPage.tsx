@@ -1,7 +1,8 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ChevronRight, Crown, Dumbbell, Plus, Users } from 'lucide-react';
 import { ProfileAvatar } from '../components/ProfileAvatar';
 import { rankByCurrentStreak } from '../utils/leaderboard';
+import { DeleteAccountDialog } from '../components/DeleteAccountForm';
 import { EmptyState } from '../components/EmptyState';
 import { ProfileCard } from '../components/ProfileCard';
 import { useProfileLocks } from '../hooks/useProfileLocks';
@@ -81,6 +82,7 @@ export function ProfilesPage({
   const streaks = useProfileStreaks(profiles);
   const isKnown = useKnownStreaks(streaks);
   const { isProfileLocked } = useProfileLocks();
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const { getCardBackground } = useCardBackgrounds();
   const profileBackground = (profileId: string) => {
     const background = getCardBackground(profileId, 'profile');
@@ -107,17 +109,24 @@ export function ProfilesPage({
         </div>
 
         {profiles.length === 0 ? (
-          <EmptyState
-            icon={<Users size={28} aria-hidden="true" />}
-            title="Create your first profile"
-            message="Each profile has its own plan and progress."
-            action={
-              <button type="button" className="button button--primary" onClick={onAddProfile}>
-                <Plus size={20} aria-hidden="true" />
-                Add Profile
-              </button>
-            }
-          />
+          <>
+            <EmptyState
+              icon={<Users size={28} aria-hidden="true" />}
+              title="Create your first profile"
+              message="Each profile has its own plan and progress."
+              action={
+                <button type="button" className="button button--primary" onClick={onAddProfile}>
+                  <Plus size={20} aria-hidden="true" />
+                  Add Profile
+                </button>
+              }
+            />
+            {/* Without a profile there is no Profile tab, where this normally is. */}
+            <button type="button" className="link-button profiles-section__delete" onClick={() => setDeleteOpen(true)} data-testid="delete-account-empty">
+              Delete account
+            </button>
+            <DeleteAccountDialog isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} />
+          </>
         ) : (
           <ul className="profile-grid" data-testid="profile-grid">
             {profiles.map((profile) => (

@@ -567,3 +567,12 @@ Where this section and an older one differ (animation times, spacing, scrolling,
 - `workout/MuscleTile.tsx` is the card to choose a muscle group or region, two in a row (`.muscle-tiles`): Exercises, a workout day, the regions of a group and Videos. Lists of single exercises stay rows.
 - Videos: the tab opens with the muscle groups (`countVideos`), a group shows "Overall Chest", "Upper Chest" and so on (`videoCategories`). A video card is a phone that stands upright on a gym bench. YouTube pictures are cropped to fill it, and wide ones are zoomed in so their black bars don't show (`fillsUpright`).
 - 225 unit tests.
+
+## Delete account and calmer cards (2026-12-26, newer, so it wins)
+- Bottom bar of a profile: Profiles, Plan, Exercises, Track, Profile (`NAV_TABS`). `LOCKABLE_TABS` has the same order.
+- Profile page: the Security and Feedback cards are plain settings cards. The drawings stay on the Security and Feedback pages.
+- Leaderboard: below the top three every profile is its own card with a plain number. No scoreboard panel.
+- Delete account (Profile, last card, and on the Profiles page when there is no profile): `DeleteAccountForm` asks for the account password, `authStore.deleteAccount` does the work in this order: `delete_account_data()`, all files in the account's Storage folder, `delete_account()`. The order matters: Storage protects a picture while a row uses it, and Supabase refuses to delete a login that still owns files. Every step can be repeated.
+- `migrations/20261226_delete_account.sql`: both functions take no input, act on `auth.uid()` only and need a password sign-in from the last 10 minutes (`amr`). Everything else goes through ON DELETE CASCADE. A new table for an account must reference `auth.users` or `gym_profiles` with ON DELETE CASCADE, and be added to the list at the top of that file.
+- Once the data is gone the app shows `DeletingAccountPage` (`deletion` in `authStore`), where a try that broke off can be finished.
+- Shared form videos stay, without an owner. `forgetAccount` clears what the phone kept, and the data from before accounts if this account had imported it.

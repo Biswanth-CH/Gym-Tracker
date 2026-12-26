@@ -16,7 +16,7 @@ export function activeHubTab(route: HubRoute): HubTabId {
 }
 
 /** Bottom navigation tabs (Phase 10), left to right. Profile Settings is last. */
-export const NAV_TABS = ['profiles', 'weekly', 'consistency', 'library', 'settings'] as const;
+export const NAV_TABS = ['profiles', 'weekly', 'library', 'consistency', 'settings'] as const;
 export type NavTabId = (typeof NAV_TABS)[number];
 
 /** Which tab a route belongs to. */

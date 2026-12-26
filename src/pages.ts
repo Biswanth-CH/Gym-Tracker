@@ -33,6 +33,7 @@ export const ExerciseFormVideosPage = lazyPage(() => import('./pages/ExerciseFor
 
 /* Rarely needed: only loaded when shown. */
 export const MigrationPage = lazyPage(() => import('./pages/MigrationPage').then((module) => module.MigrationPage));
+export const DeletingAccountPage = lazyPage(() => import('./pages/DeletingAccountPage').then((module) => module.DeletingAccountPage));
 export const SetupRequiredPage = lazyPage(() => import('./pages/SetupRequiredPage').then((module) => module.SetupRequiredPage));
 
 /** Most likely next first. */

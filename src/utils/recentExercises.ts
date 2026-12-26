@@ -51,6 +51,16 @@ export function recordRecentExercise(profileId: string, exerciseId: string, isKn
   listeners.forEach((listener) => listener());
 }
 
+/** For a deleted account: nothing of it stays on this phone. */
+export function forgetRecentExercises(profileId: string): void {
+  try {
+    window.localStorage.removeItem(KEY_PREFIX + profileId);
+  } catch {
+    // Storage blocked: there is nothing to remove.
+  }
+  listeners.forEach((listener) => listener());
+}
+
 /** The profile's recently viewed exercise ids (re-renders when one is recorded). */
 export function useRecentExercises(profileId: string, isKnown: (id: string) => boolean): string[] {
   const subscribe = useCallback((listener: () => void) => {

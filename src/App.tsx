@@ -8,7 +8,7 @@ import { LiquidBackdrop } from './components/ui/LiquidBackdrop';
 import { useGestures } from './hooks/useGestures';
 import { useLiquidInteractions } from './hooks/useLiquidInteractions';
 import { SUPABASE_CONFIG } from './lib/supabaseConfig';
-import { SetupRequiredPage, SignedInApp } from './pages';
+import { DeletingAccountPage, SetupRequiredPage, SignedInApp } from './pages';
 import { AuthPage, ResetPasswordPage } from './pages/AuthPage';
 
 /** The first download: the sign-in screen and the frame around everything. The rest is in pages.ts. */
@@ -37,7 +37,7 @@ export default function App() {
 }
 
 function AuthGate() {
-  const { status, user } = useAuth();
+  const { status, user, deletion } = useAuth();
   if (status === 'loading') return <Loading label="Restoring your session…" />;
   if (status === 'recovery') {
     return (
@@ -50,6 +50,13 @@ function AuthGate() {
     return (
       <Shell>
         <AuthPage />
+      </Shell>
+    );
+  }
+  if (deletion) {
+    return (
+      <Shell>
+        <DeletingAccountPage problem={deletion.problem} />
       </Shell>
     );
   }

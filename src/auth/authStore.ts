@@ -32,6 +32,8 @@ export interface AuthState {
   status: AuthStatus;
   user: AuthUser | null;
   notice: AuthNotice | null;
+  /** The account's data is deleted, its login not yet. `problem` says why it stopped. */
+  deletion: { problem: string | null } | null;
 }
 
 /*
@@ -53,6 +55,7 @@ let state: AuthState = {
   status: 'loading',
   user: null,
   notice: INITIAL_AUTH_REDIRECT.errorMessage ? { tone: 'error', message: INITIAL_AUTH_REDIRECT.errorMessage } : null,
+  deletion: null,
 };
 const listeners = new Set<() => void>();
 let started = false;
@@ -80,7 +83,7 @@ function setState(patch: Partial<AuthState>): void {
 function setStatus(status: AuthStatus, user: AuthUser | null, notice = state.notice): void {
   if (backend && settledStatus === status && state.user?.id === user?.id && state.user?.email === user?.email && notice === state.notice) return;
   settledStatus = status;
-  setState({ status: verifyingLink && status !== 'recovery' ? 'loading' : status, user, notice });
+  setState({ status: verifyingLink && status !== 'recovery' ? 'loading' : status, user, notice, deletion: user ? state.deletion : null });
   if (backend) void backend.then(followAccount, () => undefined);
 }
 
@@ -194,6 +197,31 @@ async function endSession(nextNotice: AuthNotice | null): Promise<void> {
   }
 }
 
+/**
+ * Deletes the signed-in account for good. Rejects while nothing is deleted yet (a wrong password, no
+ * connection). From then on `deletion` says how it goes, and calling it again finishes the rest.
+ */
+async function deleteAccount(password: string): Promise<void> {
+  const { user } = state;
+  if (!user) return;
+  const { cloudStore, confirmAccountPassword, deleteAccountData, deleteAccountPictures, deleteLogin, forgetAccount } = await loadBackend();
+  await confirmAccountPassword(user.email, password);
+  const profileIds = cloudStore.getSnapshot().profiles.map((profile) => profile.id);
+  await deleteAccountData();
+  setState({ deletion: { problem: null } });
+  cloudStore.stop();
+  forgetAccount(user.id, profileIds);
+  try {
+    await deleteAccountPictures(user.id);
+    await deleteLogin();
+  } catch (error) {
+    setState({ deletion: { problem: errorMessage(error, 'Something went wrong. Try again.') } });
+    return;
+  }
+  // The server no longer knows this session, so only the copy on this phone is left to remove.
+  await endSession({ tone: 'success', message: 'Your account is deleted. You can create a new one with the same email.' }).catch(() => undefined);
+}
+
 export const authStore = {
   subscribe(listener: () => void): () => void {
     listeners.add(listener);
@@ -203,6 +231,7 @@ export const authStore = {
   setNotice: (notice: AuthNotice | null) => setState({ notice }),
   /** Logout Account: stops sync, clears the active profile, signs out of Supabase on this device. */
   signOut: () => endSession(null),
+  deleteAccount,
   /** After the new password is saved: sign out and return to Sign In with a success message. */
   completePasswordRecovery: () => endSession({ tone: 'success', message: PASSWORD_UPDATED_MESSAGE }).catch(() => undefined),
   /** Leave the Reset Password screen without changing the password. */
